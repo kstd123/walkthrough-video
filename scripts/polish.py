@@ -277,7 +277,7 @@ _SFX_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__
 _KEY_BANK = None
 
 def _load_key_bank(sr=44100):
-    """Mahjong-like NK Cream keystrokes (press and release), sliced from SquishyLoop kb-nkcream.mp3.
+    """Topre Purple Hybrid PBT electrostatic capacitive keystrokes (press and release), sliced from SquishyLoop kb-thocky.mp3.
     Adapted from MIT-licensed Mechvibes soundpacks. Falls back to synthesis if missing."""
     global _KEY_BANK
     if _KEY_BANK is not None and _KEY_BANK[0] == sr:
@@ -343,7 +343,7 @@ def _load_mouse_bank(sr=44100):
     return bank
 
 def sampled_click(sr=44100, rng=None, kind="mouse"):
-    """Mouse clicks use a real mouse recording. Typing uses mahjong-like NK Cream keystrokes."""
+    """Mouse clicks use a real mouse recording. Typing uses Topre electrostatic capacitive keystrokes."""
     rng = rng or np.random.default_rng(11)
     if kind == "mouse":
         bank = _load_mouse_bank(sr)
