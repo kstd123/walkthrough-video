@@ -1,5 +1,7 @@
 <div align="center">
 
+**English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [Deutsch](README.de.md)
+
 # walkthrough-video
 
 **Give it a URL and one sentence. Get a finished, launch-grade product demo video.**<br>Recorded from your real app in a real browser, finished like a big-tech launch film.<br>When the UI changes, rerun once and the video updates.
@@ -21,7 +23,7 @@ cd .agents/skills/walkthrough-video && npm install && npx playwright install chr
 node scripts/cli.mjs auto --url http://127.0.0.1:3000 --task "Create a new task and search for launch"
 ```
 
-**Contents:** [Quick start](#quick-start) · [Showcase](#showcase) · [Six templates](#six-templates-one-capture) · [Features](#features) · [Install](#install) · [More commands](#more-commands) · [Docs](#docs) · [中文简介](#中文简介)
+**Contents:** [Quick start](#quick-start) · [Showcase](#showcase) · [Six templates](#six-templates-one-capture) · [Features](#features) · [Install](#install) · [More commands](#more-commands) · [Docs](#docs)
 
 ## Quick start
 
@@ -292,16 +294,6 @@ node scripts/cli.mjs launch --url http://127.0.0.1:3000 --serve "npm run dev" --
 | Brand kit | [references/brand-kit.md](references/brand-kit.md) |
 | Diff → launch | [references/diff-launch.md](references/diff-launch.md) |
 
-
-## 中文简介
-
-walkthrough-video 是一个 Agent Skill：**给一个网址 + 一句话，自动输出可直接发布的产品演示成片；以后 UI 改了，一键重跑就能更新视频。**
-
-`auto` 命令读取一句话（中英文均可），对照页面上可见的按钮、输入框和链接规划操作步骤，用真实 Chromium 把核心流程跑一遍并录制，再渲染成发布会风格的成片。规划靠关键词和标签匹配，不调用大模型，因此不需要 API Key，全程本地运行；说法比较绕时，个别步骤可能被标记为待确认，自动生成的字幕也建议改写成卖点。UI 改动后运行 `rerun` 即可按同一分镜重新录制并出片，同时保留你改过的字幕、镜头和品牌设置。
-
-成片包装：只录一次，就能套用 6 套借鉴大厂发布视频风格语言的模板（不使用任何品牌素材），输出 16:9、1:1、9:16 多种比例以及 GIF / WebP；带平滑光标、点击波纹、镜头推拉、字幕、片头/章节/片尾卡，可选弹簧镜头、聚焦高亮、毛玻璃窗口、关键词字幕、打字和点击音效、程序生成配乐与节拍对齐、配音、多语言字幕（英/中/日/西）、隐私自动打码和品牌套件。另有从 git diff 生成新功能发布视频和文案的 `launch` 命令，以及在每次推送时自动重新生成演示视频的 GitHub Actions 工作流。
-
-上方 [Showcase](#showcase) 收录了 6 条知名产品和开发者工具的宣传成片（Plausible Analytics、Grafana Play、Hoppscotch、Excalidraw、Next.js GitHub Issues、Tailwind Play），均为 1920×1080，带鼠标点击声和静电容键盘打字声。GitHub 不会在 README 中直接播放仓库里的 MP4，所以以动图预览展示，点击预览图即可打开带声音的完整视频。
 
 ## License
 
