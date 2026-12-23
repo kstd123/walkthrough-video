@@ -273,6 +273,56 @@ def _whoosh(sr, dur=0.42):
     env = np.sin(np.pi * p) ** 2
     return sig * env
 
+_SFX_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "sfx")
+_KEY_BANK = None
+
+def _load_key_bank(sr=44100):
+    """Crisp Cherry MX Blue ABS key hits, sliced from SquishyLoop kb-bright.mp3.
+    Adapted from MIT-licensed Mechvibes soundpacks. Falls back to synthesis if missing."""
+    global _KEY_BANK
+    if _KEY_BANK is not None and _KEY_BANK[0] == sr:
+        return _KEY_BANK[1]
+    bank = []
+    if os.path.isdir(_SFX_DIR):
+        for name in sorted(os.listdir(_SFX_DIR)):
+            if not (name.startswith("key-") and name.endswith(".wav")):
+                continue
+            path = os.path.join(_SFX_DIR, name)
+            try:
+                with wave.open(path, "rb") as w:
+                    ch, sw, file_sr = w.getnchannels(), w.getsampwidth(), w.getframerate()
+                    raw = w.readframes(w.getnframes())
+                if sw != 2:
+                    continue
+                x = np.frombuffer(raw, np.int16).astype(np.float32) / 32767.0
+                if ch > 1:
+                    x = x.reshape(-1, ch).mean(axis=1)
+                if file_sr != sr and len(x) > 1:
+                    n = int(round(len(x) * sr / file_sr))
+                    x = np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x).astype(np.float32)
+                if len(x):
+                    bank.append(x)
+            except Exception:
+                continue
+    _KEY_BANK = (sr, bank)
+    return bank
+
+def sampled_click(sr=44100, rng=None, kind="mouse"):
+    """One crisp mechanical hit. Mouse uses the sharpest samples; typing rotates the bank."""
+    bank = _load_key_bank(sr)
+    if not bank:
+        return None
+    rng = rng or np.random.default_rng(11)
+    if kind == "mouse":
+        # later samples in the bright bank are the shortest, highest snaps
+        pick = bank[min(len(bank) - 1, 9 if len(bank) > 9 else len(bank) - 1)]
+        sig = pick.copy()
+    else:
+        sig = bank[int(rng.integers(0, len(bank)))].copy()
+        sig *= float(rng.uniform(0.92, 1.06))
+    peak = float(np.max(np.abs(sig))) or 1.0
+    return sig / peak
+
 def sfx_track(total, events, sr=44100, gain=1.0, clicks=True):
     """events: (kind, out_time[, out_end]); kind in click|typing|page."""
     n = int(total * sr) + sr
@@ -286,14 +336,22 @@ def sfx_track(total, events, sr=44100, gain=1.0, clicks=True):
     for ev in events:
         kind, at = ev[0], ev[1]
         if kind == "click" and clicks:
-            lt = np.arange(int(0.06 * sr)) / sr
-            click = (np.sin(2 * np.pi * 1800 * lt) * 0.6 + rng.normal(0, 0.3, len(lt))) * np.exp(-lt / 0.012)
-            add(click, at, 0.30 * gain)
+            sampled = sampled_click(sr, rng, "mouse")
+            if sampled is not None:
+                add(sampled, at, 0.42 * gain)
+            else:
+                lt = np.arange(int(0.06 * sr)) / sr
+                click = (np.sin(2 * np.pi * 1800 * lt) * 0.6 + rng.normal(0, 0.3, len(lt))) * np.exp(-lt / 0.012)
+                add(click, at, 0.30 * gain)
         elif kind == "typing":
             end = ev[2]
             tt = at
             while tt < end:
-                add(_key_tick(sr, rng, rng.random() < 0.12), tt, rng.uniform(0.16, 0.24) * gain)
+                sampled = sampled_click(sr, rng, "key")
+                if sampled is not None:
+                    add(sampled, tt, rng.uniform(0.28, 0.40) * gain)
+                else:
+                    add(_key_tick(sr, rng, rng.random() < 0.12), tt, rng.uniform(0.16, 0.24) * gain)
                 tt += rng.uniform(0.075, 0.14)
         elif kind == "page":
             add(_whoosh(sr), at - 0.12, 0.16 * gain)
