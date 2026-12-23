@@ -74,6 +74,16 @@ Details and how to add a template: [references/templates.md](references/template
 - `--beat-sync` snaps card durations to beats and briefly holds before clicks so clicks land on the beat (`--bpm`, default 120).
 - `--no-cards` skips intro/outro cards. `--title`, `--tagline` override card text.
 
+## URL + one sentence (P0)
+```bash
+# Plan from the sentence, record and render in one go (localhost is fine)
+node scripts/cli.mjs auto --url http://127.0.0.1:3000 --task "Create a new task and search for launch" --serve "npm run dev" --out out/auto
+
+# After the UI changes, re-record the same storyboard and render again
+node scripts/cli.mjs rerun out/auto/storyboard.json --out out/auto
+```
+`auto` matches the sentence (English or Chinese) against the visible labels, writes `storyboard.json` (uncertain steps are marked `"uncertain": true`), records and renders. Idle, loading and network-wait time is sped up automatically; pass `--no-trim` to keep the original pacing. Details: [references/p0-auto-trim.md](references/p0-auto-trim.md).
+
 ## Limitations
 - Web apps in Chromium only (no native desktop/mobile apps yet).
 - Headless capture uses CSS zoom to get 2x sharpness; pages that handle CSS `zoom` unusually can be recorded with `"deviceScaleFactor": 1`.
