@@ -1,6 +1,6 @@
 ---
 name: walkthrough-video
-description: Turn a local web app or codebase into a publish-ready product demo video. The agent starts the app, explores it, writes a storyboard, drives a real browser through the core flow, and renders a launch-style film (big-tech-inspired templates, camera zooms on interactions, smooth cursor and click ripples, captions, intro/scene/outro cards, 16:9 / 1:1 / 9:16, GIF, optional beat-synced soundtrack). Use when the user asks for a demo video, launch video, product tour, README GIF, or Product Hunt / X launch clip of their app.
+description: Turn a local web app or codebase into a publish-ready product demo video. The agent starts the app, explores it, writes a storyboard, drives a real browser through the core flow, and renders a launch-style film (big-tech-inspired templates, camera zooms on interactions, smooth cursor and click ripples, captions, intro/scene/outro cards, 16:9 / 1:1 / 9:16, GIF, optional beat-synced soundtrack). Use when the user asks for a demo video, launch video, product tour, README GIF, Product Hunt / X launch clip of their app, or a launch video announcing a new button or page found in a git diff.
 ---
 
 # walkthrough-video
@@ -55,6 +55,19 @@ node scripts/cli.mjs render --capture demo-out/capture --template social-vertica
 
 ### 6. Deliver
 Give the user the MP4 paths, the GIF if requested, and the poster frames. Suggest: 16:9 for README/Product Hunt/YouTube, 1:1 or 9:16 for X / social feeds.
+
+## New button / new page → feature launch (diff → launch)
+
+When the user added a button or a page and wants the new feature announced, read the **local** git diff, find the new UI, record a short "What's new" video focused on it, and draft announcement copy:
+
+```bash
+node scripts/cli.mjs launch --url http://127.0.0.1:3000 --serve "npm run dev" --repo /path/to/app --diff HEAD~1..HEAD --out launch-out --template gradient-launch --gif
+```
+
+- Diff sources: `--diff <range>` (e.g. `main..HEAD`), `--base <ref>` (default `HEAD~1`), `--staged`, `--working` (uncommitted + untracked files), `--pr <n>` (local `gh pr diff`, falls back to local refs). `--feature` / `--title` override the inferred name.
+- Outputs in `launch-out/`: `diff-summary.json` (new buttons/links/inputs/tabs/dialogs, selectors, new routes, changed files), `storyboard.launch.json` (focused on the new element; destructive-looking controls are only hovered), `capture/`, `<template>_<aspect>.mp4` (+ `.gif`, `.poster.png`), and `launch-pack.md` / `launch-pack.json` (changelog, PR/Release description, X post in EN + 中文, 小红书/微信 announcement, README "What's New").
+- 100% local, no cloud API; nothing is posted. Review frames and polish the copy before handing it over. Works on a local clone of any GitHub repo or PR.
+- Details: [references/diff-launch.md](references/diff-launch.md).
 
 ## Templates
 | id | Style language (generic recreation, no brand assets) |
