@@ -51,7 +51,7 @@ export async function explore(opts) {
   if (!url) throw new Error('--url required');
   const sbStub = { url, serve: opts.serve ? { command: String(opts.serve), cwd: opts.cwd || '.' } : undefined };
   const server = await ensureServer(sbStub, process.cwd());
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.PLAYWRIGHT_BROWSERS_PATH==='0'?{channel:'chromium'}:{});
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await page.goto(url, { waitUntil: 'load' });

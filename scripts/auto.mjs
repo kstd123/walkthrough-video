@@ -84,7 +84,7 @@ export function splitClauses(task) {
   return parts.length ? parts : [t];
 }
 
-function detectIntent(clause) {
+export function detectIntent(clause) {
   const c = norm(clause);
   let best = null;
   for (const [intent, words] of INTENTS) {
@@ -228,23 +228,23 @@ function sentenceCase(s) {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
-export async function planFromTask({ url, task, serve, cwd, title, viewport, log = console.error }) {
+export async function planFromTask({ url, task, serve, cwd, title, viewport, log = console.error, live = null, onStep = null }) {
   if (!url) throw new Error('--url required');
   if (!task) throw new Error('--task "<sentence>" required');
   const vp = viewport || { width: 1440, height: 900 };
   // cwd is stored absolute so the storyboard can be rerun from any directory
   const stub = { url, serve: serve ? { command: String(serve), cwd: path.resolve(process.cwd(), cwd || '.') } : undefined };
-  const server = await ensureServer(stub, process.cwd(), log);
-  const browser = await chromium.launch();
+  const server = live ? null : await ensureServer(stub, process.cwd(), log);
+  const browser = live ? null : await chromium.launch();
   const zh = CJK.test(task);
   const steps = [];
   const clauses = [];
   const notes = [];
   let pageTitle = '', h1 = '';
   try {
-    const page = await browser.newPage({ viewport: vp });
-    await page.goto(url, { waitUntil: 'load' });
-    await page.waitForTimeout(700);
+    const page = live || await browser.newPage({ viewport: vp });
+    if (!live) await page.goto(url, { waitUntil: 'load' });
+    if (!live) await page.waitForTimeout(700);
     pageTitle = await page.title();
     h1 = (await page.locator('h1').first().innerText().catch(() => '')) || '';
     const productName = title || pageTitle || 'Product demo';
@@ -270,6 +270,7 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
     };
     const add = async (step, doIt = true) => {
       steps.push(step);
+      if (onStep) return onStep(step);
       if (doIt && ['click', 'type', 'press', 'hover', 'scroll'].includes(step.action)) {
         const ok = await act(step);
         if (!ok) { step.uncertain = true; step.note = 'Could not be rehearsed; check this selector.'; }
@@ -288,6 +289,7 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
       const inv = await inventory(page);
       const safeButtons = inv.filter((e) => isButton(e) && !isDanger(e));
 
+      if (live && (DANGER.test(clause) || intent === 'share' || /send|publish|发送|发布/i.test(clause))) throw Error('Unsafe auto task. Use demo data and a reviewed storyboard.');
       if (intent === 'delete') {
         info.status = 'skipped-danger';
         notes.push('Clause "' + clause + '" asks for a destructive action; it was not scripted.');
@@ -322,14 +324,15 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
           const submit = now.filter((e) => isButton(e) && !isDanger(e) && !CANCEL_WORDS.test(labelText(e)))
             .map((e) => ({ e, s: (hasWord(labelText(e), SUBMIT_WORDS) ? 3 : 0) + (e.overlay ? 1.5 : 0) + (e.type === 'submit' ? 1 : 0) + nounScore(e, nouns) * 0.5 }))
             .filter((c) => c.s >= 3).sort((a, b) => b.s - a.s)[0];
-          if (submit) await add({ action: 'click', ...stepTarget(submit.e), caption: zh ? '保存，立即生效' : 'Saved in one click' });
+          if (submit) await add({ action: 'click', ...stepTarget(submit.e), ...(live ? { resultText: text } : {}), caption: zh ? '保存，立即生效' : 'Saved in one click' });
           else {
+            if (live) throw Error('No unambiguous submit button. Will not submit with Enter.');
             await add({ action: 'press', key: 'Enter' });
             notes.push('No submit button found after typing; pressed Enter instead. Review.');
           }
           await page.waitForTimeout(300);
           const still = (await inventory(page)).some((e) => e.overlay && isField(e));
-          if (still) await page.keyboard.press('Escape').catch(() => {});
+          if (still && !live) await page.keyboard.press('Escape').catch(() => {});
           if (!opener && !fresh.length) info.status = 'partial';
         } else {
           info.status = opener ? 'partial' : 'uncertain';
@@ -350,7 +353,7 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
           else query = nouns[0] || 'demo';
         }
         if (field && (field.s >= 4 || fields.length === 1)) {
-          await add({ action: 'type', ...stepTarget(field.e), text: query, clear: true, caption: zh ? '快速找到想要的内容' : 'Find anything in seconds' });
+          await add({ action: 'type', ...stepTarget(field.e), text: query, clear: true, ...(live ? {searchText:query}:{}), caption: zh ? '快速找到想要的内容' : 'Find anything in seconds' });
           await add({ action: 'wait', ms: 900 }, false);
         } else {
           const btn = safeButtons.find((e) => hasWord(labelText(e), SEARCH_WORDS));
@@ -388,9 +391,11 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
           steps.push({ action: 'caption', text: clause, uncertain: true, note: 'No element matched this clause confidently; edit or remove this step.' });
         }
       }
+      if (live && (info.status !== 'matched' || steps.slice(before).some(s=>s.uncertain)))
+        throw Error('Could not verify task clause ' + (ci+1) + '. Inspect the demo and adjust the storyboard.');
       info.steps = steps.slice(before).map((_, k) => before + k);
       clauses.push(info);
-      log('[auto] clause "' + clause + '" -> ' + (intent || 'unknown') + ' (' + info.status + ')');
+      log((live ? '[auto] ' : '[auto] clause "' + clause + '" -> ') + (intent || 'unknown') + ' (' + info.status + ')');
     }
 
     const hook = zh
@@ -412,7 +417,7 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
       steps,
       auto: {
         task,
-        planner: 'deterministic-v1',
+        planner: live ? 'live-v2' : 'deterministic-v1',
         clauses,
         uncertainSteps: uncertain,
         notes,
@@ -420,7 +425,7 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
       },
     };
   } finally {
-    await browser.close().catch(() => {});
+    await browser?.close().catch(() => {});
     stopServer(server);
   }
 }

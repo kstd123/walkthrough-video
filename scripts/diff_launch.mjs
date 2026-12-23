@@ -461,7 +461,7 @@ export async function buildLaunchStoryboard(summary, opts = {}, log = console.er
   const serveCwd = opts.cwd ? path.resolve(String(opts.cwd)) : repo;
   const sbStub = { url, serve: opts.serve && opts.serve !== true ? { command: String(opts.serve), cwd: serveCwd } : undefined };
   const server = await ensureServer(sbStub, process.cwd(), log);
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.PLAYWRIGHT_BROWSERS_PATH==='0'?{channel:'chromium'}:{});
   const notes = [];
   const feature = String(opts.feature && opts.feature !== true ? opts.feature : summary.feature.name);
   const title = String(opts.title && opts.title !== true ? opts.title : "What's new: " + feature);
@@ -496,7 +496,7 @@ export async function buildLaunchStoryboard(summary, opts = {}, log = console.er
 
     // 3. new controls hidden behind a nav tab / view: try nav entries
     const isShown = (m) => m.live.visible && m.kind !== 'dialog';
-    if (match.elements.some((m) => m.kind !== 'dialog') && !match.elements.some(isShown)) {
+    if (!opts.v2 && match.elements.some((m) => m.kind !== 'dialog') && !match.elements.some(isShown)) {
       const unmatched = match.elements.filter((m) => m.kind !== 'dialog');
       const navs = await page.evaluate(() => {
         const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2; };
@@ -533,7 +533,7 @@ export async function buildLaunchStoryboard(summary, opts = {}, log = console.er
       else if (hero.kind === 'input') { step.caption = 'New: ' + label; step.afterMs = 1600; }
       else step.caption = 'Try the new \u201c' + label + '\u201d';
       steps.push(step);
-      if (step.action === 'click') {
+      if (!opts.v2 && step.action === 'click') {
         try {
           if (hero.live.viaNav) { await page.locator(hero.live.viaNav.selector).first().click({ timeout: 3000 }); await page.waitForTimeout(400); }
           const b = await snapshot(page);

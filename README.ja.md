@@ -14,45 +14,27 @@
 
 </div>
 
-```bash
-# Install into your AI coding tool: the CLI lets you pick Codex, Claude Code, Cursor and more
-npx skills add kstd123/walkthrough-video
+Apple Silicon Mac で V2 パッケージを展開し、`install.command` をダブルクリックします。Codex で新しいセッションを開きます。
 
-# Set up the installed skill (path shown by the installer, e.g. .agents/skills/walkthrough-video)
-cd .agents/skills/walkthrough-video && npm install && npx playwright install chromium
-node scripts/cli.mjs auto --url http://127.0.0.1:3000 --task "Create a new task and search for launch"
-```
+> Use $walkthrough-video to record the Lumo demo with captions and music.
+
+初回に環境を自動設定します。標準モードは画面収録の許可不要です。ネイティブモードは専用ウィンドウと画面収録の許可が必要です。ローカル版は Apple の公証を受けていません。
+
+[V2 · Guide](references/v2.md) · [V2 · Design & validation](references/v2-design.md)
 
 **目次:** [クイックスタート](#クイックスタート) · [ショーケース](#ショーケース) · [6 つのテンプレート](#6-つのテンプレート1-回の録画から) · [機能](#機能) · [インストール](#インストール) · [その他のコマンド](#その他のコマンド) · [ドキュメント](#ドキュメント)
 
 ## クイックスタート
 
-**1. URL + 一文 → 完成した動画**
+V2 のソースがある場合はスキルのディレクトリで実行します。リモートインストールは公開後に利用できます。
 
 ```bash
-node scripts/cli.mjs auto --url http://127.0.0.1:3000 --task "Create a new task and search for launch" \
-  --serve "npm run dev" --template gradient-launch --out out/auto
+./walkthrough setup
+./walkthrough demo --music --sfx --out out/lumo
+./walkthrough edit out/lumo/timeline.edit.json --template social-vertical --aspect 9:16 --out out/mobile
 ```
 
-`auto` は文（英語または中国語）を読み取り、ページ上に表示されているボタン、入力欄、リンクと照合して `storyboard.json` を書き出し、Chromium でその流れを録画して MP4 をレンダリングします。読み込み画面、ネットワーク待ち、操作のない間は自動的に早送りされます（`--no-trim` を付けると元のテンポを保ちます）。`--plan-only` を付けると、録画前に絵コンテを確認できます。
-
-**2. UI が変わった？ 一度再実行すれば動画を更新**
-
-```bash
-node scripts/cli.mjs rerun out/auto/storyboard.json --out out/auto
-```
-
-`rerun` は同じ絵コンテでアプリを再度録画して新しい動画をレンダリングします。その際、字幕、ズーム、カード、ブランドに加えた編集は保持されます。いずれかのステップが動作しなくなった場合（たとえばセレクタ名が変わった場合）、失敗したステップを一覧表示し、終了コード 2 で終了します。
-
-**3. 同じ録画で、別の見た目に**
-
-```bash
-node scripts/cli.mjs render --capture out/auto/capture --template social-vertical --aspect 9:16 --out out/auto
-```
-
-> `auto` はキーワードとページ上のラベルの照合によって計画を立て、LLM は使いません。そのため API キーは不要で、ローカルで動作します。言い回しが特殊な場合、ステップが `"uncertain": true` とマークされたまま残ることがあり、その場合はあなたかエージェントが修正する必要があります。また、自動生成される字幕は素朴な下書きなので、製品の利点を伝える表現に書き直すのがおすすめです。詳細: [references/p0-auto-trim.md](references/p0-auto-trim.md)
-
-または、コーディングエージェントにこう頼むだけでも構いません:*「walkthrough-video を使って、私のアプリのデモ動画を作って。新しいタスクを作成して launch を検索する流れで。」*
+> **V1** · 以下は V1 の作例とコマンドです。
 
 ## ショーケース
 
@@ -112,9 +94,28 @@ node scripts/cli.mjs render --capture out/auto/capture --template social-vertica
 
 **walkthrough-video = 本物の製品の録画 × ローンチ映像の仕上げ。** 録画は一度だけで、あとはアプリを再度動かすことなく、その録画を任意のテンプレート、アスペクト比、言語で仕上げられます。
 
+
 ## インストール
 
-walkthrough-video は Agent Skill です。お使いの AI コーディングツールにインストールし、その後ランタイムの依存関係を一度だけインストールしてください。
+Apple Silicon Mac で V2 パッケージを展開し、`install.command` をダブルクリックします。Codex で新しいセッションを開きます。
+
+> Use $walkthrough-video to record the Lumo demo with captions and music.
+
+初回に環境を自動設定します。標準モードは画面収録の許可不要です。ネイティブモードは専用ウィンドウと画面収録の許可が必要です。ローカル版は Apple の公証を受けていません。
+
+[V2 · Guide](references/v2.md) · [V2 · Design & validation](references/v2-design.md)
+
+V2 のソースがある場合はスキルのディレクトリで実行します。リモートインストールは公開後に利用できます。
+
+```bash
+./walkthrough setup
+./walkthrough demo --music --sfx --out out/lumo
+./walkthrough edit out/lumo/timeline.edit.json --template social-vertical --aspect 9:16 --out out/mobile
+```
+
+### V1 · Legacy
+
+以下は V1 の作例とコマンドです。
 
 ### 1. AI コーディングツールにスキルを追加する
 
@@ -168,7 +169,7 @@ Node.js 18 以上が必要です。エージェントを使わず、通常のク
 同梱のサンプルを試す:
 
 ```bash
-node scripts/cli.mjs run examples/lumo-tasks/storyboard.json --template keynote-minimal --out out/example --frames
+node scripts/cli.mjs --legacy run examples/lumo-tasks/storyboard.json --template keynote-minimal --out out/example --frames
 ```
 
 ## その他のコマンド
@@ -178,17 +179,17 @@ node scripts/cli.mjs run examples/lumo-tasks/storyboard.json --template keynote-
 
 ```bash
 # 1. Draft a storyboard by exploring the app
-node scripts/cli.mjs explore --url http://127.0.0.1:4173 --serve "npm run dev" --title "My App" --out storyboard.json
+node scripts/cli.mjs --legacy explore --url http://127.0.0.1:4173 --serve "npm run dev" --title "My App" --out storyboard.json
 
 # 2. Edit storyboard.json (see references/storyboard.md)
 
 # 3. Record once and render several looks
-node scripts/cli.mjs run storyboard.json \
+node scripts/cli.mjs --legacy run storyboard.json \
   --template keynote-minimal,gradient-launch,dark-devtool \
   --aspect 16:9 --out demo-out --gif --music --beat-sync --frames
 
-node scripts/cli.mjs templates   # list templates
-node scripts/cli.mjs --help      # every command and option
+node scripts/cli.mjs --legacy templates   # list templates
+node scripts/cli.mjs --legacy --help      # every command and option
 ```
 
 </details>
@@ -197,11 +198,11 @@ node scripts/cli.mjs --help      # every command and option
 <summary><b>ナレーション、音楽、ブランド、GIF 付きのポリッシュ書き出し</b></summary>
 
 ```bash
-node scripts/cli.mjs render --capture out/auto/capture --template gradient-launch \
+node scripts/cli.mjs --legacy render --capture out/auto/capture --template gradient-launch \
   --polish --spotlight --voice --music --brand examples/brand/brand-kit.json --gif --webp --max-size 5MB --out out/auto/hero
 
 # Same recording, Chinese captions and a Chinese voice (no re-recording)
-node scripts/cli.mjs render --capture out/auto/capture --template gradient-launch --lang zh --polish --voice --out out/auto/hero-zh.mp4
+node scripts/cli.mjs --legacy render --capture out/auto/capture --template gradient-launch --lang zh --polish --voice --out out/auto/hero-zh.mp4
 ```
 
 `--polish` は、スプリングカメラ、エッジガード、すりガラス風のウィンドウ枠、キーワード字幕、効果音をまとめて有効にします。ポリッシュのオプションはデフォルトでオフです。
@@ -214,7 +215,7 @@ node scripts/cli.mjs render --capture out/auto/capture --template gradient-launc
 録画のたびに `<out>/timeline.edit.json` が書き出されます。これは、各ステップの字幕、ズーム、シーンのテキスト、イントロ / アウトロのカード、グローバルなカメラ設定を記述した編集可能なファイルです。
 
 ```bash
-node scripts/cli.mjs edit demo-out/timeline.edit.json --template keynote-minimal --out demo-out
+node scripts/cli.mjs --legacy edit demo-out/timeline.edit.json --template keynote-minimal --out demo-out
 ```
 
 再レンダリングではブラウザを使いませんが、フレームのレンダリングには時間がかかります（1080p のクリップで約 1 分）。フィールドの説明: [references/timeline.md](references/timeline.md)
@@ -226,10 +227,10 @@ node scripts/cli.mjs edit demo-out/timeline.edit.json --template keynote-minimal
 
 ```bash
 # GIF + WebP kept under 5 MB, three languages from one recording
-node scripts/cli.mjs render --capture demo-out/capture --gif --webp --max-size 5MB --lang zh,en,ja --out demo-out/langs
+node scripts/cli.mjs --legacy render --capture demo-out/capture --gif --webp --max-size 5MB --lang zh,en,ja --out demo-out/langs
 
 # Privacy demo: emails, phone numbers and keys are blurred automatically
-node scripts/cli.mjs run examples/lumo-privacy/storyboard.json --out demo-out/privacy
+node scripts/cli.mjs --legacy run examples/lumo-privacy/storyboard.json --out demo-out/privacy
 ```
 
 翻訳モデルは同梱されていません。`--translations`、`--translate-cmd` フック、組み込みのフレーズリストのいずれでもカバーされないテキストは、元の言語のまま残ります。[references/distribution.md](references/distribution.md) を参照してください。
@@ -240,7 +241,7 @@ node scripts/cli.mjs run examples/lumo-privacy/storyboard.json --out demo-out/pr
 <summary><b>ブランドキット</b></summary>
 
 ```bash
-node scripts/cli.mjs run examples/lumo-tasks/storyboard.json --brand examples/brand/brand-kit.json --out demo-out --frames
+node scripts/cli.mjs --legacy run examples/lumo-tasks/storyboard.json --brand examples/brand/brand-kit.json --out demo-out --frames
 ```
 
 [examples/brand/brand-kit.json](examples/brand/brand-kit.json) と [references/brand-kit.md](references/brand-kit.md) を参照してください。
@@ -251,7 +252,7 @@ node scripts/cli.mjs run examples/lumo-tasks/storyboard.json --brand examples/br
 <summary><b>git diff から新しいボタンやページを紹介する</b></summary>
 
 ```bash
-node scripts/cli.mjs launch --url http://127.0.0.1:3000 --serve "npm run dev" --repo /path/to/app --diff HEAD~1..HEAD --out launch-out --template gradient-launch --gif
+node scripts/cli.mjs --legacy launch --url http://127.0.0.1:3000 --serve "npm run dev" --repo /path/to/app --diff HEAD~1..HEAD --out launch-out --template gradient-launch --gif
 ```
 
 `launch` はローカルの diff（`--diff`、`--base`、`--staged`、`--working`、またはローカルで利用可能な PR を指定する `--pr`）を読み取り、新しく追加されたボタン、ダイアログ、ページを見つけ、それらに焦点を当てた短い「What's new」クリップを録画し、変更履歴、PR の文章、X の投稿（英語 + 中国語）、SNS 用の下書き、README のスニペットを含む `launch-pack.md` を書き出します。すべてローカルで実行され、何も投稿されません。[references/diff-launch.md](references/diff-launch.md) を参照してください。

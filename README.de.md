@@ -14,45 +14,27 @@
 
 </div>
 
-```bash
-# Install into your AI coding tool: the CLI lets you pick Codex, Claude Code, Cursor and more
-npx skills add kstd123/walkthrough-video
+Auf einem Mac mit Apple Silicon das V2-Archiv entpacken, `install.command` doppelklicken und eine neue Codex-Sitzung starten.
 
-# Set up the installed skill (path shown by the installer, e.g. .agents/skills/walkthrough-video)
-cd .agents/skills/walkthrough-video && npm install && npx playwright install chromium
-node scripts/cli.mjs auto --url http://127.0.0.1:3000 --task "Create a new task and search for launch"
-```
+> Use $walkthrough-video to record the Lumo demo with captions and music.
+
+V2 richtet die Laufzeit automatisch ein. Der Standardmodus braucht keine Aufnahmefreigabe. Der native Modus nimmt ein isoliertes Fenster auf und braucht eine Freigabe und ein aktives Display. Der lokale Build ist noch nicht von Apple notarisiert.
+
+[V2 · Guide](references/v2.md) · [V2 · Design & validation](references/v2-design.md)
 
 **Inhalt:** [Schnellstart](#schnellstart) · [Showcase](#showcase) · [Sechs Templates](#sechs-templates-eine-aufnahme) · [Funktionen](#funktionen) · [Installation](#installation) · [Weitere Befehle](#weitere-befehle) · [Dokumentation](#dokumentation)
 
 ## Schnellstart
 
-**1. Eine URL + ein Satz → ein fertiges Video**
+Bei lokalem V2-Quellcode im Skill-Ordner ausführen. Über GitHub ist V2 erst nach Veröffentlichung verfügbar.
 
 ```bash
-node scripts/cli.mjs auto --url http://127.0.0.1:3000 --task "Create a new task and search for launch" \
-  --serve "npm run dev" --template gradient-launch --out out/auto
+./walkthrough setup
+./walkthrough demo --music --sfx --out out/lumo
+./walkthrough edit out/lumo/timeline.edit.json --template social-vertical --aspect 9:16 --out out/mobile
 ```
 
-`auto` liest den Satz (Englisch oder Chinesisch), gleicht ihn mit den auf der Seite sichtbaren Buttons, Eingabefeldern und Links ab, schreibt `storyboard.json`, nimmt den Ablauf in Chromium auf und rendert das MP4. Ladebildschirme, Wartezeiten auf das Netzwerk und Leerlaufpausen werden automatisch beschleunigt (`--no-trim` behält das ursprüngliche Tempo bei). Mit `--plan-only` kannst du das Storyboard vor der Aufnahme prüfen.
-
-**2. Die UI hat sich geändert? Einmal erneut ausführen, um das Video zu aktualisieren**
-
-```bash
-node scripts/cli.mjs rerun out/auto/storyboard.json --out out/auto
-```
-
-`rerun` nimmt die App mit demselben Storyboard erneut auf und rendert ein neues Video, wobei alle Änderungen an Untertiteln, Zooms, Karten oder Branding erhalten bleiben. Wenn ein Schritt nicht mehr funktioniert (zum Beispiel weil ein Selektor umbenannt wurde), listet es die fehlgeschlagenen Schritte auf und beendet sich mit Exit-Code 2.
-
-**3. Dieselbe Aufnahme, ein anderer Look**
-
-```bash
-node scripts/cli.mjs render --capture out/auto/capture --template social-vertical --aspect 9:16 --out out/auto
-```
-
-> `auto` plant per Schlüsselwort- und Label-Abgleich, nicht mit einem LLM. Es braucht daher keinen API-Key und läuft lokal. Bei ungewöhnlichen Formulierungen kann ein Schritt als `"uncertain": true` markiert bleiben, sodass du oder dein Agent ihn korrigieren müsst, und automatisch erzeugte Untertitel sind schlichte Entwürfe, die es sich lohnt, als Produktvorteile neu zu formulieren. Details: [references/p0-auto-trim.md](references/p0-auto-trim.md).
-
-Oder frag einfach deinen Coding-Agenten: *„Verwende walkthrough-video, um ein Demo-Video meiner App zu erstellen: eine neue Aufgabe anlegen und nach launch suchen.“*
+> **V1** · Die folgenden Beispiele und Befehle beziehen sich auf V1.
 
 ## Showcase
 
@@ -112,9 +94,28 @@ Die meisten Demo-Video-Skills bleiben bei *„einer Bildschirmaufnahme mit Zooms
 
 **walkthrough-video = echte Produktaufnahme × Launch-Film-Finish.** Einmal aufnehmen, dann diese Aufnahme in jedem Template, Seitenverhältnis oder jeder Sprache fertigstellen, ohne die App erneut auszuführen.
 
+
 ## Installation
 
-walkthrough-video ist ein Agent Skill. Installiere es in dem KI-Coding-Tool, das du verwendest, und installiere danach einmal seine Laufzeit-Abhängigkeiten.
+Auf einem Mac mit Apple Silicon das V2-Archiv entpacken, `install.command` doppelklicken und eine neue Codex-Sitzung starten.
+
+> Use $walkthrough-video to record the Lumo demo with captions and music.
+
+V2 richtet die Laufzeit automatisch ein. Der Standardmodus braucht keine Aufnahmefreigabe. Der native Modus nimmt ein isoliertes Fenster auf und braucht eine Freigabe und ein aktives Display. Der lokale Build ist noch nicht von Apple notarisiert.
+
+[V2 · Guide](references/v2.md) · [V2 · Design & validation](references/v2-design.md)
+
+Bei lokalem V2-Quellcode im Skill-Ordner ausführen. Über GitHub ist V2 erst nach Veröffentlichung verfügbar.
+
+```bash
+./walkthrough setup
+./walkthrough demo --music --sfx --out out/lumo
+./walkthrough edit out/lumo/timeline.edit.json --template social-vertical --aspect 9:16 --out out/mobile
+```
+
+### V1 · Legacy
+
+Die folgenden Beispiele und Befehle beziehen sich auf V1.
 
 ### 1. Den Skill zu deinem KI-Coding-Tool hinzufügen
 
@@ -168,7 +169,7 @@ Erfordert Node.js 18+. Du kannst die CLI auch ohne Agenten direkt aus einem einf
 Probiere das mitgelieferte Beispiel aus:
 
 ```bash
-node scripts/cli.mjs run examples/lumo-tasks/storyboard.json --template keynote-minimal --out out/example --frames
+node scripts/cli.mjs --legacy run examples/lumo-tasks/storyboard.json --template keynote-minimal --out out/example --frames
 ```
 
 ## Weitere Befehle
@@ -178,17 +179,17 @@ node scripts/cli.mjs run examples/lumo-tasks/storyboard.json --template keynote-
 
 ```bash
 # 1. Draft a storyboard by exploring the app
-node scripts/cli.mjs explore --url http://127.0.0.1:4173 --serve "npm run dev" --title "My App" --out storyboard.json
+node scripts/cli.mjs --legacy explore --url http://127.0.0.1:4173 --serve "npm run dev" --title "My App" --out storyboard.json
 
 # 2. Edit storyboard.json (see references/storyboard.md)
 
 # 3. Record once and render several looks
-node scripts/cli.mjs run storyboard.json \
+node scripts/cli.mjs --legacy run storyboard.json \
   --template keynote-minimal,gradient-launch,dark-devtool \
   --aspect 16:9 --out demo-out --gif --music --beat-sync --frames
 
-node scripts/cli.mjs templates   # list templates
-node scripts/cli.mjs --help      # every command and option
+node scripts/cli.mjs --legacy templates   # list templates
+node scripts/cli.mjs --legacy --help      # every command and option
 ```
 
 </details>
@@ -197,11 +198,11 @@ node scripts/cli.mjs --help      # every command and option
 <summary><b>Polierter Export mit Voice-over, Musik, Branding und GIF</b></summary>
 
 ```bash
-node scripts/cli.mjs render --capture out/auto/capture --template gradient-launch \
+node scripts/cli.mjs --legacy render --capture out/auto/capture --template gradient-launch \
   --polish --spotlight --voice --music --brand examples/brand/brand-kit.json --gif --webp --max-size 5MB --out out/auto/hero
 
 # Same recording, Chinese captions and a Chinese voice (no re-recording)
-node scripts/cli.mjs render --capture out/auto/capture --template gradient-launch --lang zh --polish --voice --out out/auto/hero-zh.mp4
+node scripts/cli.mjs --legacy render --capture out/auto/capture --template gradient-launch --lang zh --polish --voice --out out/auto/hero-zh.mp4
 ```
 
 `--polish` schaltet Federkamera, Kantenschutz, Milchglas-Fensterrahmen, Schlüsselwort-Untertitel und Soundeffekte gemeinsam ein. Die Polish-Optionen sind standardmäßig ausgeschaltet.
@@ -214,7 +215,7 @@ node scripts/cli.mjs render --capture out/auto/capture --template gradient-launc
 Jede Aufnahme schreibt `<out>/timeline.edit.json`, eine bearbeitbare Beschreibung der Untertitel, Zooms und Szenentexte jedes Schritts, der Intro-/Outro-Karten und der globalen Kameraeinstellungen.
 
 ```bash
-node scripts/cli.mjs edit demo-out/timeline.edit.json --template keynote-minimal --out demo-out
+node scripts/cli.mjs --legacy edit demo-out/timeline.edit.json --template keynote-minimal --out demo-out
 ```
 
 Beim erneuten Rendern wird der Browser übersprungen, aber das Rendern der Frames braucht trotzdem Zeit (etwa eine Minute für einen 1080p-Clip). Felder: [references/timeline.md](references/timeline.md).
@@ -226,10 +227,10 @@ Beim erneuten Rendern wird der Browser übersprungen, aber das Rendern der Frame
 
 ```bash
 # GIF + WebP kept under 5 MB, three languages from one recording
-node scripts/cli.mjs render --capture demo-out/capture --gif --webp --max-size 5MB --lang zh,en,ja --out demo-out/langs
+node scripts/cli.mjs --legacy render --capture demo-out/capture --gif --webp --max-size 5MB --lang zh,en,ja --out demo-out/langs
 
 # Privacy demo: emails, phone numbers and keys are blurred automatically
-node scripts/cli.mjs run examples/lumo-privacy/storyboard.json --out demo-out/privacy
+node scripts/cli.mjs --legacy run examples/lumo-privacy/storyboard.json --out demo-out/privacy
 ```
 
 Es ist kein Übersetzungsmodell enthalten: Text, der weder von `--translations`, einem `--translate-cmd`-Hook noch von der eingebauten Phrasenliste abgedeckt wird, bleibt in der Ausgangssprache. Siehe [references/distribution.md](references/distribution.md).
@@ -240,7 +241,7 @@ Es ist kein Übersetzungsmodell enthalten: Text, der weder von `--translations`,
 <summary><b>Brand Kit</b></summary>
 
 ```bash
-node scripts/cli.mjs run examples/lumo-tasks/storyboard.json --brand examples/brand/brand-kit.json --out demo-out --frames
+node scripts/cli.mjs --legacy run examples/lumo-tasks/storyboard.json --brand examples/brand/brand-kit.json --out demo-out --frames
 ```
 
 Siehe [examples/brand/brand-kit.json](examples/brand/brand-kit.json) und [references/brand-kit.md](references/brand-kit.md).
@@ -251,7 +252,7 @@ Siehe [examples/brand/brand-kit.json](examples/brand/brand-kit.json) und [refere
 <summary><b>Einen neuen Button oder eine neue Seite anhand des git diff ankündigen</b></summary>
 
 ```bash
-node scripts/cli.mjs launch --url http://127.0.0.1:3000 --serve "npm run dev" --repo /path/to/app --diff HEAD~1..HEAD --out launch-out --template gradient-launch --gif
+node scripts/cli.mjs --legacy launch --url http://127.0.0.1:3000 --serve "npm run dev" --repo /path/to/app --diff HEAD~1..HEAD --out launch-out --template gradient-launch --gif
 ```
 
 `launch` liest einen lokalen Diff (`--diff`, `--base`, `--staged`, `--working` oder `--pr` für einen lokal verfügbaren PR), findet neue Buttons, Dialoge und Seiten, nimmt einen kurzen „What's new“-Clip mit Fokus darauf auf und schreibt `launch-pack.md` mit Changelog, PR-Text, X-Posts (EN + 中文), Social-Media-Entwürfen und einem README-Snippet. Alles läuft lokal und es wird nichts gepostet. Siehe [references/diff-launch.md](references/diff-launch.md).

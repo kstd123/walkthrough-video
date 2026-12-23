@@ -40,6 +40,7 @@ function eventsByStep(timeline) {
     if (!['caption', 'focus', 'scene', 'zoomout'].includes(e.type)) continue;
     // zero-length steps (caption, scene) share their start time with the next step:
     // pick the first step that starts at the event time, otherwise the last step started before it.
+    if (map.has(e.step)) { map.get(e.step).push(e); continue; }
     const same = steps.filter((s) => Math.abs(s.t - e.t) <= 0.0015);
     let owner = same.length ? same[0] : null;
     if (!owner) for (const s of steps) if (s.t <= e.t) owner = s;
@@ -63,10 +64,10 @@ export function buildEditTimeline({ timeline, storyboard, storyboardPath, outDir
     const cap = evs.find((e) => e.type === 'caption');
     const foc = evs.find((e) => e.type === 'focus');
     const scn = evs.find((e) => e.type === 'scene');
-    const out = { step: rec.i, action: rec.action, start: rec.t, end: rec.end ?? rec.t, ok: rec.ok !== false };
+    const out = { step: rec.i, ...(rec.id ? {id:rec.id} : {}), action: rec.action, start: rec.t, end: rec.end ?? rec.t, ok: rec.ok !== false };
     const target = sb.target ?? sb[rec.action];
     if (typeof target === 'string' && !['caption', 'scene', 'wait'].includes(rec.action)) out.target = target;
-    if (rec.action === 'type') out.typed = sb.text ?? sb.type;
+    if (!rec.id && rec.action === 'type') out.typed = sb.text ?? sb.type;
     if (rec.action === 'caption') out.caption = cap ? cap.text : (sb.text ?? sb.caption ?? null);
     else if (sb.caption != null || cap) out.caption = cap ? cap.text : null;
     if (foc) out.zoom = foc.zoom === undefined ? 'auto' : foc.zoom;

@@ -14,45 +14,27 @@
 
 </div>
 
-```bash
-# Install into your AI coding tool: the CLI lets you pick Codex, Claude Code, Cursor and more
-npx skills add kstd123/walkthrough-video
+Apple Silicon Mac 解压 V2 包，双击 `install.command`，然后新建一个 Codex 会话。
 
-# Set up the installed skill (path shown by the installer, e.g. .agents/skills/walkthrough-video)
-cd .agents/skills/walkthrough-video && npm install && npx playwright install chromium
-node scripts/cli.mjs auto --url http://127.0.0.1:3000 --task "Create a new task and search for launch"
-```
+> 用 $walkthrough-video 录一条 Lumo 演示，带中文字幕和轻音乐。
+
+首次使用自动配置依赖。标准模式无需录屏权限，原生模式只采集隔离窗口，需要亮屏及系统授权。当前本地包尚未完成 Apple 公证。
+
+[V2 · Guide](references/v2.md) · [V2 · Design & validation](references/v2-design.md)
 
 **目录：** [快速开始](#快速开始) · [案例展示](#案例展示) · [六套模板](#六套模板一次录制) · [功能](#功能) · [安装](#安装) · [更多命令](#更多命令) · [文档](#文档)
 
 ## 快速开始
 
-**1. 一个网址 + 一句话 → 一条成片**
+已有 V2 源码时直接在 Skill 目录运行下列命令。远程安装需等对应版本发布。
 
 ```bash
-node scripts/cli.mjs auto --url http://127.0.0.1:3000 --task "Create a new task and search for launch" \
-  --serve "npm run dev" --template gradient-launch --out out/auto
+./walkthrough setup
+./walkthrough demo --music --sfx --out out/lumo
+./walkthrough edit out/lumo/timeline.edit.json --template social-vertical --aspect 9:16 --out out/mobile
 ```
 
-`auto` 会读取这句话（中英文均可），将其与页面上可见的按钮、输入框和链接进行匹配，生成 `storyboard.json`，在 Chromium 中录制整个流程，再渲染成 MP4。加载页面、网络等待和空闲停顿会自动加速（`--no-trim` 可保留原始节奏）。加上 `--plan-only` 可以在录制前先检查分镜。
-
-**2. UI 改了？重跑一次即可更新视频**
-
-```bash
-node scripts/cli.mjs rerun out/auto/storyboard.json --out out/auto
-```
-
-`rerun` 会按同一份分镜重新录制应用并渲染新视频，同时保留你对字幕、镜头、卡片或品牌所做的修改。如果某一步不再有效（例如选择器改了名），它会列出失败的步骤并以退出码 2 结束。
-
-**3. 同一份录制，换一种风格**
-
-```bash
-node scripts/cli.mjs render --capture out/auto/capture --template social-vertical --aspect 9:16 --out out/auto
-```
-
-> `auto` 依靠关键词和页面文字（标签）匹配来规划步骤，不调用大模型，因此不需要 API Key，全程在本地运行。说法比较绕时，个别步骤可能被标记为 `"uncertain": true`，需要你或你的智能体修正；自动生成的字幕只是朴素的草稿，建议改写成产品卖点。详见：[references/p0-auto-trim.md](references/p0-auto-trim.md)。
-
-也可以直接告诉你的编程智能体：*“用 walkthrough-video 给我的应用做一条演示视频：创建一个新任务并搜索 launch。”*
+> **V1** · 下方展示的是 V1 的样片、功能和命令。
 
 ## 案例展示
 
@@ -112,9 +94,28 @@ node scripts/cli.mjs render --capture out/auto/capture --template social-vertica
 
 **walkthrough-video = 真实产品录制 × 发布会级包装。** 只需录制一次，之后就能用任意模板、比例或语言完成这条录制的包装，无需再次运行应用。
 
+
 ## 安装
 
-walkthrough-video 是一个 Agent Skill。先把它安装到你使用的 AI 编程工具中，再安装一次它的运行依赖。
+Apple Silicon Mac 解压 V2 包，双击 `install.command`，然后新建一个 Codex 会话。
+
+> 用 $walkthrough-video 录一条 Lumo 演示，带中文字幕和轻音乐。
+
+首次使用自动配置依赖。标准模式无需录屏权限，原生模式只采集隔离窗口，需要亮屏及系统授权。当前本地包尚未完成 Apple 公证。
+
+[V2 · Guide](references/v2.md) · [V2 · Design & validation](references/v2-design.md)
+
+已有 V2 源码时直接在 Skill 目录运行下列命令。远程安装需等对应版本发布。
+
+```bash
+./walkthrough setup
+./walkthrough demo --music --sfx --out out/lumo
+./walkthrough edit out/lumo/timeline.edit.json --template social-vertical --aspect 9:16 --out out/mobile
+```
+
+### V1 · Legacy
+
+下方展示的是 V1 的样片、功能和命令。
 
 ### 1. 把 skill 添加到你的 AI 编程工具
 
@@ -168,7 +169,7 @@ ffmpeg -version               # ffmpeg/ffprobe must be on PATH (macOS: brew inst
 试试内置示例：
 
 ```bash
-node scripts/cli.mjs run examples/lumo-tasks/storyboard.json --template keynote-minimal --out out/example --frames
+node scripts/cli.mjs --legacy run examples/lumo-tasks/storyboard.json --template keynote-minimal --out out/example --frames
 ```
 
 ## 更多命令
@@ -178,17 +179,17 @@ node scripts/cli.mjs run examples/lumo-tasks/storyboard.json --template keynote-
 
 ```bash
 # 1. Draft a storyboard by exploring the app
-node scripts/cli.mjs explore --url http://127.0.0.1:4173 --serve "npm run dev" --title "My App" --out storyboard.json
+node scripts/cli.mjs --legacy explore --url http://127.0.0.1:4173 --serve "npm run dev" --title "My App" --out storyboard.json
 
 # 2. Edit storyboard.json (see references/storyboard.md)
 
 # 3. Record once and render several looks
-node scripts/cli.mjs run storyboard.json \
+node scripts/cli.mjs --legacy run storyboard.json \
   --template keynote-minimal,gradient-launch,dark-devtool \
   --aspect 16:9 --out demo-out --gif --music --beat-sync --frames
 
-node scripts/cli.mjs templates   # list templates
-node scripts/cli.mjs --help      # every command and option
+node scripts/cli.mjs --legacy templates   # list templates
+node scripts/cli.mjs --legacy --help      # every command and option
 ```
 
 </details>
@@ -197,11 +198,11 @@ node scripts/cli.mjs --help      # every command and option
 <summary><b>带配音、配乐、品牌和 GIF 的精修导出</b></summary>
 
 ```bash
-node scripts/cli.mjs render --capture out/auto/capture --template gradient-launch \
+node scripts/cli.mjs --legacy render --capture out/auto/capture --template gradient-launch \
   --polish --spotlight --voice --music --brand examples/brand/brand-kit.json --gif --webp --max-size 5MB --out out/auto/hero
 
 # Same recording, Chinese captions and a Chinese voice (no re-recording)
-node scripts/cli.mjs render --capture out/auto/capture --template gradient-launch --lang zh --polish --voice --out out/auto/hero-zh.mp4
+node scripts/cli.mjs --legacy render --capture out/auto/capture --template gradient-launch --lang zh --polish --voice --out out/auto/hero-zh.mp4
 ```
 
 `--polish` 会同时开启弹簧镜头、边缘保护、毛玻璃窗口外观、关键词字幕和音效。精修选项默认关闭。
@@ -214,7 +215,7 @@ node scripts/cli.mjs render --capture out/auto/capture --template gradient-launc
 每次录制都会写出 `<out>/timeline.edit.json`，它是一份可编辑的描述文件，记录每一步的字幕、镜头和场景文字、片头 / 片尾卡以及全局镜头设置。
 
 ```bash
-node scripts/cli.mjs edit demo-out/timeline.edit.json --template keynote-minimal --out demo-out
+node scripts/cli.mjs --legacy edit demo-out/timeline.edit.json --template keynote-minimal --out demo-out
 ```
 
 重新渲染会跳过浏览器，但渲染帧仍然需要时间（一段 1080p 视频约一分钟）。字段说明：[references/timeline.md](references/timeline.md)。
@@ -226,10 +227,10 @@ node scripts/cli.mjs edit demo-out/timeline.edit.json --template keynote-minimal
 
 ```bash
 # GIF + WebP kept under 5 MB, three languages from one recording
-node scripts/cli.mjs render --capture demo-out/capture --gif --webp --max-size 5MB --lang zh,en,ja --out demo-out/langs
+node scripts/cli.mjs --legacy render --capture demo-out/capture --gif --webp --max-size 5MB --lang zh,en,ja --out demo-out/langs
 
 # Privacy demo: emails, phone numbers and keys are blurred automatically
-node scripts/cli.mjs run examples/lumo-privacy/storyboard.json --out demo-out/privacy
+node scripts/cli.mjs --legacy run examples/lumo-privacy/storyboard.json --out demo-out/privacy
 ```
 
 工具没有内置翻译模型：`--translations`、`--translate-cmd` 钩子和内置短语表都未覆盖的文字会保留源语言。参见 [references/distribution.md](references/distribution.md)。
@@ -240,7 +241,7 @@ node scripts/cli.mjs run examples/lumo-privacy/storyboard.json --out demo-out/pr
 <summary><b>品牌套件</b></summary>
 
 ```bash
-node scripts/cli.mjs run examples/lumo-tasks/storyboard.json --brand examples/brand/brand-kit.json --out demo-out --frames
+node scripts/cli.mjs --legacy run examples/lumo-tasks/storyboard.json --brand examples/brand/brand-kit.json --out demo-out --frames
 ```
 
 参见 [examples/brand/brand-kit.json](examples/brand/brand-kit.json) 和 [references/brand-kit.md](references/brand-kit.md)。
@@ -251,7 +252,7 @@ node scripts/cli.mjs run examples/lumo-tasks/storyboard.json --brand examples/br
 <summary><b>根据 git diff 介绍新增的按钮或页面</b></summary>
 
 ```bash
-node scripts/cli.mjs launch --url http://127.0.0.1:3000 --serve "npm run dev" --repo /path/to/app --diff HEAD~1..HEAD --out launch-out --template gradient-launch --gif
+node scripts/cli.mjs --legacy launch --url http://127.0.0.1:3000 --serve "npm run dev" --repo /path/to/app --diff HEAD~1..HEAD --out launch-out --template gradient-launch --gif
 ```
 
 `launch` 读取本地 diff（`--diff`、`--base`、`--staged`、`--working`，或用 `--pr` 指定本地可用的 PR），找出新增的按钮、对话框和页面，录制一段聚焦于它们的简短 “What's new” 视频，并写出 `launch-pack.md`，其中包含变更日志、PR 文案、X 帖子（英文 + 中文）、社交平台草稿和 README 片段。全程在本地运行，不会发布任何内容。参见 [references/diff-launch.md](references/diff-launch.md)。

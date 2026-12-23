@@ -1,0 +1,4 @@
+interface:
+  display_name: "Walkthrough Video"
+  short_description: "从真实网页录制产品演示，一句话自动运镜、添加字幕并导出视频"
+  default_prompt: "使用 $walkthrough-video 为当前项目录制一条展示核心功能的产品演示视频。"

@@ -28,3 +28,12 @@ showcase/auto/render-report.json
 # Full-size GIFs next to the MP4s; README embeds showcase/previews/*.gif
 showcase/*.gif
 showcase/auto/*.gif
+
+# Local V2 runtime
+bin/
+.wv-install*/
+
+**/capture-*/
+**/*.preview*/
+**/.migration-*/
+**/.wv-*/

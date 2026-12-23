@@ -14,45 +14,27 @@
 
 </div>
 
-```bash
-# Install into your AI coding tool: the CLI lets you pick Codex, Claude Code, Cursor and more
-npx skills add kstd123/walkthrough-video
+On an Apple Silicon Mac, unzip the V2 package and double-click `install.command`. Open a new Codex session.
 
-# Set up the installed skill (path shown by the installer, e.g. .agents/skills/walkthrough-video)
-cd .agents/skills/walkthrough-video && npm install && npx playwright install chromium
-node scripts/cli.mjs auto --url http://127.0.0.1:3000 --task "Create a new task and search for launch"
-```
+> Use $walkthrough-video to record the Lumo demo with captions and music.
+
+V2 configures its runtime on first use. The standard mode needs no screen recording permission. Native mode uses an isolated window and requires permission and an active display. The current local build has no Apple notarization.
+
+[V2 · Guide](references/v2.md) · [V2 · Design & validation](references/v2-design.md)
 
 **Contents:** [Quick start](#quick-start) · [Showcase](#showcase) · [Six templates](#six-templates-one-capture) · [Features](#features) · [Install](#install) · [More commands](#more-commands) · [Docs](#docs)
 
 ## Quick start
 
-**1. A URL + one sentence → a finished video**
+For a V2 checkout, use the launcher in the skill directory. Remote installation picks up V2 only once published.
 
 ```bash
-node scripts/cli.mjs auto --url http://127.0.0.1:3000 --task "Create a new task and search for launch" \
-  --serve "npm run dev" --template gradient-launch --out out/auto
+./walkthrough setup
+./walkthrough demo --music --sfx --out out/lumo
+./walkthrough edit out/lumo/timeline.edit.json --template social-vertical --aspect 9:16 --out out/mobile
 ```
 
-`auto` reads the sentence (English or Chinese), matches it against the buttons, inputs and links visible on the page, writes `storyboard.json`, records the flow in Chromium and renders the MP4. Loading screens, network waits and idle pauses are sped up automatically (`--no-trim` keeps the original pacing). Add `--plan-only` to review the storyboard before recording.
-
-**2. The UI changed? Rerun once to update the video**
-
-```bash
-node scripts/cli.mjs rerun out/auto/storyboard.json --out out/auto
-```
-
-`rerun` records the app again with the same storyboard and renders a fresh video, keeping any caption, zoom, card or brand edits you made. If a step no longer works (for example a selector changed), it lists the failed steps and exits with code 2.
-
-**3. Same recording, a different look**
-
-```bash
-node scripts/cli.mjs render --capture out/auto/capture --template social-vertical --aspect 9:16 --out out/auto
-```
-
-> `auto` plans with keyword and label matching, not an LLM, so it needs no API key and runs locally. Unusual wording can leave a step marked `"uncertain": true` for you or your agent to fix, and auto captions are plain drafts worth rewriting as benefits. Details: [references/p0-auto-trim.md](references/p0-auto-trim.md).
-
-Or just ask your coding agent: *"Use walkthrough-video to make a demo video of my app: create a new task and search for launch."*
+> **V1** · Examples and commands below refer to V1.
 
 ## Showcase
 
@@ -112,9 +94,28 @@ Most demo-video skills stop at *"a screen recording with zooms and captions"*. M
 
 **walkthrough-video = real product recording × launch-film finishing.** Record once, then finish that recording in any template, aspect ratio or language without running the app again.
 
+
 ## Install
 
-walkthrough-video is an Agent Skill. Install it into the AI coding tool you use, then install its runtime dependencies once.
+On an Apple Silicon Mac, unzip the V2 package and double-click `install.command`. Open a new Codex session.
+
+> Use $walkthrough-video to record the Lumo demo with captions and music.
+
+V2 configures its runtime on first use. The standard mode needs no screen recording permission. Native mode uses an isolated window and requires permission and an active display. The current local build has no Apple notarization.
+
+[V2 · Guide](references/v2.md) · [V2 · Design & validation](references/v2-design.md)
+
+For a V2 checkout, use the launcher in the skill directory. Remote installation picks up V2 only once published.
+
+```bash
+./walkthrough setup
+./walkthrough demo --music --sfx --out out/lumo
+./walkthrough edit out/lumo/timeline.edit.json --template social-vertical --aspect 9:16 --out out/mobile
+```
+
+### V1 · Legacy
+
+Examples and commands below refer to V1.
 
 ### 1. Add the skill to your AI coding tool
 
@@ -168,7 +169,7 @@ Requires Node.js 18+. You can also run the CLI directly from a plain clone witho
 Try the bundled example:
 
 ```bash
-node scripts/cli.mjs run examples/lumo-tasks/storyboard.json --template keynote-minimal --out out/example --frames
+node scripts/cli.mjs --legacy run examples/lumo-tasks/storyboard.json --template keynote-minimal --out out/example --frames
 ```
 
 ## More commands
@@ -178,17 +179,17 @@ node scripts/cli.mjs run examples/lumo-tasks/storyboard.json --template keynote-
 
 ```bash
 # 1. Draft a storyboard by exploring the app
-node scripts/cli.mjs explore --url http://127.0.0.1:4173 --serve "npm run dev" --title "My App" --out storyboard.json
+node scripts/cli.mjs --legacy explore --url http://127.0.0.1:4173 --serve "npm run dev" --title "My App" --out storyboard.json
 
 # 2. Edit storyboard.json (see references/storyboard.md)
 
 # 3. Record once and render several looks
-node scripts/cli.mjs run storyboard.json \
+node scripts/cli.mjs --legacy run storyboard.json \
   --template keynote-minimal,gradient-launch,dark-devtool \
   --aspect 16:9 --out demo-out --gif --music --beat-sync --frames
 
-node scripts/cli.mjs templates   # list templates
-node scripts/cli.mjs --help      # every command and option
+node scripts/cli.mjs --legacy templates   # list templates
+node scripts/cli.mjs --legacy --help      # every command and option
 ```
 
 </details>
@@ -197,11 +198,11 @@ node scripts/cli.mjs --help      # every command and option
 <summary><b>Polished export with voice-over, music, brand and GIF</b></summary>
 
 ```bash
-node scripts/cli.mjs render --capture out/auto/capture --template gradient-launch \
+node scripts/cli.mjs --legacy render --capture out/auto/capture --template gradient-launch \
   --polish --spotlight --voice --music --brand examples/brand/brand-kit.json --gif --webp --max-size 5MB --out out/auto/hero
 
 # Same recording, Chinese captions and a Chinese voice (no re-recording)
-node scripts/cli.mjs render --capture out/auto/capture --template gradient-launch --lang zh --polish --voice --out out/auto/hero-zh.mp4
+node scripts/cli.mjs --legacy render --capture out/auto/capture --template gradient-launch --lang zh --polish --voice --out out/auto/hero-zh.mp4
 ```
 
 `--polish` turns on the spring camera, edge guard, frosted-glass chrome, keyword captions and sound effects together. Polish options are off by default.
@@ -214,7 +215,7 @@ node scripts/cli.mjs render --capture out/auto/capture --template gradient-launc
 Every recording writes `<out>/timeline.edit.json`, an editable description of each step's caption, zoom and scene text, the intro/outro cards and global camera settings.
 
 ```bash
-node scripts/cli.mjs edit demo-out/timeline.edit.json --template keynote-minimal --out demo-out
+node scripts/cli.mjs --legacy edit demo-out/timeline.edit.json --template keynote-minimal --out demo-out
 ```
 
 Re-rendering skips the browser, but rendering the frames still takes time (about a minute for a 1080p clip). Fields: [references/timeline.md](references/timeline.md).
@@ -226,10 +227,10 @@ Re-rendering skips the browser, but rendering the frames still takes time (about
 
 ```bash
 # GIF + WebP kept under 5 MB, three languages from one recording
-node scripts/cli.mjs render --capture demo-out/capture --gif --webp --max-size 5MB --lang zh,en,ja --out demo-out/langs
+node scripts/cli.mjs --legacy render --capture demo-out/capture --gif --webp --max-size 5MB --lang zh,en,ja --out demo-out/langs
 
 # Privacy demo: emails, phone numbers and keys are blurred automatically
-node scripts/cli.mjs run examples/lumo-privacy/storyboard.json --out demo-out/privacy
+node scripts/cli.mjs --legacy run examples/lumo-privacy/storyboard.json --out demo-out/privacy
 ```
 
 There is no translation model bundled: text not covered by `--translations`, a `--translate-cmd` hook or the built-in phrase list stays in the source language. See [references/distribution.md](references/distribution.md).
@@ -240,7 +241,7 @@ There is no translation model bundled: text not covered by `--translations`, a `
 <summary><b>Brand kit</b></summary>
 
 ```bash
-node scripts/cli.mjs run examples/lumo-tasks/storyboard.json --brand examples/brand/brand-kit.json --out demo-out --frames
+node scripts/cli.mjs --legacy run examples/lumo-tasks/storyboard.json --brand examples/brand/brand-kit.json --out demo-out --frames
 ```
 
 See [examples/brand/brand-kit.json](examples/brand/brand-kit.json) and [references/brand-kit.md](references/brand-kit.md).
@@ -251,7 +252,7 @@ See [examples/brand/brand-kit.json](examples/brand/brand-kit.json) and [referenc
 <summary><b>Announce a new button or page from the git diff</b></summary>
 
 ```bash
-node scripts/cli.mjs launch --url http://127.0.0.1:3000 --serve "npm run dev" --repo /path/to/app --diff HEAD~1..HEAD --out launch-out --template gradient-launch --gif
+node scripts/cli.mjs --legacy launch --url http://127.0.0.1:3000 --serve "npm run dev" --repo /path/to/app --diff HEAD~1..HEAD --out launch-out --template gradient-launch --gif
 ```
 
 `launch` reads a local diff (`--diff`, `--base`, `--staged`, `--working`, or `--pr` for a locally available PR), finds new buttons, dialogs and pages, records a short "What's new" clip focused on them, and writes `launch-pack.md` with changelog, PR text, X posts (EN + 中文), social drafts and a README snippet. Everything runs locally and nothing is posted. See [references/diff-launch.md](references/diff-launch.md).
