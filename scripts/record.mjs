@@ -6,6 +6,7 @@ import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { startPrivacySampler } from './privacy.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const now = () => Date.now();
@@ -50,7 +51,7 @@ export async function record(sb, { outDir, baseDir = process.cwd(), log = consol
   const dsf = sb.deviceScaleFactor || 2;
   const server = await ensureServer(sb, baseDir, log);
   const browser = await chromium.launch({ args: ['--hide-scrollbars'] });
-  const timeline = { viewport: vp, deviceScaleFactor: dsf, videoStart: null, events: [], steps: [], meta: { title: sb.title, tagline: sb.tagline, outro: sb.outro || null } };
+  const timeline = { viewport: vp, deviceScaleFactor: dsf, videoStart: null, events: [], steps: [], meta: { title: sb.title, tagline: sb.tagline, outro: sb.outro || null, lang: sb.lang || null, i18n: sb.i18n || null } };
   let page;
   try {
     // Headless screencast captures CSS pixels only, so emulate HiDPI by laying the
@@ -74,6 +75,9 @@ export async function record(sb, { outDir, baseDir = process.cwd(), log = consol
     timeline.videoStart = frames.length ? frames[0] : now();
     timeline.capture = { width: vp.width * dsf, height: vp.height * dsf };
     const T = () => (now() - timeline.videoStart) / 1000;
+    // P2 privacy auto-blur: sample sensitive-text boxes while recording (disable with storyboard.privacy = false)
+    const privCfg = sb.privacy === false ? null : (sb.privacy && typeof sb.privacy === 'object' ? sb.privacy : {});
+    const privacy = privCfg && privCfg.enabled !== false ? startPrivacySampler(page, timeline, T, { usernames: privCfg.usernames || [], selectors: privCfg.selectors || [] }, privCfg.intervalMs || 120) : null;
 
     let cur = { x: vp.width * dsf * 0.62, y: vp.height * dsf * 0.78 };
     timeline.events.push({ t: T(), type: 'cursor', x: cur.x, y: cur.y });
@@ -279,6 +283,13 @@ export async function record(sb, { outDir, baseDir = process.cwd(), log = consol
     }
     await sleep(sb.endHoldMs ?? 1200);
     timeline.duration = +T().toFixed(3);
+    if (privacy) {
+      await privacy.stop();
+      const kinds = {};
+      for (const smp of privacy.samples) for (const b of smp.boxes) kinds[b.kind] = (kinds[b.kind] || 0) + 1;
+      timeline.privacy.summary = { samples: privacy.samples.length, detections: kinds };
+      log('[privacy] ' + privacy.samples.length + ' samples, detections: ' + JSON.stringify(kinds));
+    }
     push({ type: 'end' });
     await page.screencast.stop();
     timeline.frames = frames.length;
