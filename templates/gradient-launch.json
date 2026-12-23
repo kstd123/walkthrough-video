@@ -1,0 +1,84 @@
+{
+  "id": "gradient-launch",
+  "name": "Gradient Launch",
+  "inspiredBy": "Stripe / Linear launch posts: vivid mesh gradients, a floating browser window with soft shadow, bold friendly headlines, springy motion.",
+  "background": {
+    "type": "mesh",
+    "colors": [
+      "#635bff",
+      "#ff5996",
+      "#00d4ff",
+      "#ffb86b"
+    ],
+    "base": "#5b4bff",
+    "animate": true
+  },
+  "frame": {
+    "style": "browser",
+    "radius": 22,
+    "shadow": 0.45,
+    "chrome": "light",
+    "border": "#ffffff"
+  },
+  "layout": {
+    "16:9": {
+      "width": 0.78,
+      "cy": 0.47
+    },
+    "1:1": {
+      "width": 0.9,
+      "cy": 0.46
+    },
+    "9:16": {
+      "width": 0.94,
+      "cy": 0.48
+    }
+  },
+  "font": {
+    "display": "/usr/share/fonts/truetype/sand-box/google/Plus Jakarta Sans/PlusJakartaSans-VariableFont_wght.ttf",
+    "displayWeight": 800,
+    "body": "/usr/share/fonts/truetype/sand-box/google/Plus Jakarta Sans/PlusJakartaSans-VariableFont_wght.ttf",
+    "cjk": "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+    "tracking": -0.025
+  },
+  "colors": {
+    "text": "#ffffff",
+    "muted": "#ecebff",
+    "accent": "#ffffff"
+  },
+  "intro": {
+    "duration": 2.4,
+    "style": "center"
+  },
+  "outro": {
+    "duration": 2.6,
+    "style": "center"
+  },
+  "scene": {
+    "duration": 1.5,
+    "style": "center"
+  },
+  "caption": {
+    "style": "pill",
+    "position": "bottom",
+    "size": 0.032
+  },
+  "zoom": {
+    "scale": 1.5,
+    "maxScale": 1.85,
+    "ease": 0.6,
+    "follow": 0.15,
+    "release": 2.2
+  },
+  "cursor": {
+    "style": "mac",
+    "scale": 1.05,
+    "ripple": "fill",
+    "rippleColor": "#635bff"
+  },
+  "highlight": null,
+  "transition": "zoom-fade",
+  "motion": {
+    "speed": 1.05
+  }
+}

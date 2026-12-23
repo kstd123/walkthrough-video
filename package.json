@@ -1,0 +1,17 @@
+{
+  "name": "walkthrough-video",
+  "version": "0.1.0",
+  "description": "Agent skill: turn a local web app into a publish-ready, launch-style product demo video.",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "walkthrough-video": "scripts/cli.mjs"
+  },
+  "scripts": {
+    "demo": "node scripts/cli.mjs",
+    "example": "node scripts/cli.mjs run examples/lumo-tasks/storyboard.json --template keynote-minimal --out out/example"
+  },
+  "dependencies": {
+    "playwright": "^1.66.1"
+  }
+}

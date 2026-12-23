@@ -1,0 +1,144 @@
+{
+  "title": "Lumo Tasks",
+  "tagline": "",
+  "url": "http://127.0.0.1:4173/",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "outro": {
+    "headline": "Lumo Tasks",
+    "cta": ""
+  },
+  "steps": [
+    {
+      "action": "caption",
+      "text": "Good morning, Alex"
+    },
+    {
+      "action": "wait",
+      "ms": 1400
+    },
+    {
+      "action": "click",
+      "target": "#newBtn",
+      "caption": "+ New task — in one click"
+    },
+    {
+      "action": "type",
+      "target": "#fTitle",
+      "text": "Record the launch demo",
+      "caption": "Just type it in"
+    },
+    {
+      "action": "click",
+      "target": "#saveBtn",
+      "caption": "Done in seconds"
+    },
+    {
+      "action": "wait",
+      "ms": 900
+    },
+    {
+      "action": "scene",
+      "title": "Find your way",
+      "subtitle": "Navigation that stays out of the way"
+    },
+    {
+      "action": "click",
+      "target": "button:has-text(\"All tasks\")",
+      "caption": "Jump to All tasks"
+    },
+    {
+      "action": "click",
+      "target": "button:has-text(\"Today\")",
+      "caption": "Jump to Today"
+    },
+    {
+      "action": "type",
+      "target": "#search",
+      "text": "a",
+      "caption": "Find anything instantly"
+    },
+    {
+      "action": "wait",
+      "ms": 1000
+    },
+    {
+      "action": "wait",
+      "ms": 800
+    }
+  ],
+  "_review": {
+    "note": "Auto-generated draft. Review selectors, rewrite captions as benefits, remove _review before publishing.",
+    "notes": [],
+    "inventory": [
+      {
+        "selector": "button:has-text(\"All tasks\")",
+        "tag": "button",
+        "text": "All tasks",
+        "inNav": true
+      },
+      {
+        "selector": "button:has-text(\"Today\")",
+        "tag": "button",
+        "text": "Today",
+        "inNav": true
+      },
+      {
+        "selector": "button:has-text(\"Completed\")",
+        "tag": "button",
+        "text": "Completed",
+        "inNav": true
+      },
+      {
+        "selector": "#search",
+        "tag": "input",
+        "text": "Search tasks…",
+        "inNav": true
+      },
+      {
+        "selector": "#newBtn",
+        "tag": "button",
+        "text": "+ New task",
+        "inNav": false
+      },
+      {
+        "selector": "button[aria-label=\"Complete\"]",
+        "tag": "button",
+        "text": "Complete",
+        "inNav": false
+      },
+      {
+        "selector": "button[aria-label=\"Complete\"]",
+        "tag": "button",
+        "text": "Complete",
+        "inNav": false
+      },
+      {
+        "selector": "button[aria-label=\"Complete\"]",
+        "tag": "button",
+        "text": "Complete",
+        "inNav": false
+      },
+      {
+        "selector": "button[aria-label=\"Complete\"]",
+        "tag": "button",
+        "text": "Complete",
+        "inNav": false
+      },
+      {
+        "selector": "button[aria-label=\"Complete\"]",
+        "tag": "button",
+        "text": "Complete",
+        "inNav": false
+      },
+      {
+        "selector": "button[aria-label=\"Complete\"]",
+        "tag": "button",
+        "text": "Complete",
+        "inNav": false
+      }
+    ]
+  }
+}
