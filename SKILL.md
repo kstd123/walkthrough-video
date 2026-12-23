@@ -53,6 +53,15 @@ node scripts/cli.mjs render --capture demo-out/capture --template social-vertica
 - Check: the cursor is visible and lands on the target, zooms keep the important result in frame (dialogs, lists), captions are readable and not cut off, intro/outro text is correct.
 - If a zoom crops something important, set `"zoom": 1.2` or `"zoom": false` on that step, or `"context": "<selector>"` to keep a region in frame.
 
+### 5b. Tweak captions, zooms or cards without re-recording
+Every capture writes `<out>/timeline.edit.json`. Edit captions (`steps[].caption`), zooms (`steps[].zoom`: `"auto"`, a number, or `false`), scene text or `cards`, then:
+```bash
+node scripts/cli.mjs edit <out>/timeline.edit.json --template <template> --out <out>
+```
+This reuses the saved capture and does not start the browser. If an action step or the UI changed, edit the storyboard and run `node scripts/cli.mjs rerun <out>/timeline.edit.json` (caption/zoom edits are kept). Fields: [references/timeline.md](references/timeline.md).
+
+For brand styling add `--brand brand.json` (logo, `primaryColor`, `font`, intro/outro cards); see [references/brand-kit.md](references/brand-kit.md). To refresh the video in CI, see `.github/workflows/demo-video.yml`.
+
 ### 6. Deliver
 Give the user the MP4 paths, the GIF if requested, and the poster frames. Suggest: 16:9 for README/Product Hunt/YouTube, 1:1 or 9:16 for X / social feeds.
 
