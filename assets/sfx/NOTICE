@@ -1,6 +1,8 @@
-Keyboard and mouse click sounds in this folder are individual key hits sliced from
-SquishyLoop's "MX Blue ABS" bank (https://squishyloop.com/audio/kb-bright.mp3),
-described by SquishyLoop as a real Cherry MX Blue ABS recording.
+Keyboard typing sounds (key-*.wav) are individual NovelKeys Cream keystrokes,
+press and release, sliced from SquishyLoop's NK Cream bank
+(https://squishyloop.com/audio/kb-nkcream.mp3). They are used for the
+mahjong-like typing sound: a crisp, concentrated clack rather than a sharp
+click-jacket snap.
 
 SquishyLoop credits its mechanical keyboard switch sounds as adapted from the
 MIT-licensed Mechvibes soundpacks:
@@ -28,5 +30,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-The page itself has no separate mouse recording. Mouse clicks in walkthrough-video
-use the same crisp MX Blue ABS key hits.
+Mouse click sound (mouse-00.wav) is a real mouse click, press and release,
+from StoryCut's CC0 click library:
+https://www.storycut.com/media/sfx-library/click/mouse-click-678248.mp3
+StoryCut states these clicks are public domain under CC0 1.0.

@@ -277,7 +277,7 @@ _SFX_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__
 _KEY_BANK = None
 
 def _load_key_bank(sr=44100):
-    """Crisp Cherry MX Blue ABS key hits, sliced from SquishyLoop kb-bright.mp3.
+    """Mahjong-like NK Cream keystrokes (press and release), sliced from SquishyLoop kb-nkcream.mp3.
     Adapted from MIT-licensed Mechvibes soundpacks. Falls back to synthesis if missing."""
     global _KEY_BANK
     if _KEY_BANK is not None and _KEY_BANK[0] == sr:
@@ -307,19 +307,57 @@ def _load_key_bank(sr=44100):
     _KEY_BANK = (sr, bank)
     return bank
 
-def sampled_click(sr=44100, rng=None, kind="mouse"):
-    """One crisp mechanical hit. Mouse uses the sharpest samples; typing rotates the bank."""
-    bank = _load_key_bank(sr)
-    if not bank:
+_MOUSE_BANK = None
+
+def _read_wav_mono(path, sr):
+    with wave.open(path, "rb") as w:
+        ch, sw, file_sr = w.getnchannels(), w.getsampwidth(), w.getframerate()
+        raw = w.readframes(w.getnframes())
+    if sw != 2:
         return None
+    x = np.frombuffer(raw, np.int16).astype(np.float32) / 32767.0
+    if ch > 1:
+        x = x.reshape(-1, ch).mean(axis=1)
+    if file_sr != sr and len(x) > 1:
+        n = int(round(len(x) * sr / file_sr))
+        x = np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x).astype(np.float32)
+    return x if len(x) else None
+
+def _load_mouse_bank(sr=44100):
+    """Real mouse clicks (press and release), separate from keyboard samples."""
+    global _MOUSE_BANK
+    if _MOUSE_BANK is not None and _MOUSE_BANK[0] == sr:
+        return _MOUSE_BANK[1]
+    bank = []
+    if os.path.isdir(_SFX_DIR):
+        for name in sorted(os.listdir(_SFX_DIR)):
+            if not (name.startswith("mouse-") and name.endswith(".wav")):
+                continue
+            try:
+                x = _read_wav_mono(os.path.join(_SFX_DIR, name), sr)
+            except Exception:
+                x = None
+            if x is not None:
+                bank.append(x)
+    _MOUSE_BANK = (sr, bank)
+    return bank
+
+def sampled_click(sr=44100, rng=None, kind="mouse"):
+    """Mouse clicks use a real mouse recording. Typing uses mahjong-like NK Cream keystrokes."""
     rng = rng or np.random.default_rng(11)
     if kind == "mouse":
-        # later samples in the bright bank are the shortest, highest snaps
-        pick = bank[min(len(bank) - 1, 9 if len(bank) > 9 else len(bank) - 1)]
-        sig = pick.copy()
+        bank = _load_mouse_bank(sr)
+        if not bank:
+            bank = _load_key_bank(sr)
+        if not bank:
+            return None
+        sig = bank[0].copy()
     else:
+        bank = _load_key_bank(sr)
+        if not bank:
+            return None
         sig = bank[int(rng.integers(0, len(bank)))].copy()
-        sig *= float(rng.uniform(0.92, 1.06))
+        sig *= float(rng.uniform(0.94, 1.05))
     peak = float(np.max(np.abs(sig))) or 1.0
     return sig / peak
 
