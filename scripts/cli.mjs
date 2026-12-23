@@ -38,6 +38,43 @@ function brandPath(opts, fallback, baseDir) {
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
+// P2 hooks: --translate-cmd "<cmd>" is the same as WALKTHROUGH_TRANSLATE_CMD (inherited by render.py).
+function applyHooks(opts) {
+  if (typeof opts['translate-cmd'] === 'string') process.env.WALKTHROUGH_TRANSLATE_CMD = opts['translate-cmd'];
+}
+// P2: --privacy-rules <rules.json> adds selectors / usernames to the storyboard's privacy config;
+// --blur forces detection on, and recording with privacy disabled is storyboard.privacy = false.
+function applyPrivacy(sb, opts) {
+  if (typeof opts['privacy-rules'] === 'string') {
+    const rules = JSON.parse(fs.readFileSync(path.resolve(opts['privacy-rules']), 'utf8'));
+    const cur = sb.privacy && typeof sb.privacy === 'object' ? sb.privacy : {};
+    sb.privacy = { ...cur, ...rules,
+      selectors: [...(cur.selectors || []), ...(rules.selectors || [])],
+      usernames: [...(cur.usernames || []), ...(rules.usernames || [])] };
+  }
+  if (opts.blur && sb.privacy === false) sb.privacy = {};
+  return sb;
+}
+
+// Write the editable timeline.edit.json for a fresh capture and pick brand + timeline for rendering.
+function prepareEdit(capture, sb, sbPath, outDir, opts, brandFallbackDir) {
+  const tl = JSON.parse(fs.readFileSync(path.join(capture, 'timeline.json'), 'utf8'));
+  const editFile = writeEditTimeline({ timeline: tl, storyboard: sb, storyboardPath: path.resolve(sbPath), outDir, captureDir: capture });
+  console.error('[timeline] editable description: ' + editFile);
+  opts._brand = brandPath(opts, sb.brand, brandFallbackDir);
+  rememberBrand(editFile, opts._brand);
+  if (!opts['no-timeline']) opts._edit = editFile;
+  return editFile;
+}
+
+function reportFailedSteps(capture, label) {
+  const tl = JSON.parse(fs.readFileSync(path.join(capture, 'timeline.json'), 'utf8'));
+  const failed = tl.steps.filter((s) => !s.ok);
+  if (failed.length) console.error('[' + label + '] ' + failed.length + ' step(s) failed; selectors may have changed: ' + failed.map((s) => '#' + s.i + ' ' + s.action + ' ' + (s.error || '')).join(' | '));
+  else console.error('[' + label + '] all ' + tl.steps.length + ' steps ok');
+  return failed.length;
+}
+
 function parse(argv) {
   const opts = { _: [] };
   for (let i = 0; i < argv.length; i++) {
@@ -126,58 +163,61 @@ function renderAll(capture, opts, outDir, lang = null) {
   return results;
 }
 
-const HELP = `walkthrough-video — turn a running web app into a publish-ready demo video
+const HELP = `walkthrough-video — give a URL (+ one sentence, a storyboard, or a git diff) and get a publish-ready demo video
 
-Usage:
-  walkthrough-video run <storyboard.json> [--template a,b] [--aspect 16:9,1:1,9:16] [--out dir] [--gif] [--music] [--beat-sync] [--frames]
-       [--webp] [--max-size 5MB] [--lang zh,en,ja,es] [--translations file.json] [--no-blur]
-  walkthrough-video record <storyboard.json> [--out dir]
-  walkthrough-video render --capture <dir> [--template a,b] [--aspect ...] [--out dir|file.mp4]
+Commands:
+  auto --url <url> --task "<sentence>" [--serve "<cmd>"] [--cwd dir] [--out dir] [--plan-only]
+        URL + one sentence -> planned storyboard -> recording -> finished video
+  launch --url <url> [--serve "<cmd>"] [--repo <dir>] [--diff <range>|--base <ref>|--staged|--working|--pr <n>]
+         [--feature "..."] [--title "..."] [--dry-run] [--out dir]
+        read a local git diff, find the new button / page, record a focused "what's new" video
+        and write launch-pack.md (changelog, PR text, X / social drafts, README embed)
+  run <storyboard.json> [--out dir]          record + render a storyboard
+  record <storyboard.json> [--out dir]       record only
+  render --capture <dir> [--out dir|file.mp4] [--timeline <timeline.edit.json>]
+                                             re-render a saved capture (new template / aspect / language / brand)
+  edit <timeline.edit.json> [--out dir]      re-render the saved capture with your caption / zoom / card edits (no browser)
+  rerun <storyboard.json | timeline.edit.json> [--out dir]
+                                             record again after the UI or actions changed, keep caption/zoom/card/brand
+                                             edits, exit code 2 if a step failed (e.g. a selector changed)
+  explore --url <url> [--serve "<cmd>"] [--out storyboard.auto.json]   suggest a storyboard by exploring the app
+  strings --capture <dir> [--storyboard sb.json] [--lang zh,ja,es]      list translatable texts
+  templates                                  list templates
 
-P1 polish (run / render):
+Output: --template a,b  --aspect 16:9,1:1,9:16  --title "..."  --tagline "..."  --no-cards  --fps n  --frames (QA frames)
+
+Smart trim (on by default): speeds through blank loading, network waits and idle pauses; --no-trim disables it.
+
+Polish:
   --polish                 preset: spring camera + edge guard + frosted glass chrome + keyword captions + sfx
-  --zoom-ease spring|ease  camera easing (spring overshoots slightly and settles)
-  --spring-damping <z>     spring damping ratio (default 0.8)
-  --edge-guard / --no-edge-guard          avoid thin slivers of page edge inside zooms
-  --spotlight / --no-spotlight            brighten the active target, dim surroundings slightly
-  --glass / --no-glass                    frosted-glass macOS window chrome
-  --keyword-captions / --no-keyword-captions  highlight keywords in captions
+  --zoom-ease spring|ease  --spring-damping <z>     camera easing
+  --edge-guard / --no-edge-guard                    avoid thin slivers of page edge inside zooms
+  --spotlight / --no-spotlight                      brighten the active target, dim the surroundings
+  --glass / --no-glass                              frosted-glass macOS window chrome
+  --keyword-captions / --no-keyword-captions        highlight keywords in captions
   --sfx [--sfx-gain g]     typing + page-change sounds (and clicks when --music is off)
+  --music [--beat-sync] [--bpm n]                   procedural soundtrack
   --voice [--tts auto|edge-tts|espeak-ng] [--voice-name V] [--voice-rate +10%] [--voice-no-scenes]
-  --frames                 save QA frames
-       [--gif] [--webp] [--max-size 5MB] [--lang zh,en,ja,es] [--translations file.json] [--no-blur]
-  walkthrough-video strings --capture <dir> [--storyboard sb.json]   list translatable texts (to fill a translations file)
+                           TTS voice-over from captions/scenes (with --lang the voice matches the language)
 
-P2 distribution options:
-  --webp                 also export an animated WebP (in addition to MP4)
-  --max-size 5MB         size budget for GIF/WebP; width/fps/palette are stepped down until it fits
-  --lang zh,en,ja,es     render caption + card text in these languages from the same capture (no re-recording);
-                         writes <name>.narration.json (narration text) and <name>.i18n.json (translation sources)
-  --translations f.json  user translations: {"zh": {"Source": "译文"}} or {"Source": {"zh": "译文"}}
-  --source-lang en       language of the storyboard texts (default: storyboard.lang or en)
-  --no-blur              disable privacy auto-blur (blur is on when the capture has privacy boxes)
-  Translation hook: set WALKTHROUGH_TRANSLATE_CMD (JSON on stdin -> JSON on stdout). Voice hook: WALKTHROUGH_TTS_CMD.
-  walkthrough-video render --capture <dir> [--template a,b] [--aspect ...] [--out dir|file.mp4] [--timeline <timeline.edit.json>] [--brand brand.json]
-  walkthrough-video edit <timeline.edit.json> [--template ...] [--aspect ...] [--out dir] [--brand brand.json]
-                                            re-render the saved capture with your edits (no browser)
-  walkthrough-video rerun <storyboard.json | timeline.edit.json> [run options]
-                                            record the storyboard again and render (after UI or action changes)
+Distribution:
+  --gif  --webp            animated GIF / WebP next to the MP4
+  --max-size 5MB           size budget for GIF/WebP
+  --lang zh,en,ja,es       captions + cards in these languages from the same capture (comma list = one folder per language)
+  --translations f.json    your translations; --source-lang en; --translate-cmd "<cmd>" (or WALKTHROUGH_TRANSLATE_CMD)
+  --no-blur                disable privacy auto-blur (on when the capture has detections)
+  --blur-strength n        --privacy-rules rules.json (extra selectors / usernames)   --blur (force detection on)
 
-P3 options: --brand <brand.json> applies a brand kit (logo, primaryColor, font, intro/outro cards).
-            --timeline <timeline.edit.json> applies an edited timeline when rendering a capture.
-            --no-timeline ignores <out>/timeline.edit.json.  --brand none disables a brand set in the timeline.
-  walkthrough-video explore --url <url> [--serve "<cmd>"] [--out storyboard.auto.json] [--title "..."]
-  walkthrough-video launch --url <url> [--serve "<cmd>"] [--repo <dir>] [--diff <range>|--base <ref>|--staged|--working|--pr <n>]
-                  [--feature "..."] [--title "..."] [--template ...] [--aspect ...] [--out dir] [--gif] [--music] [--dry-run]
-  walkthrough-video templates
-  walkthrough-video auto --url <url> --task "<sentence>" [--serve "<cmd>"] [--cwd dir] [--out dir] [--template a,b] [--aspect ...] [--plan-only] [--no-trim]
-  walkthrough-video rerun <storyboard.json> [same options as run]   re-record + re-render an existing storyboard
+Brand & timeline:
+  --brand <brand.json>     logo, primaryColor, font, intro/outro cards (--brand none disables a brand set in the timeline)
+  --timeline <file>        apply an edited timeline when rendering a capture;  --no-timeline ignores <out>/timeline.edit.json
 
-Smart trim (speed through idle / loading / network waits) is on by default; disable with --no-trim.
+Every capture also writes <out>/timeline.edit.json, the editable description of steps, captions, zooms and cards.
 `;
 
 async function main() {
   const opts = parse(process.argv.slice(2));
+  applyHooks(opts);
   const cmd = opts._[0];
   if (!cmd || opts.help || cmd === 'help') { console.log(HELP); return; }
   if (cmd === 'templates') {
@@ -198,14 +238,15 @@ async function main() {
     if (!opts.task || opts.task === true) throw new Error('--task "<sentence>" required');
     const outDir = path.resolve(String(opts.out && !String(opts.out).endsWith('.mp4') ? opts.out : 'demo-out'));
     fs.mkdirSync(outDir, { recursive: true });
-    const sb = await planFromTask({ url: String(opts.url), task: String(opts.task), serve: opts.serve, cwd: opts.cwd, title: opts.title });
+    const sb = applyPrivacy(await planFromTask({ url: String(opts.url), task: String(opts.task), serve: opts.serve, cwd: opts.cwd, title: opts.title }), opts);
     const sbPath = path.join(outDir, 'storyboard.json');
     fs.writeFileSync(sbPath, JSON.stringify(sb, null, 2));
     console.error('[auto] wrote ' + sbPath + (sb.auto.uncertainSteps.length ? ' (' + sb.auto.uncertainSteps.length + ' uncertain step(s): ' + sb.auto.uncertainSteps.join(', ') + ')' : ''));
     if (opts['plan-only']) { console.log(JSON.stringify(sb, null, 2)); return; }
     const capture = path.join(outDir, 'capture');
     const rec = await record(sb, { outDir: capture, baseDir: outDir });
-    const res = renderAll(capture, opts, outDir);
+    prepareEdit(capture, sb, sbPath, outDir, opts, outDir);
+    const res = renderLangs(capture, opts, outDir);
     console.log(JSON.stringify({ storyboard: sbPath, capture, failedSteps: rec.failed, uncertainSteps: sb.auto.uncertainSteps, renders: res }, null, 2));
     if (rec.failed) process.exitCode = 2;
     return;
@@ -218,6 +259,7 @@ async function main() {
     fs.writeFileSync(path.join(outDir, 'diff-summary.json'), JSON.stringify(summary, null, 2));
     console.error('[launch] diff ' + summary.range + ': ' + summary.counts.elements + ' new UI elements, ' + summary.counts.routes + ' routes/links -> ' + path.join(outDir, 'diff-summary.json'));
     const story = await buildLaunchStoryboard(summary, { ...opts, repo: opts.repo || '.' });
+    applyPrivacy(story.storyboard, opts);
     const sbFile = path.join(outDir, 'storyboard.launch.json');
     fs.writeFileSync(sbFile, JSON.stringify(story.storyboard, null, 2));
     console.error('[launch] storyboard -> ' + sbFile);
@@ -227,9 +269,10 @@ async function main() {
       const capture = path.join(outDir, 'capture');
       await record(story.storyboard, { outDir: capture, baseDir: outDir });
       const ropts = { ...opts };
+      prepareEdit(capture, story.storyboard, sbFile, outDir, ropts, outDir);
       if (!ropts.title) ropts.title = story.title;
       if (ropts.out && String(ropts.out).endsWith('.mp4')) delete ropts.out;
-      renders = renderAll(capture, ropts, outDir);
+      renders = renderLangs(capture, ropts, outDir);
     }
     writeLaunchPack(outDir, { summary, story, renders });
     console.error('[launch] announcement drafts -> ' + path.join(outDir, 'launch-pack.md'));
@@ -239,24 +282,12 @@ async function main() {
   if (cmd === 'record' || cmd === 'run') {
     const file = opts._[1];
     if (!file) throw new Error('storyboard path required');
-    const sb = loadStoryboard(file);
+    const sb = applyPrivacy(loadStoryboard(file), opts);
     const outDir = path.resolve(String(opts.out && !String(opts.out).endsWith('.mp4') ? opts.out : 'demo-out'));
     const capture = path.join(outDir, 'capture');
     await record(sb, { outDir: capture, baseDir: path.dirname(path.resolve(file)) });
-    const tl = JSON.parse(fs.readFileSync(path.join(capture, 'timeline.json'), 'utf8'));
-    const editFile = writeEditTimeline({ timeline: tl, storyboard: sb, storyboardPath: path.resolve(file), outDir, captureDir: capture });
-    console.error('[timeline] editable description: ' + editFile);
-    opts._brand = brandPath(opts, sb.brand, path.dirname(path.resolve(file)));
-    rememberBrand(editFile, opts._brand);
+    prepareEdit(capture, sb, file, outDir, opts, path.dirname(path.resolve(file)));
     if (cmd === 'record') { console.log(capture); return; }
-    if (cmd === 'rerun') {
-      const tl = JSON.parse(fs.readFileSync(path.join(capture, 'timeline.json'), 'utf8'));
-      const failed = tl.steps.filter((s) => !s.ok);
-      if (failed.length) console.error('[rerun] ' + failed.length + ' step(s) failed; selectors may have changed: ' + failed.map((s) => '#' + s.i + ' ' + s.action + ' ' + (s.error || '')).join(' | '));
-      else console.error('[rerun] all ' + tl.steps.length + ' steps ok');
-      if (failed.length) process.exitCode = 2;
-    }
-    if (!opts['no-timeline']) opts._edit = editFile;
     const res = renderLangs(capture, opts, outDir);
     console.log(JSON.stringify(res, null, 2));
     return;
@@ -291,7 +322,7 @@ async function main() {
     if (!opts['no-timeline'] && fs.existsSync(tlFile)) { doc = readEditTimeline(tlFile); opts._edit = tlFile; }
     const r = doc ? resolveFromTimeline(tlFile, doc) : null;
     opts._brand = brandPath(opts, doc && doc.brand, r ? r.dir : capture);
-    const res = renderAll(capture, opts, outDir);
+    const res = renderLangs(capture, opts, outDir);
     console.log(JSON.stringify(res, null, 2));
     return;
   }
@@ -307,7 +338,7 @@ async function main() {
     opts._edit = tlFile;
     opts._brand = brandPath(opts, doc.brand, r.dir);
     const t0 = Date.now();
-    const res = renderAll(r.capture, opts, outDir);
+    const res = renderLangs(r.capture, opts, outDir);
     console.error('[edit] done in ' + ((Date.now() - t0) / 1000).toFixed(1) + 's');
     console.log(JSON.stringify(res, null, 2));
     return;
@@ -316,24 +347,34 @@ async function main() {
     let file = opts._[1];
     if (!file) throw new Error('rerun <storyboard.json | timeline.edit.json> required');
     file = path.resolve(file);
-    let sb, baseDir, outDir;
+    let sb, baseDir, outDir, tlDoc, tlDir;
     if (path.basename(file) === EDIT_FILE || (file.endsWith('.json') && JSON.parse(fs.readFileSync(file, 'utf8') || '{}').kind === 'walkthrough-video/timeline')) {
       const doc = readEditTimeline(file);
       const r = resolveFromTimeline(file, doc);
       if (!r.storyboard) throw new Error('timeline has no source.storyboard; pass the storyboard path instead');
       sb = loadStoryboard(r.storyboard); baseDir = r.storyboardDir; file = r.storyboard;
       outDir = path.resolve(String(opts.out && !String(opts.out).endsWith('.mp4') ? opts.out : r.dir));
-      var tlDoc = doc, tlDir = r.dir;
+      tlDoc = doc; tlDir = r.dir;
     } else {
       sb = loadStoryboard(file); baseDir = path.dirname(file);
       outDir = path.resolve(String(opts.out && !String(opts.out).endsWith('.mp4') ? opts.out : 'demo-out'));
+      // rerun <storyboard>: if this output already has an edited timeline for the same storyboard, carry its edits over
+      const prev = path.join(outDir, EDIT_FILE);
+      if (fs.existsSync(prev)) {
+        try {
+          const doc = readEditTimeline(prev);
+          const rr = resolveFromTimeline(prev, doc);
+          if (rr.storyboard && path.resolve(rr.storyboard) === file) { tlDoc = doc; tlDir = rr.dir; }
+        } catch {}
+      }
     }
+    applyPrivacy(sb, opts);
     const capture = path.join(outDir, 'capture');
     console.error('[rerun] recording ' + file + ' again');
     await record(sb, { outDir: capture, baseDir });
     const tl = JSON.parse(fs.readFileSync(path.join(capture, 'timeline.json'), 'utf8'));
     const editFile = path.join(outDir, EDIT_FILE);
-    if (typeof tlDoc !== 'undefined' && fs.existsSync(editFile)) {
+    if (tlDoc && fs.existsSync(editFile)) {
       // keep the user's caption/zoom/card edits: carry them over to the fresh timeline by step index
       const fresh = JSON.parse(JSON.stringify(tlDoc));
       const rebuilt = JSON.parse(fs.readFileSync(writeEditTimeline({ timeline: tl, storyboard: sb, storyboardPath: file, outDir, captureDir: capture }), 'utf8'));
@@ -353,10 +394,11 @@ async function main() {
     } else {
       writeEditTimeline({ timeline: tl, storyboard: sb, storyboardPath: file, outDir, captureDir: capture });
     }
-    opts._brand = brandPath(opts, (typeof tlDoc !== 'undefined' && tlDoc.brand) ? path.resolve(tlDir, tlDoc.brand) : sb.brand, baseDir);
+    opts._brand = brandPath(opts, (tlDoc && tlDoc.brand) ? path.resolve(tlDir, tlDoc.brand) : sb.brand, baseDir);
     rememberBrand(editFile, opts._brand);
     if (!opts['no-timeline']) opts._edit = editFile;
-    const res = renderAll(capture, opts, outDir);
+    if (reportFailedSteps(capture, 'rerun')) process.exitCode = 2;
+    const res = renderLangs(capture, opts, outDir);
     console.log(JSON.stringify(res, null, 2));
     return;
   }

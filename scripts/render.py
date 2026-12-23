@@ -7,12 +7,11 @@ optional beat-synced pacing and a procedural soundtrack.
 Usage:
   render.py --capture out/capture --template gradient-launch --aspect 16:9 --out demo.mp4 [--gif] [--music] [--beat-sync]
 """
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import trim as smart_trim  # P0 smart trim
 import argparse, json, math, os, re, subprocess, sys, wave
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import polish
+import trim as smart_trim  # P0 smart trim
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -375,8 +374,14 @@ def build_time_map(tl, intro, outro, scene_dur, fps, beat=None, beat_sync=False)
 
 def output_time_of_src(segs, src_t):
     if smart_trim.has_speeds(segs):  # P0: speed spans from smart trim
-        return smart_trim.output_time_of_src(segs, src_t, _output_time_of_src_legacy)
-    return _output_time_of_src_legacy(segs, src_t)
+        r = smart_trim.output_time_of_src(segs, src_t, _output_time_of_src_legacy)
+    else:
+        r = _output_time_of_src_legacy(segs, src_t)
+    if r is None:  # P1: scene-card narration anchor at the card start
+        for s in segs:
+            if s["kind"] == "scene" and abs(s["scene"]["t"] - src_t) < 1e-6:
+                return s["t0"]
+    return r
 
 def _output_time_of_src_legacy(segs, src_t):
     for s in segs:
@@ -391,13 +396,14 @@ def _output_time_of_src_legacy(segs, src_t):
     return None
 
 def recompute_segments(segs):
+    """Lay segments out again from their base lengths: content = source span (minus P0
+    speed-ups) + freeze pads; cards = their own duration + narration holds."""
     t = 0.0
     for s in segs:
-        length = s["t1"] - s["t0"]
         if s["kind"] == "content":
-            length += sum(d for _, d in s["piece"]["pads"])
-        elif s["kind"] in ("scene", "outro", "intro"):
-            length += s.get("hold", 0.0)
+            length = smart_trim.piece_out_length(s["piece"])
+        else:
+            length = s.setdefault("base", s["t1"] - s["t0"]) + s.get("hold", 0.0)
         s["t0"], s["t1"] = t, t + length
         t += length
     return t
@@ -527,11 +533,15 @@ def synth_audio(path, total, clicks, bpm=120, style="soft", sr=44100):
             add(kick, at, 0.22)
         k += 1
         tt += bar
-    # click sounds
+    # click sounds: crisp recorded mouse clicks when the key bank is present
     for c in clicks:
-        lt = np.arange(int(0.06 * sr)) / sr
-        click = (np.sin(2 * np.pi * 1800 * lt) * 0.6 + rng.normal(0, 0.3, len(lt))) * np.exp(-lt / 0.012)
-        add(click, c, 0.35)
+        sampled = polish.sampled_click(sr, rng, "mouse") if hasattr(polish, "sampled_click") else None
+        if sampled is not None:
+            add(sampled, c, 0.46)
+        else:
+            lt = np.arange(int(0.06 * sr)) / sr
+            click = (np.sin(2 * np.pi * 1800 * lt) * 0.6 + rng.normal(0, 0.3, len(lt))) * np.exp(-lt / 0.012)
+            add(click, c, 0.35)
     # fades
     fi = int(0.4 * sr); fo = int(1.2 * sr)
     mix[:fi] *= np.linspace(0, 1, fi)
@@ -729,6 +739,11 @@ class FrameReader:
         try: self.p.stdout.close(); self.p.kill()
         except Exception: pass
 
+LANG_VOICES = {
+    "edge-tts": {"en": "en-US-JennyNeural", "zh": "zh-CN-XiaoxiaoNeural", "ja": "ja-JP-NanamiNeural", "es": "es-ES-ElviraNeural"},
+    "espeak-ng": {"en": "en-us", "zh": "zh", "ja": "ja", "es": "es"},
+}
+
 def render(args):
     cap = args.capture
     tl = json.load(open(os.path.join(cap, "timeline.json")))
@@ -768,12 +783,21 @@ def render(args):
     title = args.title or meta.get("title") or "Product demo"
     tagline = args.tagline or meta.get("tagline") or ""
     outro_meta = dict(meta.get("outro") or {})
+    if brand:
+        bi, bo = brand.get("intro"), brand.get("outro")
+        if isinstance(bi, dict):
+            if bi.get("headline") is not None and not args.title: title = bi["headline"]
+            if bi.get("tagline") is not None and not args.tagline: tagline = bi["tagline"]
+        if isinstance(bo, dict):
+            outro_meta = dict(outro_meta)
+            if bo.get("headline") is not None: outro_meta["headline"] = bo["headline"]
+            if bo.get("cta") is not None: outro_meta["cta"] = bo["cta"]
 
     # P2 multilingual: translate captions, scene cards, title/tagline/outro in memory
     # (the capture on disk is never modified, so other languages need no re-recording).
     lang = norm_lang(args.lang) if args.lang else None
     translator = None
-    narration = []
+    i18n_segments = []
     if lang:
         translator = Translator(lang, args.source_lang or meta.get("lang") or "en", args.translations, meta.get("i18n"))
         texts = [title, tagline, outro_meta.get("headline"), outro_meta.get("cta")]
@@ -789,29 +813,20 @@ def render(args):
             outro_meta["cta"] = translator.translate(outro_meta["cta"])
         for e in tl["events"]:
             if e["type"] == "caption" and e.get("text"):
-                narration.append({"t": e["t"], "kind": "caption", "source": e["text"]})
+                i18n_segments.append({"t": e["t"], "kind": "caption", "source": e["text"]})
                 e["text"] = translator.translate(e["text"])
-                narration[-1]["text"] = e["text"]
+                i18n_segments[-1]["text"] = e["text"]
             if e["type"] == "scene":
-                narration.append({"t": e["t"], "kind": "scene", "source": e.get("title", ""), "sourceSubtitle": e.get("subtitle", "")})
+                i18n_segments.append({"t": e["t"], "kind": "scene", "source": e.get("title", ""), "sourceSubtitle": e.get("subtitle", "")})
                 e["title"] = translator.translate(e.get("title", ""))
                 e["subtitle"] = translator.translate(e.get("subtitle", "")) if e.get("subtitle") else e.get("subtitle", "")
-                narration[-1]["text"] = e["title"]; narration[-1]["subtitle"] = e["subtitle"]
+                i18n_segments[-1]["text"] = e["title"]; i18n_segments[-1]["subtitle"] = e["subtitle"]
 
     intro = 0 if args.no_cards else tpl["intro"]["duration"]
     outro = 0 if args.no_cards else tpl["outro"]["duration"]
     if brand and not args.no_cards:
         if isinstance(brand.get("intro"), dict) and brand["intro"].get("enabled") is False: intro = 0
         if isinstance(brand.get("outro"), dict) and brand["outro"].get("enabled") is False: outro = 0
-    if brand:
-        bi, bo = brand.get("intro"), brand.get("outro")
-        if isinstance(bi, dict):
-            if bi.get("headline") is not None and not args.title: title = bi["headline"]
-            if bi.get("tagline") is not None and not args.tagline: tagline = bi["tagline"]
-        if isinstance(bo, dict):
-            outro_meta = dict(outro_meta)
-            if bo.get("headline") is not None: outro_meta["headline"] = bo["headline"]
-            if bo.get("cta") is not None: outro_meta["cta"] = bo["cta"]
     scene_dur = tpl["scene"]["duration"]
     bpm = args.bpm
     beat = 60.0 / bpm
@@ -847,8 +862,13 @@ def render(args):
         if not narration:
             raise SystemExit("voice-over requested but the capture has no captions or scenes to narrate")
         vdir = os.path.join(os.path.dirname(os.path.abspath(args.out)), "voice")
+        voice_name = getattr(args, "voice_name", None)
+        if not voice_name and lang:  # P2 + P1: pick a neural voice matching --lang
+            eng = polish.find_tts(getattr(args, "tts", "auto") or "auto")[0]
+            voice_name = LANG_VOICES.get(eng, {}).get(lang)
+            if voice_name: print(f"[voice] --lang {lang}: using {voice_name}", file=sys.stderr)
         tts_engine = polish.synthesize_lines(narration, vdir, getattr(args, "tts", "auto") or "auto",
-                                             getattr(args, "voice_name", None), getattr(args, "voice_rate", None))
+                                             voice_name, getattr(args, "voice_rate", None))
         # anchor: scene lines start shortly after the card appears; captions at their caption time
         for l in narration:
             l["anchor_src"] = l["src_t"]
@@ -1113,9 +1133,8 @@ def render(args):
         src = Image.fromarray(arr) if arr is not None else Image.new("RGB", (src_w, src_h), (255, 255, 255))
         s, cx, cy = camera_at(src_t)
         s = max(1.0, s)
-        if blur is not None:
+        if blur is not None:  # P2 privacy auto-blur on the captured view, before the camera crop
             src = blur.apply(src, idx / src_fps if src_fps else src_t)
-        s, cx, cy = eval_camera(keys, src_t, ease_dur)
         vw, vh = src_w / s, src_h / s
         x0 = clamp(cx - vw / 2, 0, src_w - vw)
         y0 = clamp(cy - vh / 2, 0, src_h - vh)
@@ -1389,7 +1408,7 @@ def render(args):
         outputs["i18n"] = {k: v for k, v in summ.items() if k != "entries"}
         base = os.path.splitext(final)[0]
         nar = {"lang": lang, "sourceLang": translator.source_lang, "title": title, "tagline": tagline,
-               "outro": outro_meta, "segments": narration,
+               "outro": outro_meta, "segments": i18n_segments,
                "voice": {"status": "not-generated", "hook": "WALKTHROUGH_TTS_CMD",
                          "note": "Per-language voice hook: set WALKTHROUGH_TTS_CMD to a command that reads this JSON path as argv[1] and writes audio to argv[2]."}}
         nar_path = base + ".narration.json"
@@ -1458,7 +1477,6 @@ def main():
     ap.add_argument("--blur-strength", type=float, default=1.0)
     ap.add_argument("--brand", help="brand kit JSON (logo, primaryColor, font, intro/outro cards)")
     ap.add_argument("--edit-timeline", help="editable timeline.edit.json applied over the recorded log")
-    render(ap.parse_args())
     # ---- P1 polish flags (all optional)
     ap.add_argument("--zoom-ease", choices=["ease", "spring"], default=None, help="camera easing (default: template zoomEase or ease)")
     ap.add_argument("--spring-damping", type=float, default=None, help="spring damping ratio, <1 overshoots slightly (default 0.8)")

@@ -25,6 +25,16 @@ node scripts/cli.mjs explore --url http://127.0.0.1:3000 --serve "npm run dev" -
 ```
 `explore` inventories visible buttons, inputs and nav items, clicks the most likely primary action, and drafts steps with auto captions. It is a draft: review it. See [references/storyboard.md](references/storyboard.md).
 
+### 2a. Or start from a URL + one sentence
+```bash
+# Plan from the sentence, record and render in one go (localhost is fine)
+node scripts/cli.mjs auto --url http://127.0.0.1:3000 --task "Create a new task and search for launch" --serve "npm run dev" --out out/auto
+
+# After the UI changes, re-record the same storyboard and render again
+node scripts/cli.mjs rerun out/auto/storyboard.json --out out/auto
+```
+`auto` matches the sentence (English or Chinese) against the visible labels, writes `storyboard.json` (uncertain steps are marked `"uncertain": true`), records and renders. Idle, loading and network-wait time is sped up automatically; pass `--no-trim` to keep the original pacing. Details: [references/p0-auto-trim.md](references/p0-auto-trim.md).
+
 ### 3. Write the storyboard (the creative step)
 Edit `storyboard.json`:
 - Tell a short story: hook (what the viewer gets) → 2–4 core actions → payoff. 15–35 s of content works best.
@@ -78,6 +88,28 @@ node scripts/cli.mjs launch --url http://127.0.0.1:3000 --serve "npm run dev" --
 - 100% local, no cloud API; nothing is posted. Review frames and polish the copy before handing it over. Works on a local clone of any GitHub repo or PR.
 - Details: [references/diff-launch.md](references/diff-launch.md).
 
+## Polish, distribution, brand (finishing options)
+All polish options are off by default, so existing renders are unchanged. `--polish` turns on the spring camera, the edge guard, the frosted-glass chrome, keyword captions and sound effects together.
+
+```bash
+node scripts/cli.mjs render --capture demo-out/capture --template gradient-launch --polish --spotlight --voice --music --out demo-out/p1
+```
+- `--zoom-ease spring` uses a slightly under-damped spring for zoom-in, pans and zoom-out (small overshoot, velocity continuity between chained moves). `--spring-damping` (default 0.8).
+- `--edge-guard` shifts zoomed views so a thin sliver of page edge (e.g. a half-cut heading or logo) is not left inside the frame, as long as the interaction target and its context stay visible.
+- `--spotlight` keeps the active target bright and dims the rest of the window slightly (~34%).
+- `--glass` draws a frosted-glass macOS title bar (traffic lights, translucent address pill) with a hairline glass rim. Frameless templates get a slim glass title bar.
+- `--keyword-captions` highlights up to two keywords per caption in an accent colour. A storyboard caption event may carry `keywords` to choose them explicitly.
+- `--sfx` adds restrained typing sounds (during recorded typing) and soft page-change whooshes (scene cards / navigation), plus click sounds when `--music` is off.
+- `--voice` writes a narration script from the captions and scene cards (`<out>.narration.json`), synthesizes each line with edge-tts (or espeak-ng), places each line at its step, and freezes the picture before the next step when a line needs more time. Music and effects are ducked under the voice. If no TTS engine is installed the render stops with exit code 2 and an install hint; no audio is faked. Install: `uv tool install edge-tts` or `pip install edge-tts`.
+- Templates may opt in with `"zoomEase": "spring"`, `"edgeGuard": true`, `"spotlight": true`, `"glass": true` (or `frame.glass`), `"keywordCaptions": true`.
+
+Distribution options (see [references/distribution.md](references/distribution.md)):
+- `--gif`, `--webp`, `--max-size 5MB`: animated GIF / WebP, stepped down until they fit the budget.
+- `--lang zh|en|ja|es` (comma list = one folder per language): captions and cards translated from the same capture; `--translations file.json` or `WALKTHROUGH_TRANSLATE_CMD` / `--translate-cmd` supply translations. With `--voice`, the TTS voice matches the language.
+- Privacy auto-blur is on whenever the capture recorded sensitive boxes (emails, phone numbers, keys, configured usernames/selectors). `--no-blur` disables it, `--blur-strength n` tunes it, `--privacy-rules rules.json` adds selectors or usernames at record time. Example: `examples/lumo-privacy`.
+- `--brand brand.json` applies a brand kit; `--timeline` / `edit` / `rerun` use `timeline.edit.json`.
+
+
 ## Templates
 | id | Style language (generic recreation, no brand assets) |
 | --- | --- |
@@ -96,33 +128,8 @@ Details and how to add a template: [references/templates.md](references/template
 - `--beat-sync` snaps card durations to beats and briefly holds before clicks so clicks land on the beat (`--bpm`, default 120).
 - `--no-cards` skips intro/outro cards. `--title`, `--tagline` override card text.
 
-## URL + one sentence (P0)
-```bash
-# Plan from the sentence, record and render in one go (localhost is fine)
-node scripts/cli.mjs auto --url http://127.0.0.1:3000 --task "Create a new task and search for launch" --serve "npm run dev" --out out/auto
-
-# After the UI changes, re-record the same storyboard and render again
-node scripts/cli.mjs rerun out/auto/storyboard.json --out out/auto
-```
-`auto` matches the sentence (English or Chinese) against the visible labels, writes `storyboard.json` (uncertain steps are marked `"uncertain": true`), records and renders. Idle, loading and network-wait time is sped up automatically; pass `--no-trim` to keep the original pacing. Details: [references/p0-auto-trim.md](references/p0-auto-trim.md).
-
 ## Limitations
 - Web apps in Chromium only (no native desktop/mobile apps yet).
 - Headless capture uses CSS zoom to get 2x sharpness; pages that handle CSS `zoom` unusually can be recorded with `"deviceScaleFactor": 1`.
 - Native `<select>` dropdowns and OS dialogs are not drawn by the browser capture.
 - The camera is heuristic; review frames and adjust steps when needed.
-
-## P1 polish (optional finishing layer)
-All polish options are off by default, so existing renders are unchanged. `--polish` turns on the spring camera, the edge guard, the frosted-glass chrome, keyword captions and sound effects together.
-
-```bash
-node scripts/cli.mjs render --capture demo-out/capture --template gradient-launch --polish --spotlight --voice --music --out demo-out/p1
-```
-- `--zoom-ease spring` uses a slightly under-damped spring for zoom-in, pans and zoom-out (small overshoot, velocity continuity between chained moves). `--spring-damping` (default 0.8).
-- `--edge-guard` shifts zoomed views so a thin sliver of page edge (e.g. a half-cut heading or logo) is not left inside the frame, as long as the interaction target and its context stay visible.
-- `--spotlight` keeps the active target bright and dims the rest of the window slightly (~34%).
-- `--glass` draws a frosted-glass macOS title bar (traffic lights, translucent address pill) with a hairline glass rim. Frameless templates get a slim glass title bar.
-- `--keyword-captions` highlights up to two keywords per caption in an accent colour. A storyboard caption event may carry `keywords` to choose them explicitly.
-- `--sfx` adds restrained typing sounds (during recorded typing) and soft page-change whooshes (scene cards / navigation), plus click sounds when `--music` is off.
-- `--voice` writes a narration script from the captions and scene cards (`<out>.narration.json`), synthesizes each line with edge-tts (or espeak-ng), places each line at its step, and freezes the picture before the next step when a line needs more time. Music and effects are ducked under the voice. If no TTS engine is installed the render stops with exit code 2 and an install hint; no audio is faked. Install: `uv tool install edge-tts` or `pip install edge-tts`.
-- Templates may opt in with `"zoomEase": "spring"`, `"edgeGuard": true`, `"spotlight": true`, `"glass": true` (or `frame.glass`), `"keywordCaptions": true`.

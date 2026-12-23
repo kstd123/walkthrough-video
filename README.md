@@ -58,7 +58,26 @@ npx playwright install chromium
 
 Use it as an Agent Skill by copying this folder to your agent's skills directory (for example `.claude/skills/walkthrough-video`), or run the CLI directly.
 
-## Usage
+## Quick start: a URL + one sentence
+
+```bash
+# Plan from the sentence, record and render in one go (localhost is fine)
+node scripts/cli.mjs auto --url http://127.0.0.1:3000 --task "Create a new task and search for launch" --serve "npm run dev" --out out/auto
+
+# The finished look: spring camera, spotlight, glass chrome, keyword captions, voice-over, music, brand kit, GIF + WebP under 5 MB
+node scripts/cli.mjs render --capture out/auto/capture --template gradient-launch \
+  --polish --spotlight --voice --music --brand examples/brand/brand-kit.json --gif --webp --max-size 5MB --out out/auto/hero
+
+# Same capture, Chinese captions and a Chinese voice (no re-recording)
+node scripts/cli.mjs render --capture out/auto/capture --template gradient-launch --lang zh --polish --voice --out out/auto/hero-zh.mp4
+
+# After the UI changes, re-record the same storyboard and render again (caption/zoom edits are kept)
+node scripts/cli.mjs rerun out/auto/storyboard.json --out out/auto
+```
+
+`auto` matches the sentence (English or Chinese) against the visible labels, writes `storyboard.json` (uncertain steps are marked `"uncertain": true`), records and renders. Exit code 2 means a planned step failed. Idle, loading and network-wait time is sped up automatically; pass `--no-trim` to keep the original pacing. Details: [references/p0-auto-trim.md](references/p0-auto-trim.md).
+
+## Usage with a storyboard
 
 ```bash
 # 1. Draft a storyboard by exploring the app
@@ -75,23 +94,59 @@ node scripts/cli.mjs run storyboard.json \
 node scripts/cli.mjs render --capture demo-out/capture --template social-vertical --aspect 9:16 --out demo-out
 
 node scripts/cli.mjs templates   # list templates
+node scripts/cli.mjs --help      # every command and option
 ```
+
+## Features
+
+| Area | What you get | Details |
+| --- | --- | --- |
+| URL + one sentence | `auto` plans the steps from a sentence, records and renders; smart trim speeds through loading, waits and idle pauses | [p0-auto-trim.md](references/p0-auto-trim.md) |
+| Capture data | timestamps, cursor path, clicks, hovers, scrolls, target boxes, dialogs, page activity, privacy boxes | [p0-auto-trim.md](references/p0-auto-trim.md) |
+| Polish | spring camera, edge guard, spotlight, frosted-glass chrome, keyword captions, typing / page-change sounds, TTS voice-over | below |
+| Distribution | GIF and animated WebP with `--max-size`, `--lang zh,en,ja,es`, privacy auto-blur | [distribution.md](references/distribution.md) |
+| Engineering | editable `timeline.edit.json` with `edit` / `rerun`, `--brand` kit, GitHub Actions workflow | [timeline.md](references/timeline.md), [brand-kit.md](references/brand-kit.md) |
+| New feature launch | `launch` reads a local git diff, records the new button / page and writes `launch-pack.md` | [diff-launch.md](references/diff-launch.md) |
+
+### Polish: launch-film finishing
+
+All polish options are off by default, so existing renders look the same. `--polish` turns on the spring camera, the edge guard, the frosted-glass chrome, keyword captions and sound effects together.
+
+- `--zoom-ease spring` uses a slightly under-damped spring for zoom-in, pans and zoom-out (`--spring-damping`, default 0.8).
+- `--edge-guard` shifts zoomed views so a thin sliver of page edge is not left inside the frame.
+- `--spotlight` keeps the active target bright and dims the rest of the window slightly.
+- `--glass` draws a frosted-glass macOS title bar with a hairline glass rim.
+- `--keyword-captions` highlights up to two keywords per caption (a caption may carry `keywords`; for Chinese, set them explicitly).
+- `--sfx` adds restrained typing sounds and soft page-change whooshes, plus click sounds when `--music` is off.
+- `--voice` writes a narration script from the captions and scene cards, synthesizes each line with edge-tts (or espeak-ng), places each line at its step and freezes the picture when a line needs more time. With `--lang`, the voice matches the language (en, zh, ja, es). Needs network access for edge-tts; install with `uv tool install edge-tts` or `pip install edge-tts`.
+
+### Distribution: formats, languages, privacy
+
+```bash
+# GIF + WebP kept under 5 MB, three languages from one capture
+node scripts/cli.mjs render --capture demo-out/capture --gif --webp --max-size 5MB --lang zh,en,ja --out demo-out/langs
+
+# Privacy demo: emails, phone numbers and keys are blurred automatically
+node scripts/cli.mjs run examples/lumo-privacy/storyboard.json --out demo-out/privacy
+```
+
+The recorder finds sensitive text in the DOM (emails, phone numbers, API keys, configured usernames or selectors) and stores only boxes, never the text. The renderer blurs those boxes before the camera crop, so the blur follows zooms. `--no-blur` turns it off, `--privacy-rules rules.json` adds selectors or usernames. Translations come from `--translations`, the `WALKTHROUGH_TRANSLATE_CMD` hook (or `--translate-cmd`), `storyboard.i18n`, and a small built-in phrase dictionary. See [references/distribution.md](references/distribution.md).
 
 ### Edit without re-recording, re-record with one command
 
-Every `run` writes `demo-out/timeline.edit.json`, an editable description of the video: each step's caption, zoom and scene text, the intro/outro card text and global camera settings. Change a caption or a zoom there and re-render from the saved capture (no browser):
+Every capture writes `<out>/timeline.edit.json`, an editable description of the video: each step's caption, zoom and scene text, the intro/outro card text and global camera settings. Change a caption or a zoom there and re-render from the saved capture (no browser):
 
 ```bash
 node scripts/cli.mjs edit demo-out/timeline.edit.json --template keynote-minimal --out demo-out
 ```
 
-If the UI or an action step changed, edit the storyboard and re-record + render in one command. Caption and zoom edits in the timeline are kept:
+If the UI or an action step changed, edit the storyboard and re-record + render in one command. Caption, zoom, card and brand edits in the timeline are kept, and `rerun` exits with code 2 if a step failed (for example a selector that no longer exists):
 
 ```bash
 node scripts/cli.mjs rerun demo-out/timeline.edit.json --template keynote-minimal
 ```
 
-Fields: [references/timeline.md](references/timeline.md).
+Re-rendering skips the browser, but rendering the frames still takes time (about a minute for a 1080p clip). Fields: [references/timeline.md](references/timeline.md).
 
 ### Brand kit
 
@@ -103,15 +158,17 @@ node scripts/cli.mjs run examples/lumo-tasks/storyboard.json --brand examples/br
 
 See [examples/brand/brand-kit.json](examples/brand/brand-kit.json) and [references/brand-kit.md](references/brand-kit.md).
 
+### New button or page: announce it from the git diff
+
+```bash
+node scripts/cli.mjs launch --url http://127.0.0.1:3000 --serve "npm run dev" --repo /path/to/app --diff HEAD~1..HEAD --out launch-out --template gradient-launch --gif
+```
+
+`launch` reads a local diff (`--diff`, `--base`, `--staged`, `--working`, or `--pr` for a locally available PR), finds new buttons, dialogs and pages, records a short "What's new" clip focused on them, and writes `launch-pack.md` with changelog, PR text, X posts (EN + 中文), social drafts and a README snippet. Everything runs locally and nothing is posted. See [references/diff-launch.md](references/diff-launch.md).
+
 ### CI: refresh the demo video when the UI changes
 
 [.github/workflows/demo-video.yml](.github/workflows/demo-video.yml) installs Node, Chromium, Python and ffmpeg, records the storyboard (`examples/lumo-tasks/storyboard.json` unless `STORYBOARD` is changed in the workflow file), checks that every step succeeded, and uploads the MP4, poster, QA frames and `timeline.edit.json` as the `demo-video` artifact. It runs on pushes to `main`, on pull requests, and manually (with optional `storyboard` and `template` inputs). Point `STORYBOARD` at your project's storyboard to regenerate your own demo video on every release.
-
-## Engineering (P3)
-
-- **Editable intermediate file.** `timeline.edit.json` is emitted by every capture and is the file to edit for captions, zooms, scene text and cards.
-- **Brand kit.** Logo on intro/outro cards and as a watermark, primary colour, fonts, card text and durations.
-- **CI workflow.** GitHub Actions re-records and publishes the demo video as an artifact.
 
 Try the bundled example:
 
@@ -135,22 +192,15 @@ node scripts/cli.mjs run examples/lumo-tasks/storyboard.json --template keynote-
 1. **Record** (`scripts/record.mjs`): starts or attaches to the app, runs the storyboard in Chromium, captures a 30 fps screencast at 2x sharpness, and writes `timeline.json` with cursor positions, clicks, target boxes, detected dialogs, captions and scene markers.
 2. **Render** (`scripts/render.py`): composites every output frame — background, window frame, camera crop with eased zooms, synthetic cursor and ripples, captions, cards and transitions — then encodes H.264 MP4 with ffmpeg, optionally adds audio and a GIF.
 
-## URL + one sentence (P0)
-```bash
-# Plan from the sentence, record and render in one go (localhost is fine)
-node scripts/cli.mjs auto --url http://127.0.0.1:3000 --task "Create a new task and search for launch" --serve "npm run dev" --out out/auto
-
-# After the UI changes, re-record the same storyboard and render again
-node scripts/cli.mjs rerun out/auto/storyboard.json --out out/auto
-```
-`auto` matches the sentence (English or Chinese) against the visible labels, writes `storyboard.json` (uncertain steps are marked `"uncertain": true`), records and renders. Idle, loading and network-wait time is sped up automatically; pass `--no-trim` to keep the original pacing. Details: [references/p0-auto-trim.md](references/p0-auto-trim.md).
-
 ## Limitations
 
 - Web apps in Chromium only.
 - Native `<select>` popups and OS dialogs are not captured.
 - The camera is heuristic; review the QA frames.
 - Auto storyboards are drafts and need review.
+- `auto` plans with label matching, not an LLM; unusual wording may leave steps marked uncertain.
+- Voice-over holds the picture while a line finishes, so voiced videos are longer.
+- Keyword highlighting is automatic for English; Chinese captions need explicit `keywords`.
 
 ## 中文简介
 
