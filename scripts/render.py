@@ -8,6 +8,8 @@ Usage:
   render.py --capture out/capture --template gradient-launch --aspect 16:9 --out demo.mp4 [--gif] [--music] [--beat-sync]
 """
 import argparse, json, math, os, subprocess, sys, wave
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import trim as smart_trim  # P0 smart trim
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -338,6 +340,11 @@ def build_time_map(tl, intro, outro, scene_dur, fps, beat=None, beat_sync=False)
     return segs, t
 
 def output_time_of_src(segs, src_t):
+    if smart_trim.has_speeds(segs):  # P0: speed spans from smart trim
+        return smart_trim.output_time_of_src(segs, src_t, _output_time_of_src_legacy)
+    return _output_time_of_src_legacy(segs, src_t)
+
+def _output_time_of_src_legacy(segs, src_t):
     for s in segs:
         if s["kind"] == "content":
             p = s["piece"]
@@ -372,6 +379,11 @@ def apply_beat_sync(segs, tl, beat, max_pad=0.45):
     return t
 
 def src_time_at(seg, out_t):
+    if seg.get("piece") and seg["piece"].get("speeds"):  # P0: speed spans from smart trim
+        return smart_trim.src_time_at(seg, out_t, _src_time_at_legacy)
+    return _src_time_at_legacy(seg, out_t)
+
+def _src_time_at_legacy(seg, out_t):
     p = seg["piece"]
     local = out_t - seg["t0"]
     src = p["src0"]
@@ -513,8 +525,25 @@ def render(args):
         q = lambda d: max(beat, round(d / beat) * beat)
         intro, outro, scene_dur = (q(intro) if intro else 0), (q(outro) if outro else 0), q(scene_dur)
     segs, total = build_time_map(tl, intro, outro, scene_dur, fps, beat)
+    # --- P0 smart trim hook: speed through idle / loading / network waits ---
+    trim_info = None
+    if not getattr(args, "no_trim", False) and not (tl.get("meta") or {}).get("trim") is False:
+        try:
+            plan = smart_trim.analyze(cap, tl)
+            total = smart_trim.apply_trim(segs, plan)
+            plan["enabled"] = True
+            trim_info = plan
+            with open(os.path.join(cap, "trim.json"), "w") as fh:
+                json.dump(plan, fh, indent=2, ensure_ascii=False)
+            print(f"[trim] content {plan['rawDuration']:.2f}s -> {plan['trimmedContentDuration']:.2f}s "
+                  f"({len(plan['spans'])} spans sped up)", file=sys.stderr)
+        except Exception as e:  # never fail a render because of trim analysis
+            print(f"[trim] skipped: {e}", file=sys.stderr)
+    # --- end P0 smart trim hook ---
     if args.beat_sync:
         total = apply_beat_sync(segs, tl, beat)
+        if smart_trim.has_speeds(segs):
+            total = smart_trim.relayout(segs)
 
     # layout of the app window
     lay = tpl["layout"].get(aspect) or tpl["layout"]["16:9"]
@@ -826,7 +855,8 @@ def render(args):
         os.replace(tmp_video, final)
     if os.path.exists(tmp_video): os.remove(tmp_video)
 
-    outputs = {"mp4": final, "duration": round(total, 2), "aspect": aspect, "template": tpl["id"], "size": [W, H]}
+    outputs = {"mp4": final, "duration": round(total, 2), "rawDuration": round(float(tl.get("duration", 0)), 2),
+               "trim": ({"enabled": True, "savedSeconds": trim_info["savedSeconds"], "spans": trim_info["spans"]} if trim_info else {"enabled": False}), "aspect": aspect, "template": tpl["id"], "size": [W, H]}
     if args.gif:
         gif = os.path.splitext(final)[0] + ".gif"
         gw = 960 if aspect == "16:9" else 540
@@ -871,6 +901,7 @@ def main():
     ap.add_argument("--title")
     ap.add_argument("--tagline")
     ap.add_argument("--frames-dir")
+    ap.add_argument("--no-trim", action="store_true", help="disable P0 smart trim of idle / loading time")
     render(ap.parse_args())
 
 if __name__ == "__main__":

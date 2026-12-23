@@ -5,12 +5,15 @@
 //   walkthrough-video render --capture <dir>            re-render an existing capture (new template/aspect)
 //   walkthrough-video explore --url <url> [--serve cmd] suggest a storyboard by exploring the app
 //   walkthrough-video templates                         list templates
+//   walkthrough-video auto --url <url> --task "<sentence>" [--serve cmd] --out dir   P0: plan + record + render
+//   walkthrough-video rerun <storyboard.json> [options]  P0: same as run, re-records after the app changed
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { record, loadStoryboard } from './record.mjs';
 import { explore } from './explore.mjs';
+import { planFromTask } from './auto.mjs'; // P0: URL + sentence planner
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -44,6 +47,7 @@ function renderOne(capture, tpl, aspect, out, opts) {
   if (opts.tagline) args.push('--tagline', String(opts.tagline));
   if (opts.fps) args.push('--fps', String(opts.fps));
   if (opts.frames) args.push('--frames-dir', path.join(path.dirname(out), 'frames'));
+  if (opts['no-trim']) args.push('--no-trim'); // P0 smart trim
   const r = spawnSync('python3', args, { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8' });
   if (r.status !== 0) throw new Error('render failed for ' + tpl + ' ' + (aspect || ''));
   return JSON.parse(r.stdout.trim().split('\n').pop());
@@ -79,6 +83,10 @@ Usage:
   walkthrough-video render --capture <dir> [--template a,b] [--aspect ...] [--out dir|file.mp4]
   walkthrough-video explore --url <url> [--serve "<cmd>"] [--out storyboard.auto.json] [--title "..."]
   walkthrough-video templates
+  walkthrough-video auto --url <url> --task "<sentence>" [--serve "<cmd>"] [--cwd dir] [--out dir] [--template a,b] [--aspect ...] [--plan-only] [--no-trim]
+  walkthrough-video rerun <storyboard.json> [same options as run]   re-record + re-render an existing storyboard
+
+Smart trim (speed through idle / loading / network waits) is on by default; disable with --no-trim.
 `;
 
 async function main() {
@@ -97,7 +105,26 @@ async function main() {
     console.log(JSON.stringify(sb, null, 2));
     return;
   }
-  if (cmd === 'record' || cmd === 'run') {
+  // --- P0: URL + one sentence -> storyboard -> record -> render ---
+  if (cmd === 'auto') {
+    if (!opts.url) throw new Error('--url required');
+    if (!opts.task || opts.task === true) throw new Error('--task "<sentence>" required');
+    const outDir = path.resolve(String(opts.out && !String(opts.out).endsWith('.mp4') ? opts.out : 'demo-out'));
+    fs.mkdirSync(outDir, { recursive: true });
+    const sb = await planFromTask({ url: String(opts.url), task: String(opts.task), serve: opts.serve, cwd: opts.cwd, title: opts.title });
+    const sbPath = path.join(outDir, 'storyboard.json');
+    fs.writeFileSync(sbPath, JSON.stringify(sb, null, 2));
+    console.error('[auto] wrote ' + sbPath + (sb.auto.uncertainSteps.length ? ' (' + sb.auto.uncertainSteps.length + ' uncertain step(s): ' + sb.auto.uncertainSteps.join(', ') + ')' : ''));
+    if (opts['plan-only']) { console.log(JSON.stringify(sb, null, 2)); return; }
+    const capture = path.join(outDir, 'capture');
+    const rec = await record(sb, { outDir: capture, baseDir: outDir });
+    const res = renderAll(capture, opts, outDir);
+    console.log(JSON.stringify({ storyboard: sbPath, capture, failedSteps: rec.failed, uncertainSteps: sb.auto.uncertainSteps, renders: res }, null, 2));
+    if (rec.failed) process.exitCode = 2;
+    return;
+  }
+  // --- end P0 ---
+  if (cmd === 'record' || cmd === 'run' || cmd === 'rerun') {
     const file = opts._[1];
     if (!file) throw new Error('storyboard path required');
     const sb = loadStoryboard(file);
@@ -105,6 +132,13 @@ async function main() {
     const capture = path.join(outDir, 'capture');
     await record(sb, { outDir: capture, baseDir: path.dirname(path.resolve(file)) });
     if (cmd === 'record') { console.log(capture); return; }
+    if (cmd === 'rerun') {
+      const tl = JSON.parse(fs.readFileSync(path.join(capture, 'timeline.json'), 'utf8'));
+      const failed = tl.steps.filter((s) => !s.ok);
+      if (failed.length) console.error('[rerun] ' + failed.length + ' step(s) failed; selectors may have changed: ' + failed.map((s) => '#' + s.i + ' ' + s.action + ' ' + (s.error || '')).join(' | '));
+      else console.error('[rerun] all ' + tl.steps.length + ' steps ok');
+      if (failed.length) process.exitCode = 2;
+    }
     const res = renderAll(capture, opts, outDir);
     console.log(JSON.stringify(res, null, 2));
     return;

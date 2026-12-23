@@ -80,6 +80,47 @@ export async function record(sb, { outDir, baseDir = process.cwd(), log = consol
     await page.mouse.move(cur.x, cur.y);
 
     const push = (e) => timeline.events.push({ t: +T().toFixed(3), ...e });
+    let stepIdx = -1;
+
+    // --- P0 capture hooks: distinct hover events, scroll events, page activity ---
+    // A hover is logged once the cursor has arrived on a target and rested there
+    // (>= HOVER_MIN_MS), for hover steps and for the short rest before a click.
+    const HOVER_MIN_MS = 150;
+    const hoverLog = (kind, sel, box, dwellMs) => push({
+      type: 'hover', kind, x: +cur.x.toFixed(1), y: +cur.y.toFixed(1), box: rbox(box),
+      target: sel ?? null, step: stepIdx, dwellMs: Math.round(dwellMs),
+    });
+    // Network / loading activity, used by the smart trim (render time map).
+    const activity = { requests: 0, pending: 0, lastNetwork: 0, lastMutation: 0, loads: [] };
+    page.on('request', () => { activity.requests++; activity.pending++; activity.lastNetwork = now(); });
+    const done = () => { activity.pending = Math.max(0, activity.pending - 1); activity.lastNetwork = now(); };
+    page.on('requestfinished', done); page.on('requestfailed', done);
+    page.on('load', () => activity.loads.push(+T().toFixed(3)));
+    const installObserver = () => page.evaluate(() => {
+      if (window.__wvActivity) return;
+      window.__wvActivity = { lastMutation: Date.now(), mutations: 0 };
+      new MutationObserver((list) => {
+        // ignore pure attribute churn on <html> (e.g. the capture zoom style)
+        if (list.every((m) => m.target === document.documentElement && m.type === 'attributes')) return;
+        window.__wvActivity.lastMutation = Date.now();
+        window.__wvActivity.mutations += list.length;
+      }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+    }).catch(() => {});
+    page.on('domcontentloaded', () => { installObserver(); });
+    await installObserver();
+    const sampleActivity = async () => {
+      const m = await page.evaluate(() => (window.__wvActivity ? Date.now() - window.__wvActivity.lastMutation : null)).catch(() => null);
+      timeline.activity = timeline.activity || [];
+      timeline.activity.push({
+        t: +T().toFixed(3),
+        pendingRequests: activity.pending,
+        sinceNetworkMs: activity.lastNetwork ? now() - activity.lastNetwork : null,
+        sinceMutationMs: m,
+        readyState: await page.evaluate(() => document.readyState).catch(() => null),
+      });
+    };
+    const actTimer = setInterval(() => { sampleActivity(); }, 250);
+    // --- end P0 capture hooks ---
 
     async function moveTo(x, y, ms) {
       const from = { ...cur };
@@ -167,6 +208,7 @@ export async function record(sb, { outDir, baseDir = process.cwd(), log = consol
       const s = steps[i];
       const action = s.action || ['goto','click','type','hover','scroll','press','wait','caption','scene','clear'].find((k) => k in s);
       const tStart = T();
+      stepIdx = i;
       const rec = { i, action, t: +tStart.toFixed(3) };
       const before = ['click', 'press', 'type'].includes(action) ? pickDialog(await visibleDialogs()) : null;
       try {
@@ -186,7 +228,10 @@ export async function record(sb, { outDir, baseDir = process.cwd(), log = consol
             const c = center(box);
             push({ type: 'focus', box: rbox(box), kind: action, zoom: s.zoom });
             await moveTo(c.x, c.y, s.moveMs);
-            await sleep(s.hoverMs ?? 220);
+            const dwell = s.hoverMs ?? 220;
+            await sleep(dwell);
+            if (action === 'hover' && dwell >= HOVER_MIN_MS) hoverLog('hover', sel, box, dwell);
+            else if (action === 'click' && dwell >= HOVER_MIN_MS) hoverLog('pre-click', sel, box, dwell);
             if (action === 'click') {
               push({ type: 'click', x: +cur.x.toFixed(1), y: +cur.y.toFixed(1), box: rbox(box) });
               await page.mouse.down(); await sleep(70); await page.mouse.up();
@@ -202,6 +247,7 @@ export async function record(sb, { outDir, baseDir = process.cwd(), log = consol
             push({ type: 'focus', box: rbox(box), kind: 'type', zoom: s.zoom });
             await moveTo(c.x, c.y, s.moveMs);
             await sleep(150);
+            hoverLog('pre-click', sel, box, 150);
             push({ type: 'click', x: +cur.x.toFixed(1), y: +cur.y.toFixed(1), box: rbox(box) });
             await page.mouse.down(); await sleep(60); await page.mouse.up();
             if (s.clear) { await loc.fill(''); }
@@ -231,7 +277,10 @@ export async function record(sb, { outDir, baseDir = process.cwd(), log = consol
               const c = center(box); await moveTo(c.x, c.y);
             }
             const n = Math.max(6, Math.round(Math.abs(dy) / 30));
+            const scrollY0 = await page.evaluate(() => scrollY).catch(() => null);
+            push({ type: 'scroll', state: 'start', dy, y: scrollY0, step: stepIdx });
             for (let k = 0; k < n; k++) { await page.mouse.wheel(0, dy / n); await sleep(22); }
+            push({ type: 'scroll', state: 'end', dy, y: await page.evaluate(() => scrollY).catch(() => null), step: stepIdx });
             await sleep(s.afterMs ?? 600);
             break;
           }
@@ -278,6 +327,9 @@ export async function record(sb, { outDir, baseDir = process.cwd(), log = consol
       timeline.steps.push(rec);
     }
     await sleep(sb.endHoldMs ?? 1200);
+    clearInterval(actTimer);
+    timeline.loads = activity.loads;
+    timeline.captureVersion = 2;
     timeline.duration = +T().toFixed(3);
     push({ type: 'end' });
     await page.screencast.stop();

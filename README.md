@@ -99,6 +99,16 @@ node scripts/cli.mjs run examples/lumo-tasks/storyboard.json --template keynote-
 1. **Record** (`scripts/record.mjs`): starts or attaches to the app, runs the storyboard in Chromium, captures a 30 fps screencast at 2x sharpness, and writes `timeline.json` with cursor positions, clicks, target boxes, detected dialogs, captions and scene markers.
 2. **Render** (`scripts/render.py`): composites every output frame — background, window frame, camera crop with eased zooms, synthetic cursor and ripples, captions, cards and transitions — then encodes H.264 MP4 with ffmpeg, optionally adds audio and a GIF.
 
+## URL + one sentence (P0)
+```bash
+# Plan from the sentence, record and render in one go (localhost is fine)
+node scripts/cli.mjs auto --url http://127.0.0.1:3000 --task "Create a new task and search for launch" --serve "npm run dev" --out out/auto
+
+# After the UI changes, re-record the same storyboard and render again
+node scripts/cli.mjs rerun out/auto/storyboard.json --out out/auto
+```
+`auto` matches the sentence (English or Chinese) against the visible labels, writes `storyboard.json` (uncertain steps are marked `"uncertain": true`), records and renders. Idle, loading and network-wait time is sped up automatically; pass `--no-trim` to keep the original pacing. Details: [references/p0-auto-trim.md](references/p0-auto-trim.md).
+
 ## Limitations
 
 - Web apps in Chromium only.
