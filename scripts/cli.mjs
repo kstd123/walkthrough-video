@@ -9,6 +9,7 @@
 //   walkthrough-video rerun <storyboard.json> [options]  P0: same as run, re-records after the app changed
 //   walkthrough-video edit <timeline.edit.json>         re-render from the saved capture using the edited timeline
 //   walkthrough-video rerun <storyboard|timeline>       record again from the storyboard, then render
+//   walkthrough-video launch --url <url> ...            new button/page in a local git diff -> feature launch video + announcement pack
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -16,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { record, loadStoryboard } from './record.mjs';
 import { explore } from './explore.mjs';
 import { planFromTask } from './auto.mjs'; // P0: URL + sentence planner
+import { analyzeDiff, buildLaunchStoryboard, writeLaunchPack } from './diff_launch.mjs';
 import { EDIT_FILE, writeEditTimeline, readEditTimeline, resolveFromTimeline, actionChanges } from './timeline.mjs';
 
 // Brand kit: --brand <file>, or "brand" in the storyboard / timeline (relative to that file).
@@ -165,6 +167,8 @@ P3 options: --brand <brand.json> applies a brand kit (logo, primaryColor, font, 
             --timeline <timeline.edit.json> applies an edited timeline when rendering a capture.
             --no-timeline ignores <out>/timeline.edit.json.  --brand none disables a brand set in the timeline.
   walkthrough-video explore --url <url> [--serve "<cmd>"] [--out storyboard.auto.json] [--title "..."]
+  walkthrough-video launch --url <url> [--serve "<cmd>"] [--repo <dir>] [--diff <range>|--base <ref>|--staged|--working|--pr <n>]
+                  [--feature "..."] [--title "..."] [--template ...] [--aspect ...] [--out dir] [--gif] [--music] [--dry-run]
   walkthrough-video templates
   walkthrough-video auto --url <url> --task "<sentence>" [--serve "<cmd>"] [--cwd dir] [--out dir] [--template a,b] [--aspect ...] [--plan-only] [--no-trim]
   walkthrough-video rerun <storyboard.json> [same options as run]   re-record + re-render an existing storyboard
@@ -207,7 +211,32 @@ async function main() {
     return;
   }
   // --- end P0 ---
-  if (cmd === 'record' || cmd === 'run' || cmd === 'rerun') {
+  if (cmd === 'launch') {
+    const outDir = path.resolve(String(opts.out && !String(opts.out).endsWith('.mp4') ? opts.out : 'launch-out'));
+    fs.mkdirSync(outDir, { recursive: true });
+    const summary = analyzeDiff({ repo: opts.repo || '.', base: opts.base, diff: opts.diff, staged: !!opts.staged, working: !!opts.working, pr: opts.pr });
+    fs.writeFileSync(path.join(outDir, 'diff-summary.json'), JSON.stringify(summary, null, 2));
+    console.error('[launch] diff ' + summary.range + ': ' + summary.counts.elements + ' new UI elements, ' + summary.counts.routes + ' routes/links -> ' + path.join(outDir, 'diff-summary.json'));
+    const story = await buildLaunchStoryboard(summary, { ...opts, repo: opts.repo || '.' });
+    const sbFile = path.join(outDir, 'storyboard.launch.json');
+    fs.writeFileSync(sbFile, JSON.stringify(story.storyboard, null, 2));
+    console.error('[launch] storyboard -> ' + sbFile);
+    for (const n of story.notes) console.error('[launch] note: ' + n);
+    let renders = [];
+    if (!opts['dry-run']) {
+      const capture = path.join(outDir, 'capture');
+      await record(story.storyboard, { outDir: capture, baseDir: outDir });
+      const ropts = { ...opts };
+      if (!ropts.title) ropts.title = story.title;
+      if (ropts.out && String(ropts.out).endsWith('.mp4')) delete ropts.out;
+      renders = renderAll(capture, ropts, outDir);
+    }
+    writeLaunchPack(outDir, { summary, story, renders });
+    console.error('[launch] announcement drafts -> ' + path.join(outDir, 'launch-pack.md'));
+    console.log(JSON.stringify({ outDir, feature: story.feature, detected: summary.counts, hero: story.storyboard._launch.hero, route: story.storyboard._launch.route, outcome: story.storyboard._launch.outcome, renders }, null, 2));
+    return;
+  }
+  if (cmd === 'record' || cmd === 'run') {
     const file = opts._[1];
     if (!file) throw new Error('storyboard path required');
     const sb = loadStoryboard(file);
