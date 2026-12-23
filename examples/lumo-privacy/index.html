@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumo Tasks</title>
+<style>
+  :root { --bg:#f6f7fb; --card:#fff; --ink:#16182a; --muted:#6b7085; --line:#e6e8f0; --brand:#5b5bf0; --brand2:#8a5cf6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: Inter, system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; align-items:center; gap:24px; padding:18px 40px; background:#fff; border-bottom:1px solid var(--line); }
+  .logo { display:flex; align-items:center; gap:10px; font-weight:700; font-size:20px; }
+  .logo i { width:30px; height:30px; border-radius:9px; background:linear-gradient(135deg,var(--brand),var(--brand2)); display:inline-block; }
+  nav { display:flex; gap:6px; margin-left:20px; }
+  nav button { border:0; background:transparent; padding:8px 14px; border-radius:10px; font:inherit; color:var(--muted); cursor:pointer; }
+  nav button.on { background:#eeeefe; color:var(--brand); font-weight:600; }
+  .search { margin-left:auto; position:relative; }
+  .search input { width:280px; padding:10px 14px 10px 36px; border:1px solid var(--line); border-radius:12px; font:inherit; background:#fafbfe; }
+  .search::before { content:"⌕"; position:absolute; left:12px; top:7px; color:var(--muted); font-size:18px; }
+  main { max-width:1080px; margin:0 auto; padding:36px 40px 80px; }
+  .hero { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:26px; }
+  h1 { margin:0 0 6px; font-size:34px; letter-spacing:-.02em; }
+  .sub { color:var(--muted); }
+  .primary { border:0; background:linear-gradient(135deg,var(--brand),var(--brand2)); color:#fff; font:inherit; font-weight:600; padding:12px 20px; border-radius:12px; cursor:pointer; box-shadow:0 8px 20px rgba(91,91,240,.28); }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:26px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px; }
+  .stat b { display:block; font-size:30px; margin-top:4px; }
+  .stat span { color:var(--muted); font-size:14px; }
+  .list { background:var(--card); border:1px solid var(--line); border-radius:18px; overflow:hidden; }
+  .task { display:flex; align-items:center; gap:14px; padding:16px 20px; border-bottom:1px solid var(--line); transition:background .2s; }
+  .task:last-child { border-bottom:0; }
+  .task:hover { background:#fafaff; }
+  .check { width:24px; height:24px; border-radius:50%; border:2px solid #c9ccdb; background:#fff; cursor:pointer; flex:none; display:grid; place-items:center; color:#fff; font-size:14px; }
+  .task.done .check { background:#22b573; border-color:#22b573; }
+  .task.done .check::after { content:"✓"; }
+  .task.done .title { text-decoration:line-through; color:var(--muted); }
+  .title { flex:1; font-size:16px; }
+  .tag { font-size:12px; padding:4px 10px; border-radius:999px; background:#f0f1f7; color:var(--muted); }
+  .pri { font-size:12px; font-weight:600; padding:4px 10px; border-radius:999px; }
+  .pri.High { background:#fde8e8; color:#c8332f; } .pri.Medium { background:#fff3d6; color:#a86b00; } .pri.Low { background:#e3f6ec; color:#1d8a55; }
+  .empty { padding:40px; text-align:center; color:var(--muted); }
+  .overlay { position:fixed; inset:0; background:rgba(20,22,40,.38); display:none; align-items:center; justify-content:center; }
+  .overlay.show { display:flex; }
+  .modal { width:480px; background:#fff; border-radius:20px; padding:28px; box-shadow:0 30px 80px rgba(0,0,0,.25); animation:pop .25s ease; }
+  @keyframes pop { from { transform:scale(.94); opacity:0 } }
+  .modal h2 { margin:0 0 18px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:14px 0 6px; }
+  .modal input, .modal select { width:100%; padding:11px 13px; border:1px solid var(--line); border-radius:11px; font:inherit; }
+  .row { display:flex; gap:12px; } .row > div { flex:1; }
+  .actions { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
+  .ghost { border:1px solid var(--line); background:#fff; font:inherit; padding:11px 18px; border-radius:11px; cursor:pointer; }
+  .toast { position:fixed; bottom:28px; left:50%; transform:translate(-50%, 20px); background:#16182a; color:#fff; padding:12px 18px; border-radius:12px; opacity:0; transition:.3s; }
+  .toast.show { opacity:1; transform:translate(-50%, 0); }
+  .account { display:flex; flex-direction:column; gap:3px; padding:6px 12px; border:1px solid var(--line); border-radius:12px; background:#fafbfe; font-size:12px; color:var(--muted); line-height:1.35; }
+  .account b { color:var(--ink); font-size:13px; }
+  .account code { font-family: ui-monospace, Menlo, monospace; font-size:12px; color:var(--ink); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><i></i>Lumo</div>
+  <nav id="nav">
+    <button class="on" data-filter="all">All tasks</button>
+    <button data-filter="today">Today</button>
+    <button data-filter="done">Completed</button>
+  </nav>
+  <div class="search"><input id="search" placeholder="Search tasks…"></div>
+  <!-- Demo-only FAKE account data (example.com / 555 numbers / FAKE keys) to show privacy auto-blur -->
+  <div class="account" id="account">
+    <b>@alexdemo · Alex</b>
+    <span>alex.demo@example.com · +1 (415) 555-0134</span>
+    <span>API key <code>sk_test_FAKE0000demo1234</code></span>
+  </div>
+</header>
+<main>
+  <div class="hero">
+    <div><h1>Good morning, Alex</h1><div class="sub">Here's what your team is shipping this week.</div></div>
+    <button class="primary" id="newBtn">+ New task</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><span>Open</span><b id="sOpen">0</b></div>
+    <div class="stat"><span>Due today</span><b id="sToday">0</b></div>
+    <div class="stat"><span>Completed</span><b id="sDone">0</b></div>
+  </div>
+  <div class="list" id="list"></div>
+</main>
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2>Create a task</h2>
+    <label>Title</label><input id="fTitle" placeholder="What needs to be done?">
+    <div class="row">
+      <div><label>Project</label><select id="fProject"><option>Website</option><option>Mobile</option><option>Growth</option></select></div>
+      <div><label>Priority</label><select id="fPriority"><option>Medium</option><option>High</option><option>Low</option></select></div>
+    </div>
+    <label>Due</label><select id="fDue"><option>Today</option><option>Tomorrow</option><option>Next week</option></select>
+    <div class="actions"><button class="ghost" id="cancelBtn">Cancel</button><button class="primary" id="saveBtn">Create task</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const tasks = [
+  {title:"Design onboarding checklist", project:"Mobile", priority:"High", due:"Today", done:false},
+  {title:"Write launch announcement", project:"Growth", priority:"Medium", due:"Today", done:false},
+  {title:"Fix pricing page layout", project:"Website", priority:"High", due:"Tomorrow", done:false},
+  {title:"Review analytics dashboard", project:"Growth", priority:"Low", due:"Next week", done:true},
+  {title:"Update API documentation", project:"Website", priority:"Medium", due:"Next week", done:false},
+  {title:"Plan customer interviews", project:"Mobile", priority:"Low", due:"Tomorrow", done:false},
+];
+let filter = "all", query = "";
+const $ = s => document.querySelector(s);
+function render() {
+  const list = $("#list"); list.innerHTML = "";
+  const shown = tasks.filter(t => (filter==="all" || (filter==="today" && t.due==="Today" && !t.done) || (filter==="done" && t.done)) && t.title.toLowerCase().includes(query));
+  if (!shown.length) list.innerHTML = '<div class="empty">No tasks match.</div>';
+  for (const t of shown) {
+    const el = document.createElement("div");
+    el.className = "task" + (t.done ? " done" : "");
+    el.innerHTML = '<button class="check" aria-label="Complete"></button><div class="title"></div><span class="tag"></span><span class="pri"></span>';
+    el.querySelector(".title").textContent = t.title;
+    el.querySelector(".tag").textContent = t.project + " · " + t.due;
+    el.querySelector(".pri").textContent = t.priority; el.querySelector(".pri").classList.add(t.priority);
+    el.querySelector(".check").onclick = () => { t.done = !t.done; render(); if (t.done) toast("Task completed"); };
+    list.appendChild(el);
+  }
+  $("#sOpen").textContent = tasks.filter(t=>!t.done).length;
+  $("#sToday").textContent = tasks.filter(t=>t.due==="Today" && !t.done).length;
+  $("#sDone").textContent = tasks.filter(t=>t.done).length;
+}
+let toastTimer;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 1800); }
+$("#nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; filter = b.dataset.filter; document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on", x===b)); render(); };
+$("#search").oninput = e => { query = e.target.value.toLowerCase(); render(); };
+$("#newBtn").onclick = () => { $("#overlay").classList.add("show"); setTimeout(()=>$("#fTitle").focus(), 50); };
+$("#cancelBtn").onclick = () => $("#overlay").classList.remove("show");
+$("#saveBtn").onclick = () => {
+  const title = $("#fTitle").value.trim(); if (!title) return;
+  tasks.unshift({title, project:$("#fProject").value, priority:$("#fPriority").value, due:$("#fDue").value, done:false});
+  $("#fTitle").value = ""; $("#overlay").classList.remove("show"); filter="all";
+  document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on", x.dataset.filter==="all"));
+  render(); toast("Task created");
+};
+render();
+</script>
+</body>
+</html>

@@ -7,7 +7,6 @@ optional beat-synced pacing and a procedural soundtrack.
 Usage:
   render.py --capture out/capture --template gradient-launch --aspect 16:9 --out demo.mp4 [--gif] [--music] [--beat-sync]
 """
-import argparse, json, math, os, subprocess, sys, wave
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import trim as smart_trim  # P0 smart trim
 import argparse, json, math, os, re, subprocess, sys, wave
@@ -18,6 +17,11 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+from privacy_blur import PrivacyBlur  # noqa: E402
+from anim_export import export_anim, parse_size  # noqa: E402
+from i18n import Translator, norm_lang  # noqa: E402
+
 ASPECTS = {"16:9": (1920, 1080), "1:1": (1080, 1080), "9:16": (1080, 1920), "4:5": (1080, 1350)}
 
 # ---------------------------------------------------------------- utils
@@ -600,7 +604,36 @@ def render(args):
     voice_on = bool(getattr(args, "voice", False))
     title = args.title or meta.get("title") or "Product demo"
     tagline = args.tagline or meta.get("tagline") or ""
-    outro_meta = meta.get("outro") or {}
+    outro_meta = dict(meta.get("outro") or {})
+
+    # P2 multilingual: translate captions, scene cards, title/tagline/outro in memory
+    # (the capture on disk is never modified, so other languages need no re-recording).
+    lang = norm_lang(args.lang) if args.lang else None
+    translator = None
+    narration = []
+    if lang:
+        translator = Translator(lang, args.source_lang or meta.get("lang") or "en", args.translations, meta.get("i18n"))
+        texts = [title, tagline, outro_meta.get("headline"), outro_meta.get("cta")]
+        for e in tl["events"]:
+            if e["type"] == "caption": texts.append(e.get("text"))
+            if e["type"] == "scene": texts += [e.get("title"), e.get("subtitle")]
+        translator.translate_all([t for t in texts if t])
+        title = translator.translate(title)
+        tagline = translator.translate(tagline) if tagline else tagline
+        for k in ("headline",):
+            if outro_meta.get(k): outro_meta[k] = translator.translate(outro_meta[k])
+        if outro_meta.get("cta") and not re.search(r"\.[a-z]{2,}|/", outro_meta["cta"]):
+            outro_meta["cta"] = translator.translate(outro_meta["cta"])
+        for e in tl["events"]:
+            if e["type"] == "caption" and e.get("text"):
+                narration.append({"t": e["t"], "kind": "caption", "source": e["text"]})
+                e["text"] = translator.translate(e["text"])
+                narration[-1]["text"] = e["text"]
+            if e["type"] == "scene":
+                narration.append({"t": e["t"], "kind": "scene", "source": e.get("title", ""), "sourceSubtitle": e.get("subtitle", "")})
+                e["title"] = translator.translate(e.get("title", ""))
+                e["subtitle"] = translator.translate(e.get("subtitle", "")) if e.get("subtitle") else e.get("subtitle", "")
+                narration[-1]["text"] = e["title"]; narration[-1]["subtitle"] = e["subtitle"]
 
     intro = 0 if args.no_cards else tpl["intro"]["duration"]
     outro = 0 if args.no_cards else tpl["outro"]["duration"]
@@ -729,6 +762,10 @@ def render(args):
     sprite, hot = cursor_sprite(cur_scale * 1.25)
 
     reader = FrameReader(raw, src_w, src_h)
+    # P2 privacy auto-blur from boxes recorded in timeline.privacy
+    blur = None if args.no_blur else PrivacyBlur(tl, strength=args.blur_strength)
+    if blur is not None and not blur.active:
+        blur = None
     out_path = args.out
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     tmp_video = out_path + ".video.mp4"
@@ -893,6 +930,9 @@ def render(args):
         src = Image.fromarray(arr) if arr is not None else Image.new("RGB", (src_w, src_h), (255, 255, 255))
         s, cx, cy = camera_at(src_t)
         s = max(1.0, s)
+        if blur is not None:
+            src = blur.apply(src, idx / src_fps if src_fps else src_t)
+        s, cx, cy = eval_camera(keys, src_t, ease_dur)
         vw, vh = src_w / s, src_h / s
         x0 = clamp(cx - vw / 2, 0, src_w - vw)
         y0 = clamp(cy - vh / 2, 0, src_h - vh)
@@ -1127,7 +1167,6 @@ def render(args):
 
     outputs = {"mp4": final, "duration": round(total, 2), "rawDuration": round(float(tl.get("duration", 0)), 2),
                "trim": ({"enabled": True, "savedSeconds": trim_info["savedSeconds"], "spans": trim_info["spans"]} if trim_info else {"enabled": False}), "aspect": aspect, "template": tpl["id"], "size": [W, H]}
-    outputs = {"mp4": final, "duration": round(total, 2), "aspect": aspect, "template": tpl["id"], "size": [W, H]}
     outputs["polish"] = {"zoomEase": zoom_ease, "edgeGuard": bool(edge_guard), "spotlight": spotlight_on,
                          "glass": glass_on, "keywordCaptions": kw_on, "sfx": sfx_on, "voice": voice_on}
     if voice_on:
@@ -1138,12 +1177,44 @@ def render(args):
         json.dump({"engine": tts_engine, "lines": [{k: v for k, v in x.items() if k != "samples"} for x in narration]},
                   open(sp, "w"), indent=2, ensure_ascii=False)
         outputs["voice"]["script"] = sp
+    budget = parse_size(args.max_size)
+    outputs["bytes"] = os.path.getsize(final)
     if args.gif:
         gif = os.path.splitext(final)[0] + ".gif"
-        gw = 960 if aspect == "16:9" else 540
-        subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-i", final, "-vf",
-                               f"fps=12,scale={gw}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4", gif])
+        info = export_anim(final, gif, "gif", aspect, budget)
         outputs["gif"] = gif
+        outputs["gifInfo"] = info
+    if args.webp:
+        webp = os.path.splitext(final)[0] + ".webp"
+        outputs["webpInfo"] = export_anim(final, webp, "webp", aspect, budget)
+        outputs["webp"] = webp
+    if blur is not None:
+        outputs["privacyBlur"] = {"framesBlurred": blur.frames_blurred, "regionsByKind": blur.kinds}
+    if translator is not None:
+        summ = translator.summary()
+        outputs["i18n"] = {k: v for k, v in summ.items() if k != "entries"}
+        base = os.path.splitext(final)[0]
+        nar = {"lang": lang, "sourceLang": translator.source_lang, "title": title, "tagline": tagline,
+               "outro": outro_meta, "segments": narration,
+               "voice": {"status": "not-generated", "hook": "WALKTHROUGH_TTS_CMD",
+                         "note": "Per-language voice hook: set WALKTHROUGH_TTS_CMD to a command that reads this JSON path as argv[1] and writes audio to argv[2]."}}
+        nar_path = base + ".narration.json"
+        json.dump(nar, open(nar_path, "w"), indent=2, ensure_ascii=False)
+        outputs["narration"] = nar_path
+        tts = os.environ.get("WALKTHROUGH_TTS_CMD")
+        if tts:
+            wav = base + ".voice.wav"
+            try:
+                subprocess.check_call(f'{tts} "{nar_path}" "{wav}"', shell=True)
+                if os.path.exists(wav):
+                    voiced = base + ".voiced.mp4"
+                    subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-i", final, "-i", wav, "-map", "0:v", "-map", "1:a",
+                                           "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", voiced])
+                    outputs["voiced"] = voiced
+                    nar["voice"]["status"] = "generated"
+            except Exception as ex:
+                print(f"[tts] hook failed: {ex}", file=sys.stderr)
+        json.dump(summ, open(base + ".i18n.json", "w"), indent=2, ensure_ascii=False)
     # poster
     poster = os.path.splitext(final)[0] + ".poster.png"
     # poster: a content moment ~ 35% in
@@ -1183,6 +1254,14 @@ def main():
     ap.add_argument("--tagline")
     ap.add_argument("--frames-dir")
     ap.add_argument("--no-trim", action="store_true", help="disable P0 smart trim of idle / loading time")
+    # P2 distribution
+    ap.add_argument("--webp", action="store_true", help="also export an animated WebP")
+    ap.add_argument("--max-size", help="size budget for GIF/WebP, e.g. 5MB")
+    ap.add_argument("--lang", help="caption/card language: en, zh, ja, es (re-render only)")
+    ap.add_argument("--source-lang", default=None)
+    ap.add_argument("--translations", help="JSON translations file")
+    ap.add_argument("--no-blur", action="store_true", help="disable privacy auto-blur")
+    ap.add_argument("--blur-strength", type=float, default=1.0)
     render(ap.parse_args())
     # ---- P1 polish flags (all optional)
     ap.add_argument("--zoom-ease", choices=["ease", "spring"], default=None, help="camera easing (default: template zoomEase or ease)")

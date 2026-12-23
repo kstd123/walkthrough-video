@@ -1,0 +1,94 @@
+{
+  "title": "Lumo Tasks",
+  "tagline": "Plan the week. Ship the work.",
+  "url": "http://127.0.0.1:4174/",
+  "serve": {
+    "command": "python3 -m http.server 4174 --bind 127.0.0.1",
+    "cwd": "."
+  },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "outro": {
+    "headline": "Ship your week with Lumo",
+    "cta": "lumo.example"
+  },
+  "steps": [
+    {
+      "action": "caption",
+      "text": "Your whole week, in one calm view"
+    },
+    {
+      "action": "wait",
+      "ms": 1400
+    },
+    {
+      "action": "click",
+      "target": "#newBtn",
+      "caption": "Add a task in one click"
+    },
+    {
+      "action": "type",
+      "target": "#fTitle",
+      "text": "Record the launch demo",
+      "caption": "Just type what needs doing"
+    },
+    {
+      "action": "click",
+      "target": "#fPriority"
+    },
+    {
+      "action": "press",
+      "key": "Escape"
+    },
+    {
+      "action": "click",
+      "target": "#saveBtn",
+      "caption": "Saved instantly"
+    },
+    {
+      "action": "wait",
+      "ms": 900
+    },
+    {
+      "action": "scene",
+      "title": "Stay focused",
+      "subtitle": "Filters and search, zero clutter"
+    },
+    {
+      "action": "click",
+      "target": "#nav button[data-filter=today]",
+      "caption": "See only what's due today"
+    },
+    {
+      "action": "wait",
+      "ms": 700
+    },
+    {
+      "action": "click",
+      "target": ".task:not(.done) .check",
+      "caption": "Check it off. Done."
+    },
+    {
+      "action": "click",
+      "target": "#nav button[data-filter=all]",
+      "zoomOut": true
+    },
+    {
+      "action": "type",
+      "target": "#search",
+      "text": "launch",
+      "caption": "Find anything in seconds"
+    },
+    {
+      "action": "wait",
+      "ms": 1000
+    }
+  ],
+  "privacy": {
+    "usernames": [
+      "Alex"
+    ]
+  }
+}
