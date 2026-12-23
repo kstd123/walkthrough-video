@@ -10,7 +10,10 @@ Usage:
 import argparse, json, math, os, subprocess, sys, wave
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import trim as smart_trim  # P0 smart trim
+import argparse, json, math, os, re, subprocess, sys, wave
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import polish
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -285,6 +288,10 @@ def build_camera(tl, tpl, src_w, src_h):
             keys.append((rel + 0.8, 1.0, src_w / 2, src_h / 2))
     keys.append((end + 0.2, 1.0, src_w / 2, src_h / 2)) if keys[-1][1] != 1.0 else None
     keys.sort(key=lambda k: k[0])
+    if z.get("edgeGuard"):
+        ext = content_extent_of_video(tl.get("_raw"), src_w, src_h, tl.get("duration", 0))
+        keys = polish.guard_edges(keys, src_w, src_h, [f for f in focuses if f.get("zoom") is not False],
+                                  extent=ext, slack=z.get("edgeGuardSlack", 0.3))
     return keys
 
 def eval_camera(keys, t, ease_dur):
@@ -298,6 +305,29 @@ def eval_camera(keys, t, ease_dur):
         if p < 1:
             break
     return s, cx, cy
+
+def fr_glass(tpl):
+    return bool((tpl.get("frame") or {}).get("glass"))
+
+def content_extent_of_video(raw, src_w, src_h, dur, samples=6):
+    if not raw or not os.path.exists(raw): return None
+    frames = []
+    for i in range(samples):
+        t = max(0.0, dur * (i + 0.5) / samples)
+        try:
+            buf = subprocess.check_output(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", raw, "-frames:v", "1",
+                                           "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
+            if len(buf) >= src_w * src_h * 3:
+                frames.append(np.frombuffer(buf[: src_w * src_h * 3], np.uint8).reshape(src_h, src_w, 3))
+        except Exception:
+            pass
+    return polish.content_extent(frames)
+
+def make_camera_eval(keys, ease_dur, mode="ease", zeta=0.8):
+    if mode == "spring":
+        track = polish.SpringTrack(keys, settle=ease_dur * 1.9, zeta=zeta)
+        return lambda t: track.at(t)
+    return lambda t: eval_camera(keys, t, ease_dur)
 
 def cursor_at(track, t):
     if not track: return None
@@ -351,7 +381,49 @@ def _output_time_of_src_legacy(segs, src_t):
             if p["src0"] - 1e-6 <= src_t <= p["src1"] + 1e-6:
                 extra = sum(d for (pt, d) in p["pads"] if pt <= src_t)
                 return s["t0"] + (src_t - p["src0"]) + extra
+    for s in segs:  # scene-card narration: anchor at the card start
+        if s["kind"] == "scene" and abs(s["scene"]["t"] - src_t) < 1e-6:
+            return s["t0"]
     return None
+
+def recompute_segments(segs):
+    t = 0.0
+    for s in segs:
+        length = s["t1"] - s["t0"]
+        if s["kind"] == "content":
+            length += sum(d for _, d in s["piece"]["pads"])
+        elif s["kind"] in ("scene", "outro", "intro"):
+            length += s.get("hold", 0.0)
+        s["t0"], s["t1"] = t, t + length
+        t += length
+    return t
+
+def hold_before_src(segs, src_t, amount):
+    """Freeze the picture just before source time src_t (end of the previous step)
+    for 'amount' seconds, so a voice-over line can finish. Pads inside content,
+    extends scene cards."""
+    if amount <= 0: return
+    target = None
+    for s in segs:
+        if s["kind"] == "content":
+            p = s["piece"]
+            if p["src0"] - 1e-6 <= src_t <= p["src1"] + 1e-6:
+                target = s; break
+        elif s["kind"] == "scene" and abs(s["scene"]["t"] - src_t) < 1e-6:
+            # hold at the end of the content before this card
+            i = segs.index(s)
+            prev = [q for q in segs[:i] if q["kind"] == "content"]
+            if prev:
+                pp = prev[-1]["piece"]; pp["pads"].append((pp["src1"], amount))
+            else:
+                s["hold"] = s.get("hold", 0.0) + amount
+            return
+    if target is None:
+        cont = [q for q in segs if q["kind"] == "content"]
+        if cont:
+            pp = cont[-1]["piece"]; pp["pads"].append((pp["src1"], amount))
+        return
+    target["piece"]["pads"].append((max(target["piece"]["src0"], src_t - 0.05), amount))
 
 def apply_beat_sync(segs, tl, beat, max_pad=0.45):
     """Freeze briefly before each click so the click lands on a beat."""
@@ -511,6 +583,21 @@ def render(args):
     typo = Typo(tpl)
     colors = tpl["colors"]
     meta = tl.get("meta", {})
+
+    # ---- P1 polish switches (CLI flag wins over template key; defaults keep the original look)
+    def pick(flag, key, default):
+        v = getattr(args, flag, None)
+        if v is not None: return v
+        return tpl.get(key, default)
+    zoom_ease = pick("zoom_ease", "zoomEase", "ease")
+    spring_zeta = float(getattr(args, "spring_damping", None) or tpl.get("zoom", {}).get("springDamping", 0.8))
+    edge_guard = pick("edge_guard", "edgeGuard", False)
+    if edge_guard: tpl["zoom"]["edgeGuard"] = True
+    spotlight_on = bool(pick("spotlight", "spotlight", False))
+    glass_on = bool(pick("glass", "glass", False)) or fr_glass(tpl)
+    kw_on = bool(pick("keyword_captions", "keywordCaptions", False))
+    sfx_on = bool(getattr(args, "sfx", False))
+    voice_on = bool(getattr(args, "voice", False))
     title = args.title or meta.get("title") or "Product demo"
     tagline = args.tagline or meta.get("tagline") or ""
     outro_meta = meta.get("outro") or {}
@@ -545,14 +632,65 @@ def render(args):
         if smart_trim.has_speeds(segs):
             total = smart_trim.relayout(segs)
 
+    narration = []
+    tts_engine = None
+    if voice_on:
+        narration = polish.narration_script(tl, include_scenes=not getattr(args, "voice_no_scenes", False))
+        if not narration:
+            raise SystemExit("voice-over requested but the capture has no captions or scenes to narrate")
+        vdir = os.path.join(os.path.dirname(os.path.abspath(args.out)), "voice")
+        tts_engine = polish.synthesize_lines(narration, vdir, getattr(args, "tts", "auto") or "auto",
+                                             getattr(args, "voice_name", None), getattr(args, "voice_rate", None))
+        # anchor: scene lines start shortly after the card appears; captions at their caption time
+        for l in narration:
+            l["anchor_src"] = l["src_t"]
+        # align: each line starts at its step; if it would run into the next line, freeze the
+        # picture just before the next line's step until this line has finished (+ a short pause)
+        gap = 0.35
+        lead = 0.25
+        for i, l in enumerate(narration):
+            start = output_time_of_src(segs, l["anchor_src"])
+            if start is None: continue
+            if l["kind"] == "scene": start += 0.3
+            else: start += 0.05
+            l["start"] = start
+            if i + 1 < len(narration):
+                nxt = narration[i + 1]
+                nstart = output_time_of_src(segs, nxt["anchor_src"])
+                if nstart is None: continue
+                nstart += 0.3 if nxt["kind"] == "scene" else 0.05
+                need = (start + l["dur"] + gap) - nstart
+                if need > 0.02:
+                    hold_before_src(segs, nxt["anchor_src"], need)
+                    total = recompute_segments(segs)
+            else:
+                # last line: make sure it finishes before the video ends (extend outro / tail)
+                end_limit = total - (outro * 0.35 if outro else 0.0)
+                need = (start + l["dur"] + 0.3) - end_limit
+                if need > 0.02:
+                    tail = [q for q in segs if q["kind"] == "outro"]
+                    if tail: tail[0]["hold"] = tail[0].get("hold", 0.0) + need
+                    else:
+                        cont = [q for q in segs if q["kind"] == "content"][-1]["piece"]
+                        cont["pads"].append((cont["src1"], need))
+                    total = recompute_segments(segs)
+        for l in narration:
+            st = output_time_of_src(segs, l["anchor_src"])
+            l["start"] = None if st is None else st + (0.3 if l["kind"] == "scene" else 0.05)
+
     # layout of the app window
     lay = tpl["layout"].get(aspect) or tpl["layout"]["16:9"]
     fr = tpl["frame"]
     chrome_h = 0
+    glass_added_chrome = False
     win_w = int(W * lay["width"]) // 2 * 2
     screen_h = int(win_w * src_h / src_w)
     if fr.get("style") == "browser":
         chrome_h = int(win_w * 0.034)
+    elif glass_on:
+        # frameless templates get a slim macOS glass title bar when --glass is on
+        chrome_h = int(win_w * 0.03)
+        glass_added_chrome = True
     win_h = screen_h + chrome_h
     # fit vertically
     max_h = H * (0.80 if aspect == "16:9" else 0.62 if aspect == "9:16" else 0.72)
@@ -568,8 +706,10 @@ def render(args):
     shadow = shadow_layer(W, H, (win_x, win_y, win_w, win_h), radius, fr.get("shadow", 0.4))
     mask = rounded_mask(win_w, win_h, radius)
 
+    tl["_raw"] = raw
     keys = build_camera(tl, tpl, src_w, src_h)
     ease_dur = tpl["zoom"]["ease"]
+    camera_at = make_camera_eval(keys, ease_dur, zoom_ease, spring_zeta)
     track = [(e["t"], e["x"], e["y"]) for e in tl["events"] if e["type"] == "cursor"]
     clicks = [e for e in tl["events"] if e["type"] == "click"]
     focuses = [e for e in tl["events"] if e["type"] == "focus"]
@@ -657,7 +797,7 @@ def render(args):
                     draw_centered_lines(img, wrap_text(d, sub, sf, W * 0.8), sf, sy, colors["muted"], a * ease_out((local - 0.25) / 0.6))
         return img
 
-    def draw_caption(img, text, alpha, local_in):
+    def draw_caption(img, text, alpha, local_in, kws=None):
         if alpha <= 0 or not text: return
         cs = tpl["caption"]
         d0 = ImageDraw.Draw(img)
@@ -697,25 +837,69 @@ def render(args):
                 ld.rectangle([x0, y0, x1, y1], fill=(10, 10, 14, int(225 * alpha)), outline=hex_rgb("#2a2a33") + (int(255 * alpha),), width=2)
                 col = "#ededed"
             img.alpha_composite(layer)
-            draw_centered_lines(img, lines, fnt, cy, col, alpha, line_gap=1.3)
+            if kws:
+                draw_kw_lines(img, lines, fnt, cy, col, kw_color_on(style), kws, alpha)
+            else:
+                draw_centered_lines(img, lines, fnt, cy, col, alpha, line_gap=1.3)
         else:
             # subtitle with soft shadow for legibility
             shadow_col = "#000000" if sum(hex_rgb(colors["text"])) > 380 else "#ffffff"
-            draw_centered_lines(img, lines, fnt, cy + 2, shadow_col, alpha * 0.35, line_gap=1.3)
-            draw_centered_lines(img, lines, fnt, cy, colors["text"], alpha, line_gap=1.3)
+            if kws:
+                draw_centered_lines(img, lines, fnt, cy + 2, shadow_col, alpha * 0.35, line_gap=1.3)
+                draw_kw_lines(img, lines, fnt, cy, colors["text"], kw_color_on("subtitle"), kws, alpha)
+            else:
+                draw_centered_lines(img, lines, fnt, cy + 2, shadow_col, alpha * 0.35, line_gap=1.3)
+                draw_centered_lines(img, lines, fnt, cy, colors["text"], alpha, line_gap=1.3)
+
+    def kw_color_on(style):
+        if tpl.get("caption", {}).get("keywordColor"): return tpl["caption"]["keywordColor"]
+        if style == "pill":
+            return "#0b57d0" if tpl["id"] == "material-light" else "#ffd84d"
+        if style == "mono-bar": return "#8f8fff"
+        if style == "hook": return "#ffffff" if tpl["id"] != "social-vertical" else "#5b3df5"
+        acc = colors.get("accent", "#ffd84d")
+        txt = colors["text"]
+        # accent must differ from the text colour to read as a highlight
+        if sum(abs(a - b) for a, b in zip(hex_rgb(acc), hex_rgb(txt))) < 90:
+            return "#ffd84d" if sum(hex_rgb(txt)) > 380 else "#b5532a"
+        return acc
+
+    def draw_kw_lines(img, lines, fnt, cy, col, hl, kws, alpha, line_gap=1.3):
+        layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        heights = [text_size(d, ln, fnt)[1] for ln in lines]
+        lh = max(heights + [fnt.size]) * line_gap
+        y = cy - lh * len(lines) / 2
+        for ln in lines:
+            w, h, ox, oy = text_size(d, ln, fnt)
+            x = img.size[0] / 2 - w / 2 - ox
+            yy = y + (lh - h) / 2 - oy
+            if " " not in ln and polish.has_cjk(ln) if hasattr(polish, "has_cjk") else False:
+                d.text((x, yy), ln, font=fnt, fill=hex_rgb(col) + (int(255 * alpha),))
+            else:
+                parts = re.split(r"(\s+)", ln)
+                cxp = x
+                for part in parts:
+                    if not part: continue
+                    c = hl if polish.norm_tok(part) in kws else col
+                    d.text((cxp, yy), part, font=fnt, fill=hex_rgb(c) + (int(255 * alpha),))
+                    cxp += d.textlength(part, font=fnt)
+            y += lh
+        img.alpha_composite(layer)
 
     def content_frame(src_t, out_t):
         idx = int(round(src_t * src_fps))
         arr = reader.get(idx)
         src = Image.fromarray(arr) if arr is not None else Image.new("RGB", (src_w, src_h), (255, 255, 255))
-        s, cx, cy = eval_camera(keys, src_t, ease_dur)
+        s, cx, cy = camera_at(src_t)
+        s = max(1.0, s)
         vw, vh = src_w / s, src_h / s
         x0 = clamp(cx - vw / 2, 0, src_w - vw)
         y0 = clamp(cy - vh / 2, 0, src_h - vh)
         view = src.resize((win_w, screen_h), Image.LANCZOS, box=(x0, y0, x0 + vw, y0 + vh))
         win = Image.new("RGB", (win_w, win_h), (255, 255, 255))
         if chrome_h:
-            dark = fr.get("chrome") == "dark"
+            dark = fr.get("chrome") == "dark" or (glass_added_chrome and sum(hex_rgb(tpl["background"].get("color", tpl["background"].get("base", "#ffffff")))) < 300)
             cd = ImageDraw.Draw(win)
             cd.rectangle([0, 0, win_w, chrome_h], fill=(28, 28, 34) if dark else (243, 243, 246))
             r = chrome_h * 0.17
@@ -744,10 +928,34 @@ def render(args):
                     od.rounded_rectangle([rx0, ry0, rx1, ry1], radius=10 * k, outline=hex_rgb(hl["color"]) + (int(255 * hl["alpha"] * a),), width=max(2, int(2.5 * k)))
                     win.paste(Image.alpha_composite(win.convert("RGBA"), ov).convert("RGB"))
 
+        if spotlight_on:
+            best = None
+            for f in focuses:
+                if f.get("kind") == "hover" and not getattr(args, "spotlight_hover", False): continue
+                a_in = smooth((src_t - (f["t"] - 0.15)) / 0.35)
+                a_out = 1.0 if src_t < f["t"] + 1.25 else 1 - smooth((src_t - f["t"] - 1.25) / 0.55)
+                a = min(a_in, a_out)
+                if a > 0.01 and (best is None or a > best[0]): best = (a, f)
+            if best:
+                a, f = best
+                b = f["box"]
+                k = win_w / vw
+                rect = ((b["x"] - x0) * k, (b["y"] - y0) * k + chrome_h, (b["x"] + b["w"] - x0) * k, (b["y"] + b["h"] - y0) * k + chrome_h)
+                win = polish.spotlight(win, rect, a, dim=float(tpl.get("spotlightDim", 0.34)), chrome_h=chrome_h)
+
         img = (bg_static.copy() if bg_static is not None else make_background(tpl, W, H, out_t).convert("RGBA"))
         if shadow is not None: img.alpha_composite(shadow)
         img.paste(win, (win_x, win_y), mask)
-        if fr.get("border"):
+        if glass_on and chrome_h:
+            gdark = fr.get("chrome") == "dark" or (glass_added_chrome and sum(hex_rgb(tpl["background"].get("color", tpl["background"].get("base", "#ffffff")))) < 300)
+            tf = None
+            gtitle = meta.get("url") or meta.get("title")
+            if gtitle:
+                gtitle = re.sub(r"^https?://", "", str(gtitle)).rstrip("/")
+                tf = typo.get(gtitle, chrome_h * 0.38, body=True)
+            polish.glass_chrome(img, (win_x, win_y, win_w, win_h), chrome_h, radius, gdark, gtitle, tf)
+            polish.glass_rim(img, (win_x, win_y, win_w, win_h), radius)
+        elif fr.get("border"):
             bd = ImageDraw.Draw(img)
             bc = hex_rgb(fr["border"])
             bd.rounded_rectangle([win_x, win_y, win_x + win_w - 1, win_y + win_h - 1], radius=radius, outline=bc + (70,), width=2)
@@ -790,7 +998,8 @@ def render(args):
             if c["t0"] <= src_t < c["t1"] + 0.3:
                 a_in = ease_out((src_t - c["t0"]) / 0.3)
                 a_out = 1.0 if src_t < c["t1"] - 0.05 else max(0, 1 - (src_t - (c["t1"] - 0.05)) / 0.3)
-                draw_caption(img, c["text"], min(a_in, a_out), src_t - c["t0"])
+                kws = polish.keywords(c["text"], c.get("keywords")) if kw_on else None
+                draw_caption(img, c["text"], min(a_in, a_out), src_t - c["t0"], kws)
         return img
 
     def frame_at(out_t):
@@ -842,7 +1051,7 @@ def render(args):
 
     # audio
     final = out_path
-    if args.music:
+    if args.music and not (sfx_on or voice_on):
         wav = out_path + ".wav"
         # map clicks to output time
         co = [output_time_of_src(segs, c["t"]) for c in clicks]
@@ -851,12 +1060,84 @@ def render(args):
         synth_audio(wav, total, co, bpm=bpm, style=style)
         subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-i", tmp_video, "-i", wav, "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-movflags", "+faststart", final])
         os.remove(wav)
+    elif sfx_on or voice_on:
+        sr = 44100
+        n = int(total * sr)
+        bed = np.zeros(n, np.float32)
+        if args.music:
+            wav = out_path + ".music.wav"
+            co = [output_time_of_src(segs, c["t"]) for c in clicks]
+            co = [c for c in co if c is not None]
+            style = {"dark-devtool": "dark", "gradient-launch": "bright", "social-vertical": "bright"}.get(tpl["id"], "soft")
+            synth_audio(wav, total, co, bpm=bpm, style=style)
+            m = polish.read_audio_mono(wav, sr)
+            os.remove(wav)
+            bed[: min(n, len(m))] += m[:n] * (0.6 if voice_on else 1.0)
+        # sound effects: clicks (only if music did not already add them), typing, page changes
+        sxs = []
+        for c in clicks:
+            ot = output_time_of_src(segs, c["t"])
+            if ot is not None: sxs.append(("click", ot))
+        evs = tl["events"]
+        tstart = None
+        for e in evs:
+            if e["type"] == "typing" and e.get("state") == "start": tstart = e["t"]
+            elif e["type"] == "typing" and e.get("state") == "end" and tstart is not None:
+                a, b = output_time_of_src(segs, tstart), output_time_of_src(segs, e["t"])
+                if a is not None and b is not None: sxs.append(("typing", a, b))
+                tstart = None
+        for sg in segs:
+            if sg["kind"] == "scene": sxs.append(("page", sg["t0"] + 0.1))
+        for e in evs:
+            if e["type"] in ("navigate", "navigation", "page"):
+                ot = output_time_of_src(segs, e["t"])
+                if ot is not None: sxs.append(("page", ot))
+        if sfx_on or args.music:
+            fx = polish.sfx_track(total, sxs, sr, gain=float(getattr(args, "sfx_gain", None) or 1.0), clicks=not args.music)
+            bed[: min(n, len(fx))] += fx[:n] * (0.8 if voice_on else 1.0)
+        if not args.music:
+            # gentle fades for sfx-only beds
+            fo = min(n, int(0.6 * sr))
+            if fo > 0: bed[n - fo:n] *= np.linspace(1, 0, fo)
+        voice = np.zeros(n, np.float32)
+        if voice_on:
+            duck = np.ones(n, np.float32)
+            ramp = int(0.15 * sr)
+            for l in narration:
+                if l.get("start") is None: continue
+                a = l["samples"]
+                i = int(l["start"] * sr)
+                j = min(n, i + len(a))
+                if j <= i: continue
+                voice[i:j] += a[: j - i] * 0.95
+                d0, d1 = max(0, i - ramp), min(n, j + ramp)
+                duck[d0:d1] = 0.22
+            # smooth duck transitions
+            kern = np.ones(ramp) / ramp
+            duck = np.convolve(duck, kern, mode="same")
+            bed *= duck
+        mix = bed + voice
+        wav = out_path + ".wav"
+        polish.write_wav_stereo(wav, mix, sr)
+        subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-i", tmp_video, "-i", wav, "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-t", f"{total:.3f}", "-movflags", "+faststart", final])
+        os.remove(wav)
     else:
         os.replace(tmp_video, final)
     if os.path.exists(tmp_video): os.remove(tmp_video)
 
     outputs = {"mp4": final, "duration": round(total, 2), "rawDuration": round(float(tl.get("duration", 0)), 2),
                "trim": ({"enabled": True, "savedSeconds": trim_info["savedSeconds"], "spans": trim_info["spans"]} if trim_info else {"enabled": False}), "aspect": aspect, "template": tpl["id"], "size": [W, H]}
+    outputs = {"mp4": final, "duration": round(total, 2), "aspect": aspect, "template": tpl["id"], "size": [W, H]}
+    outputs["polish"] = {"zoomEase": zoom_ease, "edgeGuard": bool(edge_guard), "spotlight": spotlight_on,
+                         "glass": glass_on, "keywordCaptions": kw_on, "sfx": sfx_on, "voice": voice_on}
+    if voice_on:
+        outputs["voice"] = {"engine": tts_engine, "lines": [
+            {"kind": l["kind"], "text": l["speech"], "start": None if l.get("start") is None else round(l["start"], 2),
+             "duration": round(l["dur"], 2), "audio": l["audio"]} for l in narration]}
+        sp = os.path.splitext(final)[0] + ".narration.json"
+        json.dump({"engine": tts_engine, "lines": [{k: v for k, v in x.items() if k != "samples"} for x in narration]},
+                  open(sp, "w"), indent=2, ensure_ascii=False)
+        outputs["voice"]["script"] = sp
     if args.gif:
         gif = os.path.splitext(final)[0] + ".gif"
         gw = 960 if aspect == "16:9" else 540
@@ -903,6 +1184,41 @@ def main():
     ap.add_argument("--frames-dir")
     ap.add_argument("--no-trim", action="store_true", help="disable P0 smart trim of idle / loading time")
     render(ap.parse_args())
+    # ---- P1 polish flags (all optional)
+    ap.add_argument("--zoom-ease", choices=["ease", "spring"], default=None, help="camera easing (default: template zoomEase or ease)")
+    ap.add_argument("--spring-damping", type=float, default=None, help="spring damping ratio, <1 overshoots slightly (default 0.8)")
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--edge-guard", dest="edge_guard", action="store_true", default=None, help="avoid thin slivers of page edge in zooms")
+    g.add_argument("--no-edge-guard", dest="edge_guard", action="store_false")
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--spotlight", dest="spotlight", action="store_true", default=None, help="dim surroundings around the active target")
+    g.add_argument("--no-spotlight", dest="spotlight", action="store_false")
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--glass", dest="glass", action="store_true", default=None, help="frosted-glass macOS window chrome")
+    g.add_argument("--no-glass", dest="glass", action="store_false")
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--keyword-captions", dest="keyword_captions", action="store_true", default=None, help="highlight keywords in captions")
+    g.add_argument("--no-keyword-captions", dest="keyword_captions", action="store_false")
+    ap.add_argument("--sfx", action="store_true", help="typing and page-change sounds (plus click sounds if --music is off)")
+    ap.add_argument("--sfx-gain", type=float, default=None)
+    ap.add_argument("--voice", action="store_true", help="TTS voice-over from captions/scenes, aligned to steps")
+    ap.add_argument("--tts", choices=["auto", "edge-tts", "espeak-ng"], default="auto")
+    ap.add_argument("--voice-name", default=None, help="TTS voice, e.g. en-US-GuyNeural")
+    ap.add_argument("--voice-rate", default=None, help="edge-tts rate, e.g. +10%%")
+    ap.add_argument("--voice-no-scenes", action="store_true", help="do not narrate scene cards")
+    ap.add_argument("--polish", action="store_true", help="preset: spring zoom + edge guard + glass + keyword captions + sfx")
+    a = ap.parse_args()
+    if a.polish:
+        if a.zoom_ease is None: a.zoom_ease = "spring"
+        if a.edge_guard is None: a.edge_guard = True
+        if a.glass is None: a.glass = True
+        if a.keyword_captions is None: a.keyword_captions = True
+        a.sfx = True
+    try:
+        render(a)
+    except RuntimeError as e:
+        print("[render] " + str(e), file=sys.stderr)
+        sys.exit(2)
 
 if __name__ == "__main__":
     main()

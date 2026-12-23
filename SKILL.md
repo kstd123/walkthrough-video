@@ -89,3 +89,18 @@ node scripts/cli.mjs rerun out/auto/storyboard.json --out out/auto
 - Headless capture uses CSS zoom to get 2x sharpness; pages that handle CSS `zoom` unusually can be recorded with `"deviceScaleFactor": 1`.
 - Native `<select>` dropdowns and OS dialogs are not drawn by the browser capture.
 - The camera is heuristic; review frames and adjust steps when needed.
+
+## P1 polish (optional finishing layer)
+All polish options are off by default, so existing renders are unchanged. `--polish` turns on the spring camera, the edge guard, the frosted-glass chrome, keyword captions and sound effects together.
+
+```bash
+node scripts/cli.mjs render --capture demo-out/capture --template gradient-launch --polish --spotlight --voice --music --out demo-out/p1
+```
+- `--zoom-ease spring` uses a slightly under-damped spring for zoom-in, pans and zoom-out (small overshoot, velocity continuity between chained moves). `--spring-damping` (default 0.8).
+- `--edge-guard` shifts zoomed views so a thin sliver of page edge (e.g. a half-cut heading or logo) is not left inside the frame, as long as the interaction target and its context stay visible.
+- `--spotlight` keeps the active target bright and dims the rest of the window slightly (~34%).
+- `--glass` draws a frosted-glass macOS title bar (traffic lights, translucent address pill) with a hairline glass rim. Frameless templates get a slim glass title bar.
+- `--keyword-captions` highlights up to two keywords per caption in an accent colour. A storyboard caption event may carry `keywords` to choose them explicitly.
+- `--sfx` adds restrained typing sounds (during recorded typing) and soft page-change whooshes (scene cards / navigation), plus click sounds when `--music` is off.
+- `--voice` writes a narration script from the captions and scene cards (`<out>.narration.json`), synthesizes each line with edge-tts (or espeak-ng), places each line at its step, and freezes the picture before the next step when a line needs more time. Music and effects are ducked under the voice. If no TTS engine is installed the render stops with exit code 2 and an install hint; no audio is faked. Install: `uv tool install edge-tts` or `pip install edge-tts`.
+- Templates may opt in with `"zoomEase": "spring"`, `"edgeGuard": true`, `"spotlight": true`, `"glass": true` (or `frame.glass`), `"keywordCaptions": true`.
