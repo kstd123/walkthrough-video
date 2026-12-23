@@ -458,6 +458,161 @@ def synth_audio(path, total, clicks, bpm=120, style="soft", sr=44100):
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(sr)
         w.writeframes(stereo.tobytes())
 
+# ---------------------------------------------------------------- P3: brand kit + editable timeline
+import copy
+
+def _resolve_font(spec, base_dir):
+    """A font can be a file path (relative to the brand kit) or an installed family name."""
+    if not spec: return None
+    cand = spec if os.path.isabs(spec) else os.path.join(base_dir, spec)
+    if os.path.exists(cand): return cand
+    if os.path.exists(spec): return spec
+    try:
+        out = subprocess.check_output(["fc-match", "-f", "%{file}\t%{family}", spec], text=True).strip()
+        f, fam = (out.split("\t") + [""])[:2]
+        if f and os.path.exists(f):
+            if spec.lower() not in fam.lower():
+                print(f"[brand] font '{spec}' not installed; using {f}", file=sys.stderr)
+            return f
+    except Exception:
+        pass
+    print(f"[brand] font '{spec}' not found; keeping template font", file=sys.stderr)
+    return None
+
+def load_brand(path):
+    brand = json.load(open(path))
+    brand["_dir"] = os.path.dirname(os.path.abspath(path))
+    logo = brand.get("logo")
+    if isinstance(logo, str): logo = {"path": logo}
+    if logo and logo.get("path"):
+        lp = logo["path"] if os.path.isabs(logo["path"]) else os.path.join(brand["_dir"], logo["path"])
+        if os.path.exists(lp):
+            logo = dict(logo); logo["_img"] = Image.open(lp).convert("RGBA")
+        else:
+            print("[brand] logo not found: " + lp, file=sys.stderr); logo = None
+    brand["_logo"] = logo
+    return brand
+
+def apply_brand_to_template(tpl, brand):
+    tpl = copy.deepcopy(tpl)
+    primary = brand.get("primaryColor") or brand.get("primary")
+    if primary:
+        tpl["colors"]["accent"] = primary
+        if brand.get("tintBackground", True):
+            bg = tpl["background"]
+            if bg.get("type") in ("mesh", "blobs") and bg.get("colors"):
+                bg["colors"] = [primary] + list(bg["colors"][1:])
+            elif bg.get("type") == "grid":
+                bg["glow"] = primary
+        if brand.get("tintRipple", False):
+            tpl["cursor"]["rippleColor"] = primary
+        if tpl.get("highlight"):
+            tpl["highlight"]["color"] = primary
+    f = brand.get("font")
+    if isinstance(f, str): f = {"display": f, "body": f}
+    if isinstance(f, dict):
+        for k in ("display", "body", "cjk"):
+            fp = _resolve_font(f.get(k), brand["_dir"])
+            if fp: tpl["font"][k] = fp
+        if "displayWeight" in f: tpl["font"]["displayWeight"] = f["displayWeight"]
+    for k in ("background", "colors"):
+        if isinstance(brand.get(k), dict):
+            if k == "background": tpl["background"] = brand[k]
+            else: tpl["colors"].update(brand[k])
+    for card in ("intro", "outro", "scene"):
+        c = brand.get(card)
+        if isinstance(c, dict):
+            for k in ("duration", "style"):
+                if k in c: tpl[card][k] = c[k]
+    return tpl
+
+def apply_edit_timeline(tl, edit):
+    """Overlay an editable timeline.edit.json on the recorded log (in memory only)."""
+    tl = copy.deepcopy(tl)
+    ev = tl["events"]
+    steps = {s["i"]: s for s in tl.get("steps", [])}
+    warnings = []
+
+    ordered = sorted(tl.get("steps", []), key=lambda s: s["t"])
+    nxt = {}
+    for k, s0 in enumerate(ordered):
+        nxt[s0["i"]] = ordered[k + 1]["t"] if k + 1 < len(ordered) else float("inf")
+
+    def in_step(e, st):
+        # zero-length steps (caption, scene) share a start time with the next step: the
+        # first step starting at the event time owns it, otherwise the last step started before it.
+        same = [s0 for s0 in ordered if abs(s0["t"] - e["t"]) <= 0.0015]
+        if same:
+            owner = same[0]
+            if e["type"] == "zoomout":  # zoomOut is pushed at the end of its step
+                k = ordered.index(owner)
+                if k > 0: owner = ordered[k - 1]
+        else:
+            before = [s0 for s0 in ordered if s0["t"] <= e["t"]]
+            owner = before[-1] if before else (ordered[0] if ordered else None)
+        return owner is not None and owner["i"] == st["i"]
+
+    meta = tl.setdefault("meta", {})
+    cards = edit.get("cards") or {}
+    if cards.get("title") is not None: meta["title"] = cards["title"]
+    if cards.get("tagline") is not None: meta["tagline"] = cards["tagline"]
+    if isinstance(cards.get("outro"), dict):
+        o = dict(meta.get("outro") or {})
+        for k in ("headline", "cta"):
+            if cards["outro"].get(k) is not None: o[k] = cards["outro"][k]
+        meta["outro"] = o
+
+    for es in edit.get("steps", []):
+        idx = es.get("step", es.get("index", es.get("i")))
+        st = steps.get(idx)
+        if st is None:
+            warnings.append(f"step {idx} is not in the capture"); continue
+        if es.get("action") and st.get("action") and es["action"] != st["action"]:
+            warnings.append(f"step {idx}: action '{st['action']}' -> '{es['action']}' cannot be applied without re-recording (run rerun)")
+        if "caption" in es:
+            caps = [e for e in ev if e["type"] == "caption" and in_step(e, st)]
+            new = es["caption"]
+            if new in (None, ""):
+                for c in caps: ev.remove(c)
+            elif caps:
+                caps[0]["text"] = str(new)
+                for c in caps[1:]: ev.remove(c)
+            else:
+                ev.append({"t": st["t"], "type": "caption", "text": str(new)})
+        if "zoom" in es:
+            z = es["zoom"]
+            foc = [e for e in ev if e["type"] == "focus" and in_step(e, st)]
+            if not foc and z not in ("auto", None):
+                warnings.append(f"step {idx}: no camera focus recorded for this step; zoom ignored")
+            for f in foc:
+                if z in ("auto", None): f.pop("zoom", None)
+                elif z is False or (isinstance(z, str) and z.lower() in ("off", "none", "false")): f["zoom"] = False
+                else: f["zoom"] = float(z)
+        if "zoomOut" in es:
+            zo = [e for e in ev if e["type"] == "zoomout" and in_step(e, st)]
+            if es["zoomOut"] and not zo:
+                ev.append({"t": round(st.get("end", st["t"]), 3), "type": "zoomout"})
+            if not es["zoomOut"]:
+                for e in zo: ev.remove(e)
+        if "title" in es or "subtitle" in es:
+            sc = [e for e in ev if e["type"] == "scene" and in_step(e, st)]
+            for e in sc:
+                if es.get("title") is not None: e["title"] = es["title"]
+                if es.get("subtitle") is not None: e["subtitle"] = es["subtitle"]
+    ev.sort(key=lambda e: e["t"])  # stable: keeps recorded order for equal times
+    cam = {k: v for k, v in (edit.get("camera") or {}).items() if isinstance(v, (int, float)) and not isinstance(v, bool)}
+    return tl, cam, warnings
+
+def _paste_logo(img, logo, cx, cy_bottom, height):
+    im = logo["_img"]
+    h = max(8, int(height)); w = max(1, int(im.width * h / im.height))
+    im = im.resize((w, h), Image.LANCZOS)
+    op = logo.get("opacity", 1.0)
+    if op < 1:
+        a = im.getchannel("A").point(lambda v: int(v * op)); im.putalpha(a)
+    img.alpha_composite(im, (int(cx - w / 2), int(cy_bottom - h)))
+    return w, h
+
 # ---------------------------------------------------------------- main render
 def probe(path):
     out = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
@@ -489,8 +644,16 @@ class FrameReader:
 def render(args):
     cap = args.capture
     tl = json.load(open(os.path.join(cap, "timeline.json")))
+    cam_override = {}
+    if args.edit_timeline:
+        edit = json.load(open(args.edit_timeline))
+        tl, cam_override, warns = apply_edit_timeline(tl, edit)
+        for w in warns: print("[timeline] " + w, file=sys.stderr)
     tpl_path = args.template if os.path.exists(args.template) else os.path.join(ROOT, "templates", args.template + ".json")
     tpl = json.load(open(tpl_path))
+    brand = load_brand(args.brand) if args.brand else None
+    if brand: tpl = apply_brand_to_template(tpl, brand)
+    if cam_override: tpl = copy.deepcopy(tpl); tpl["zoom"].update(cam_override)
     aspect = args.aspect or tpl.get("defaultAspect", "16:9")
     W, H = ASPECTS[aspect]
     fps = args.fps
@@ -505,6 +668,18 @@ def render(args):
 
     intro = 0 if args.no_cards else tpl["intro"]["duration"]
     outro = 0 if args.no_cards else tpl["outro"]["duration"]
+    if brand and not args.no_cards:
+        if isinstance(brand.get("intro"), dict) and brand["intro"].get("enabled") is False: intro = 0
+        if isinstance(brand.get("outro"), dict) and brand["outro"].get("enabled") is False: outro = 0
+    if brand:
+        bi, bo = brand.get("intro"), brand.get("outro")
+        if isinstance(bi, dict):
+            if bi.get("headline") is not None and not args.title: title = bi["headline"]
+            if bi.get("tagline") is not None and not args.tagline: tagline = bi["tagline"]
+        if isinstance(bo, dict):
+            outro_meta = dict(outro_meta)
+            if bo.get("headline") is not None: outro_meta["headline"] = bo["headline"]
+            if bo.get("cta") is not None: outro_meta["cta"] = bo["cta"]
     scene_dur = tpl["scene"]["duration"]
     bpm = args.bpm
     beat = 60.0 / bpm
@@ -579,6 +754,8 @@ def render(args):
             head, sub = outro_meta.get("headline") or title, outro_meta.get("cta") or tagline
         else:
             head, sub = scene.get("title", ""), scene.get("subtitle", "")
+        logo = brand.get("_logo") if brand else None
+        logo_card = bool(logo) and kind in ("intro", "outro") and kind in logo.get("cards", ["intro", "outro"])
         p_in = ease_out(local / 0.6)
         p_out = 1.0 if local < dur - 0.4 else 1 - smooth((local - (dur - 0.4)) / 0.4)
         a = alpha * p_out
@@ -592,6 +769,7 @@ def render(args):
             size *= 0.9; fnt = typo.get(head, size); lines = wrap_text(d, head, fnt, W * 0.84)
         rise = (1 - p_in) * H * 0.03
         cy = H * 0.47 + rise
+        if logo_card: cy += H * 0.06
         if style == "left":
             left = W * 0.1
             # accent rule
@@ -626,6 +804,11 @@ def render(args):
                     draw_centered_lines(img, [sub], sf, sy, txt_col, aa)
                 else:
                     draw_centered_lines(img, wrap_text(d, sub, sf, W * 0.8), sf, sy, colors["muted"], a * ease_out((local - 0.25) / 0.6))
+        if logo_card:
+            lh_ = min(W, H) * float(logo.get("cardScale", 0.14))
+            top = cy - size * (len(lines) / 2 + 0.75) - H * 0.035
+            lx = W * 0.1 + (logo["_img"].width * lh_ / logo["_img"].height) / 2 if style == "left" else W / 2
+            _paste_logo(img, dict(logo, opacity=logo.get("opacity", 1.0) * a * p_in), lx, top, lh_)
         return img
 
     def draw_caption(img, text, alpha, local_in):
@@ -756,6 +939,17 @@ def render(args):
         # clip cursor overlay to window? allow slight overflow; just composite
         img.alpha_composite(overlay)
 
+        # brand watermark on content frames
+        if brand and brand.get("_logo") and brand["_logo"].get("watermark", True):
+            lg = brand["_logo"]
+            wh = H * float(lg.get("watermarkScale", 0.055))
+            ww = lg["_img"].width * wh / lg["_img"].height
+            m = H * 0.035
+            pos = lg.get("watermarkPosition", "top-right")
+            wx = W - m - ww / 2 if "right" in pos else m + ww / 2
+            wy = H - m if "bottom" in pos else m + wh
+            _paste_logo(img, dict(lg, opacity=lg.get("watermarkOpacity", 0.9)), wx, wy, wh)
+
         # caption
         for c in caps:
             if c["t0"] <= src_t < c["t1"] + 0.3:
@@ -871,6 +1065,8 @@ def main():
     ap.add_argument("--title")
     ap.add_argument("--tagline")
     ap.add_argument("--frames-dir")
+    ap.add_argument("--brand", help="brand kit JSON (logo, primaryColor, font, intro/outro cards)")
+    ap.add_argument("--edit-timeline", help="editable timeline.edit.json applied over the recorded log")
     render(ap.parse_args())
 
 if __name__ == "__main__":

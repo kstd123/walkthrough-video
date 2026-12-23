@@ -1,0 +1,28 @@
+{
+  "name": "Lumo",
+  "logo": {
+    "path": "lumo-logo.png",
+    "cards": ["intro", "outro"],
+    "cardScale": 0.16,
+    "watermark": true,
+    "watermarkPosition": "top-right",
+    "watermarkScale": 0.055
+  },
+  "primaryColor": "#ff2d95",
+  "font": {
+    "display": "Space Grotesk",
+    "body": "Space Grotesk"
+  },
+  "intro": {
+    "enabled": true,
+    "headline": "Lumo Tasks",
+    "tagline": "Plan the week. Ship the work.",
+    "duration": 2.6
+  },
+  "outro": {
+    "enabled": true,
+    "headline": "Ship your week with Lumo",
+    "cta": "lumo.example",
+    "duration": 2.8
+  }
+}
