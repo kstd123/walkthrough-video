@@ -44,6 +44,13 @@ function renderOne(capture, tpl, aspect, out, opts) {
   if (opts.tagline) args.push('--tagline', String(opts.tagline));
   if (opts.fps) args.push('--fps', String(opts.fps));
   if (opts.frames) args.push('--frames-dir', path.join(path.dirname(out), 'frames'));
+  // P1 polish flags (additive; see scripts/polish.py)
+  for (const f of ['polish', 'spotlight', 'no-spotlight', 'glass', 'no-glass', 'edge-guard', 'no-edge-guard', 'keyword-captions', 'no-keyword-captions', 'sfx', 'voice', 'voice-no-scenes']) {
+    if (opts[f]) args.push('--' + f);
+  }
+  for (const f of ['zoom-ease', 'spring-damping', 'sfx-gain', 'tts', 'voice-name', 'voice-rate']) {
+    if (opts[f] !== undefined && opts[f] !== true) args.push('--' + f, String(opts[f]));
+  }
   const r = spawnSync('python3', args, { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8' });
   if (r.status !== 0) throw new Error('render failed for ' + tpl + ' ' + (aspect || ''));
   return JSON.parse(r.stdout.trim().split('\n').pop());
@@ -77,6 +84,18 @@ Usage:
   walkthrough-video run <storyboard.json> [--template a,b] [--aspect 16:9,1:1,9:16] [--out dir] [--gif] [--music] [--beat-sync] [--frames]
   walkthrough-video record <storyboard.json> [--out dir]
   walkthrough-video render --capture <dir> [--template a,b] [--aspect ...] [--out dir|file.mp4]
+
+P1 polish (run / render):
+  --polish                 preset: spring camera + edge guard + frosted glass chrome + keyword captions + sfx
+  --zoom-ease spring|ease  camera easing (spring overshoots slightly and settles)
+  --spring-damping <z>     spring damping ratio (default 0.8)
+  --edge-guard / --no-edge-guard          avoid thin slivers of page edge inside zooms
+  --spotlight / --no-spotlight            brighten the active target, dim surroundings slightly
+  --glass / --no-glass                    frosted-glass macOS window chrome
+  --keyword-captions / --no-keyword-captions  highlight keywords in captions
+  --sfx [--sfx-gain g]     typing + page-change sounds (and clicks when --music is off)
+  --voice [--tts auto|edge-tts|espeak-ng] [--voice-name V] [--voice-rate +10%] [--voice-no-scenes]
+  --frames                 save QA frames
   walkthrough-video explore --url <url> [--serve "<cmd>"] [--out storyboard.auto.json] [--title "..."]
   walkthrough-video templates
 `;
