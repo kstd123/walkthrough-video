@@ -1,12 +1,12 @@
 # Walkthrough Video V3
 
-A recording produces one sealed capture. An edit can change its timing and framing as many times as needed without repeating a click. This branch is a source preview. Keep the [previous release tree](https://github.com/kstd123/walkthrough-video/tree/59c6c065c8ea80f52a659c5046027d655c3bdef4) available while validating the new runtime.
+A recording produces one sealed capture. An edit can change its timing and framing as many times as needed without repeating a click. The [previous release tree](https://github.com/kstd123/walkthrough-video/tree/59c6c065c8ea80f52a659c5046027d655c3bdef4) remains available for V2 projects.
 
 ## Ownership and recovery
 
 | Owner | Authoritative state | Who reads it and what can recover |
 | --- | --- | --- |
-| Skill launcher | Verified Node archive, per-platform engine cache and an atomically replaced current.json | Readers verify the cached CLI before starting. One installer holds the lock. Interrupted installs leave the previous pointer intact. |
+| Skill launcher | Verified Node and CLI archives, per-platform engine cache and an atomically replaced current.json | Readers verify the cached CLI before starting. One installer holds the lock. Interrupted installs leave the previous pointer intact. |
 | CLI | Exclusive job lock and job.json in the output folder | The CLI persists progress and failure. An abandoned PID allows a fresh job. Never resume a submit from a log. |
 | Recording context | Observed DOM events, monotonic source times and per-frame privacy samples | Only the capture step can seal a completed timeline and its numbered images. A failed or interrupted recording stays incomplete. |
 | Editor | timeline.edit.json, captureId and step IDs | Edit instructions must match this recording. Editing old footage reuses its original pixels. Changed actions require a new, explicit recording. |

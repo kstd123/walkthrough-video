@@ -31,7 +31,9 @@ test('standalone launcher verifies its cached engine before starting, even offli
   fs.writeFileSync(entry, 'console.log("verified cache")');
   const hash = 'sha512-' + createHash('sha512').update(fs.readFileSync(entry)).digest('base64');
   const stamp = path.join(home, 'current.json');
-  fs.writeFileSync(stamp, JSON.stringify({ dir: 'test', hash }));
+  fs.writeFileSync(stamp, JSON.stringify({ dir: 'test', hash, integrity: 'sha512-wrong' }));
+  assert.match(run().stderr, /not cached/);
+  fs.writeFileSync(stamp, JSON.stringify({ dir: 'test', hash, local: true }));
   assert.equal(run().stdout.trim(), 'verified cache');
   fs.appendFileSync(entry, '\nthrow Error("unverified entry ran")');
   const damaged = run();
@@ -39,6 +41,23 @@ test('standalone launcher verifies its cached engine before starting, even offli
   assert.match(damaged.stderr, /not cached/);
   assert.equal(damaged.stdout, '');
   assert.equal(fs.existsSync(path.join(home, 'install.lock')), false);
+});
+test('a corrupt CLI bundled with the Skill ZIP fails before npm runs', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wv-release-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.cpSync(path.join(root, 'skill'), path.join(dir, 'skill'), { recursive: true });
+  fs.copyFileSync(path.join(root, 'install.command'), path.join(dir, 'install.command'));
+  const { version } = JSON.parse(fs.readFileSync(path.join(root, 'packages/cli/package.json'), 'utf8'));
+  fs.writeFileSync(path.join(dir, 'walkthrough-video-' + version + '.tgz'), 'corrupt');
+  const env: NodeJS.ProcessEnv = { ...process.env, WV_HOME: dir, WV_OFFLINE: '1' };
+  delete env.WV_CLI_TARBALL;
+  const result = spawnSync(process.execPath, ['skill/bin/bootstrap.mjs', '--version'], {
+    cwd: dir, env, encoding: 'utf8', timeout: 15000,
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /integrity check failed/);
+  const cache = path.join(dir, 'engines', version, process.platform + '-' + process.arch);
+  assert.deepEqual(fs.readdirSync(cache), []);
 });
 test('bundled examples use local documents and the published package includes original sample notices', () => {
   for (const dir of ['examples/lumo-tasks', 'examples/lumo-privacy', 'packages/cli/examples/lumo-tasks']) {

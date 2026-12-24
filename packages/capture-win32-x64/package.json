@@ -1,6 +1,6 @@
 {
   "name": "@walkthrough-video/capture-win32-x64",
-  "version": "3.0.0-beta.1",
+  "version": "3.0.0",
   "description": "Windows Graphics Capture helper for walkthrough-video",
   "os": [
     "win32"

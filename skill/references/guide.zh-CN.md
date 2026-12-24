@@ -1,12 +1,12 @@
-# Walkthrough Video 测试版使用指南
+# Walkthrough Video V3 使用指南
 
 ## 首次准备
 
 macOS 和 Linux 使用 Skill 目录里的 `bin/walkthrough`，Windows 使用 `bin/walkthrough.cmd`。下文的 `walkthrough` 代表启动器的绝对路径。相对输出目录以调用者所在位置为准。
 
-当前测试版尚未发布到 npm。单独安装的 Skill 第一次运行时使用 Git 获取指定提交，核对提交 ID 后在临时目录构建并写入用户缓存。请在已核验的 feature/webcodecs-v3 检出目录内用 Node 22.20+ 和 npm 依次运行 `npm ci --ignore-scripts`、`npm run build`、`npm run link:skill`。最后一步打包本地引擎、准备用户缓存并安装轻量 Skill。只准备缓存可改用 `npm run link:skill -- --cache-only`。已有可信 tgz 时，首次运行也可以将环境变量 `WV_CLI_TARBALL` 设为本地包的绝对路径。请勿安装同名的未知来源 npm 包。
+首次启动时，安装器会校验 GitHub Release 中的 CLI 包与内置的 SHA-512 摘要是否匹配，再通过 npm 安装运行时依赖。Skill ZIP 已包含同一份 CLI。首次安装需要联网。自行构建时，请在可信的源码目录中用 Node 22.20+ 和 npm 依次运行 `npm ci --ignore-scripts`、`npm run build`、`npm run link:skill`。最后一步打包本地引擎、准备用户缓存并安装轻量 Skill。只准备缓存可改用 `npm run link:skill -- --cache-only`。已有可信 tgz 时，首次运行也可以将环境变量 `WV_CLI_TARBALL` 设为本地包的绝对路径。请勿安装同名的未知来源 npm 包。
 
-启动器优先使用现成的 Node。缺少合适版本时，启动器会将对应平台的 Node 24.12.0 下载到用户缓存并校验 SHA-256。可用 `WV_HOME` 指定缓存位置。源码安装可用 `sh install.command` 或 Windows 的 `walkthrough.cmd --install-skill`，下载的便携版内含 npm。
+启动器优先使用现成的 Node。缺少合适版本时，启动器会将对应平台的 Node 24.12.0 下载到用户缓存并校验 SHA-256。可用 `WV_HOME` 指定缓存位置。解压 Skill ZIP 后或在源码目录中可用 `sh install.command` 或 Windows 的 `walkthrough.cmd --install-skill`，下载的便携版内含 npm。
 
 ## 录制与交付
 
@@ -18,7 +18,7 @@ walkthrough demo --mode standard --sfx --aspect 16:9,9:16 --out out/lumo
 walkthrough auto --url http://localhost:3000 --task "新建一个任务，然后搜索它" --sfx --out out/product
 ```
 
-- 标准模式使用独立临时浏览器，默认 1080p30。原生模式默认 1080p60，需匹配平台的采集助手、图形支持、权限及唤醒的显示器。Mac 需 macOS 15 或以上版本。测试版源码安装不包含已签名的原生助手。
+- 标准模式使用独立临时浏览器，默认 1080p30。原生模式默认 1080p60，需匹配平台的采集助手、图形支持、权限及唤醒的显示器。Mac 需 macOS 15 或以上版本。该版本的原生助手需自行从源码构建。
 - 自动模式只在第一次操作前允许回退。使用测试数据。等待提交结果超时时先核对实际状态，禁止直接重放提交。需要额外遮罩时在本地准备 `{"selectors":["#account"],"usernames":["Demo User"]}` 并指定 `--privacy-rules FILE`。
 - `--aspect 16:9,1:1,9:16` 可由一次素材导出三种比例。自动选择可用的 MP4 或 WebM。明确要求 MP4 时使用 `--format mp4 --codec h264`。浏览器需要支持相应的音视频编码。
 - `--sfx` 使用随附的鼠标点击和 Topre 按键录音。自备且有使用权的 48 kHz 单声道 16 位 PCM WAV 可用 `--audio-file FILE`。需要本机旁白时选择 `--voice`。仅在明确希望加片尾署名时启用 `--credit`。

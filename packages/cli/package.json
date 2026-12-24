@@ -1,6 +1,6 @@
 {
   "name": "walkthrough-video",
-  "version": "3.0.0-beta.1",
+  "version": "3.0.0",
   "description": "Record real web workflows, edit camera moves and export product videos locally with WebCodecs.",
   "type": "module",
   "license": "MIT",

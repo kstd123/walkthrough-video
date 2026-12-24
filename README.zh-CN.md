@@ -6,8 +6,8 @@
 **一句话，把网页操作变成产品演示视频。**<br>
 告诉 AI 助手网址和要演示的操作。它会录下真实网页，自动运镜，一次录制就能导出横竖两版。
 
-[![V3 beta · WebCodecs](https://img.shields.io/badge/V3_beta-WebCodecs-6554EF)](#install)
-[![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=feature%2Fwebcodecs-v3)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
+[![V3.0.0 · WebCodecs](https://img.shields.io/badge/V3.0.0-WebCodecs-6554EF)](#install)
+[![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-23976A)](LICENSE)
 
 **[看样片](#showcase)**　·　[立即安装](#安装)　·　[文档](#文档)<br>
@@ -75,10 +75,10 @@
 
 ## 安装
 
-用 Node.js 22.20+、npm 和 Git 安装 V3 测试版。第一次运行会自动在本机缓存中构建固定版本。CLI 尚未发布到 npm。
+已安装 Node.js 22.20+、npm 和 Git 时，一条命令即可安装。首次使用会从 [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v3.0.0) 下载 CLI，校验通过后缓存到本机。
 
 ```sh
-npx --yes skills@1.12.2 add "https://github.com/kstd123/walkthrough-video/tree/feature%2Fwebcodecs-v3/skill"
+npx --yes skills@1.12.2 add kstd123/walkthrough-video
 ```
 
 按提示选择 Codex、Claude Code 或 Cursor。想跨项目使用，选择 **Global**。新开一个会话，试试自带的示例。
@@ -86,10 +86,10 @@ npx --yes skills@1.12.2 add "https://github.com/kstd123/walkthrough-video/tree/f
 <details>
 <summary>从源码安装，或直接用命令行体验</summary>
 
-没有 Node 时，下载开发分支源码。在 macOS 或 Linux 运行 `sh install.command`，Windows 运行 `.\walkthrough.cmd --install-skill`。启动器会下载便携版 Node 并校验哈希。
+没有 Node 时，下载并解压 [Skill 安装包](https://github.com/kstd123/walkthrough-video/releases/download/v3.0.0/walkthrough-video-skill-3.0.0.zip)。在 macOS 或 Linux 运行 `sh install.command`，Windows 运行 `.\walkthrough.cmd --install-skill`。启动器会下载便携版 Node 并校验哈希。
 
 ```sh
-git clone --depth 1 --branch feature/webcodecs-v3 https://github.com/kstd123/walkthrough-video.git
+git clone --depth 1 --branch v3.0.0 https://github.com/kstd123/walkthrough-video.git
 cd walkthrough-video
 npm ci --ignore-scripts
 npm run build
@@ -124,7 +124,7 @@ npm run link:skill
 | 模式 | 默认输出与录制条件 |
 | --- | --- |
 | `standard` | **1080p30** · 后台录制网页，无需屏幕录制权限。 |
-| `native` | **1080p60** · 在 macOS 15+ 或 Windows x64 上录制专用窗口。需要对应的原生组件、图形支持、亮屏和录屏权限。预览版未附带签名的原生组件。 |
+| `native` | **1080p60** · 在 macOS 15+ 或 Windows x64 上录制专用窗口。需要对应的原生组件、图形支持、亮屏和录屏权限。原生组件需[从源码构建](packages/NATIVE.md)。 |
 
 导出前会检测浏览器支持的编码格式。如果 MP4 所需的 H.264 或 AAC 不可用，自动模式可以改用 WebM 和 Opus。请使用测试数据，分享前复查成片，保留原始帧和离线编辑器供自己使用。
 

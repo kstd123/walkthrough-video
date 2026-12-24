@@ -1,7 +1,6 @@
-// No npm or network access on a warm launch. The source build, an explicitly
-// supplied package and the published version each have a distinct trust root.
+// Warm launches use a verified cache. Only an explicit local package can override a release.
 import fs from 'node:fs';
-import { packSource, installAgent, sourceTree, revision } from './prepare.mjs';
+import { installAgent, sourceTree, distribution, releaseBytes } from './prepare.mjs';
 const install = process.argv[2] === '--install-skill';
 import os from 'node:os';
 import path from 'node:path';
@@ -10,10 +9,8 @@ import { spawnSync, spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
-const version = '3.0.0-beta.1';
-// Set the release tarball SRI after npm publication. Never execute a namesake
-// package from a registry while this project is in source-only preview.
-const integrity = '';
+const version = '3.0.0';
+const integrity = 'sha512-pO3ewJYJCTN3oB0M7qNLZ1JSD3y2BnHWq0X7QVQBGYbTD3RHSr57jG29izM2CsceHQ/v6k99fSms5/PNVyNLmQ==';
 const base = process.env.LOCALAPPDATA || process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache');
 const home = path.resolve(process.env.WV_HOME || path.join(base, 'walkthrough-video'));
 const prefix = path.join(home, 'engines', version, process.platform + '-' + process.arch);
@@ -25,8 +22,8 @@ const local = process.env.WV_CLI_TARBALL;
 function installed(wanted) {
   try {
     const meta = json(path.join(prefix, 'current.json'));
-    if (!wanted && meta.source && meta.source !== revision) return;
-    if (!/^[a-z0-9-]+$/.test(meta.dir) || (wanted && wanted !== meta.integrity)) return;
+    if (!/^[a-z0-9-]+$/.test(meta.dir)) return;
+    if (wanted !== meta.integrity && (local || meta.local !== true)) return;
     const file = path.join(prefix, meta.dir, entry);
     if (digest(fs.readFileSync(file)) === meta.hash) return file;
   } catch {
@@ -97,16 +94,12 @@ async function engine() {
   if (local && !path.isAbsolute(local)) throw Error('WV_CLI_TARBALL must point to an absolute .tgz path.');
   const bytes = local ? fs.readFileSync(local) : undefined;
   const wanted = bytes ? digest(bytes) : integrity;
-  const ready = !install && installed(wanted);
+  const ready = installed(wanted);
   if (ready) return ready;
-  if (!wanted && !sourceTree && !revision)
-    throw Error('Prepare this preview with npm run link:skill first.');
-  if (!local && process.env.WV_OFFLINE === '1')
-    throw Error('CLI is not cached. Run setup once with network access.');
   fs.mkdirSync(prefix, { recursive: true, mode: 0o700 });
   const release = await lock();
   try {
-    const ready = !install && installed(wanted);
+    const ready = installed(wanted);
     if (ready) return ready;
     const dir = randomUUID();
     const stage = path.join(prefix, dir);
@@ -115,16 +108,8 @@ async function engine() {
     fs.mkdirSync(stage, { mode: 0o700 });
     try {
       console.error('Preparing walkthrough-video ' + version + ' in the user cache…');
-      let data = bytes || (!wanted ? packSource() : undefined);
-      if (!data) {
-        const response = await fetch(
-          'https://registry.npmjs.org/walkthrough-video/-/walkthrough-video-' + version + '.tgz',
-          { redirect: 'error', signal: AbortSignal.timeout(90000) },
-        );
-        if (!response.ok) throw Error('CLI download failed (' + response.status + '). Retry setup.');
-        data = Buffer.from(await response.arrayBuffer());
-      }
-      if (wanted && digest(data) !== wanted) throw Error('CLI integrity check failed.');
+      const data = bytes ?? (await releaseBytes(version));
+      if (digest(data) !== wanted) throw Error('CLI integrity check failed.');
       fs.writeFileSync(archive, data, { mode: 0o600, flag: 'wx' });
       const args = [
         'install',
@@ -160,9 +145,9 @@ async function engine() {
         stamp,
         JSON.stringify({
           dir,
-          integrity: wanted || digest(data),
+          integrity: wanted,
           hash,
-          source: !wanted && !sourceTree ? revision : undefined,
+          local: local ? true : undefined,
         }),
         {
           mode: 0o600,
@@ -182,7 +167,7 @@ async function engine() {
 }
 
 try {
-  if (install && !sourceTree) throw Error('Run install.command from a trusted source checkout.');
+  if (install && !distribution) throw Error('Run the installer from the Skill ZIP or a trusted checkout.');
   const cli = await engine();
   if (install) installAgent(process.argv.slice(3));
   else if (process.env.WV_INSTALL_ONLY === '1') console.error('Cached walkthrough-video ' + version);

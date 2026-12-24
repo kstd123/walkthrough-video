@@ -6,8 +6,8 @@
 **ひと言で、Web アプリの操作をデモ動画に。**<br>
 URL と操作を AI に伝えると、実際の Web アプリを録画し、横長と縦長の動画に仕上げます。
 
-[![V3 beta · WebCodecs](https://img.shields.io/badge/V3_beta-WebCodecs-6554EF)](#install)
-[![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=feature%2Fwebcodecs-v3)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
+[![V3.0.0 · WebCodecs](https://img.shields.io/badge/V3.0.0-WebCodecs-6554EF)](#install)
+[![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-23976A)](LICENSE)
 
 **[作例](#showcase)**　·　[インストール](#インストール)　·　[ドキュメント](#ドキュメント)<br>
@@ -75,10 +75,10 @@ URL と操作を AI に伝えると、実際の Web アプリを録画し、横�
 
 ## インストール
 
-Node.js 22.20 以降、npm、Git で V3 ベータ版をインストールします。初回起動時に固定バージョンをキャッシュ内でビルドします。CLI は npm 未公開です。
+Node.js 22.20 以降、npm、Git があれば、次のコマンドでインストールできます。初回起動時に [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v3.0.0) から CLI を取得し、検証後にキャッシュします。
 
 ```sh
-npx --yes skills@1.12.2 add "https://github.com/kstd123/walkthrough-video/tree/feature%2Fwebcodecs-v3/skill"
+npx --yes skills@1.12.2 add kstd123/walkthrough-video
 ```
 
 Codex、Claude Code、Cursor から選んでください。複数のプロジェクトで使う場合は **Global** を選択します。新しいセッションでサンプルを試しましょう。
@@ -86,10 +86,10 @@ Codex、Claude Code、Cursor から選んでください。複数のプロジェ
 <details>
 <summary>ソースからインストール、または CLI だけを試す</summary>
 
-Node がない場合はソースをダウンロードし、macOS と Linux では `sh install.command`、Windows では `.\walkthrough.cmd --install-skill` を実行します。起動時にポータブル版 Node を取得し、検証します。
+Node がない場合は[Skill ZIP](https://github.com/kstd123/walkthrough-video/releases/download/v3.0.0/walkthrough-video-skill-3.0.0.zip) をダウンロードして展開し、macOS と Linux では `sh install.command`、Windows では `.\walkthrough.cmd --install-skill` を実行します。起動時にポータブル版 Node を取得し、検証します。
 
 ```sh
-git clone --depth 1 --branch feature/webcodecs-v3 https://github.com/kstd123/walkthrough-video.git
+git clone --depth 1 --branch v3.0.0 https://github.com/kstd123/walkthrough-video.git
 cd walkthrough-video
 npm ci --ignore-scripts
 npm run build
@@ -124,7 +124,7 @@ CLI だけを試す場合は `npm run build` まで実行し、[ターミナル�
 | モード | 既定の出力と録画の条件 |
 | --- | --- |
 | `standard` | **1080p30** · ブラウザをバックグラウンドで操作。画面収録の許可は不要です。 |
-| `native` | **1080p60** · macOS 15 以降または Windows x64 の専用ウィンドウを録画します。対応するヘルパー、グラフィックス機能、点灯中の画面、録画権限が必要です。ベータ版には署名済みのヘルパーは含まれません。 |
+| `native` | **1080p60** · macOS 15 以降または Windows x64 の専用ウィンドウを録画します。対応するヘルパー、グラフィックス機能、点灯中の画面、録画権限が必要です。ヘルパーは[ソースからビルド](packages/NATIVE.md)してください。 |
 
 ブラウザが H.264 または AAC に対応していない場合は、自動設定で MP4 から WebM と Opus に切り替えられます。テスト用のデータで録画し、共有前に動画を確認してください。録画素材とオフラインエディターは非公開にしてください。
 

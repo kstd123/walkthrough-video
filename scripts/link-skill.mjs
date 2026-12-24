@@ -1,4 +1,4 @@
-// Install the exact beta built from this checkout, without publishing it.
+// Install the CLI built from this checkout, without publishing it.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

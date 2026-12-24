@@ -6,8 +6,8 @@
 **Turn one sentence into a product demo.**<br>
 Give your agent a URL and a task. It records your web app in landscape and portrait.
 
-[![V3 beta · WebCodecs](https://img.shields.io/badge/V3_beta-WebCodecs-6554EF)](#install)
-[![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=feature%2Fwebcodecs-v3)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
+[![V3.0.0 · WebCodecs](https://img.shields.io/badge/V3.0.0-WebCodecs-6554EF)](#install)
+[![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-23976A)](LICENSE)
 
 **[Demos](#showcase)**　·　[Install](#install)　·　[Docs](#docs)<br>
@@ -75,10 +75,10 @@ Six real web apps recorded in V2 native mode at 1080p60. Select a preview to wat
 
 ## Install
 
-Install the V3 beta with Node.js 22.20+, npm and Git. The first run builds a pinned version in your cache. The CLI has not been published to npm.
+With Node.js 22.20+, npm and Git, install the Skill in one command. On first use it verifies the CLI from [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v3.0.0) and caches it locally.
 
 ```sh
-npx --yes skills@1.12.2 add "https://github.com/kstd123/walkthrough-video/tree/feature%2Fwebcodecs-v3/skill"
+npx --yes skills@1.12.2 add kstd123/walkthrough-video
 ```
 
 Choose Codex, Claude Code or Cursor. Pick **Global** for use across projects. Start a new session and try the offline Lumo task.
@@ -86,10 +86,10 @@ Choose Codex, Claude Code or Cursor. Pick **Global** for use across projects. St
 <details>
 <summary>Install from source or try without an agent</summary>
 
-If Node is missing, download the branch source and run `sh install.command` on macOS or Linux. On Windows run `.\walkthrough.cmd --install-skill`. The launcher verifies a portable Node download before use.
+If Node is missing, unpack the [Skill ZIP](https://github.com/kstd123/walkthrough-video/releases/download/v3.0.0/walkthrough-video-skill-3.0.0.zip) and run `sh install.command` on macOS or Linux. On Windows run `.\walkthrough.cmd --install-skill`. The launcher verifies a portable Node download before use.
 
 ```sh
-git clone --depth 1 --branch feature/webcodecs-v3 https://github.com/kstd123/walkthrough-video.git
+git clone --depth 1 --branch v3.0.0 https://github.com/kstd123/walkthrough-video.git
 cd walkthrough-video
 npm ci --ignore-scripts
 npm run build
@@ -124,7 +124,7 @@ Both modes start a separate browser profile. `auto` can switch to standard befor
 | Mode | Default export and requirements |
 | --- | --- |
 | `standard` | **1080p30** · Headless browser. No screen recording permission needed. |
-| `native` | **1080p60** · Dedicated window on macOS 15+ or Windows x64. Requires a matching capture helper, graphics support, an active display and permission. This beta ships without signed helpers. |
+| `native` | **1080p60** · Dedicated window on macOS 15+ or Windows x64. Requires a matching capture helper, graphics support, an active display and permission. Build the [helper from source](packages/NATIVE.md). |
 
 The browser determines which codecs work. Automatic export can fall back from H.264/AAC in MP4 to WebM with Opus. Use demo data and review the video before sharing. Keep source frames and the offline editor private.
 
