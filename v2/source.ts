@@ -14,9 +14,35 @@ import {
   wait,
   clamp,
   save,
+  type Sample,
   type Timeline,
   type Box,
 } from './common.ts';
+
+// JPEG callbacks may arrive out of presentation order. Keep each filename
+// paired with its original timestamp. The first callback fixed the action clock.
+export function indexStandardFrames(tl: Timeline, anchors: Pick<Sample, 't' | 'file'>[] = []) {
+  if (tl.mode !== 'standard') throw Error('Expected standard capture');
+  const frames = tl.frames;
+  let latest = -Infinity, late = 0;
+  for (const f of frames) {
+    if (!Number.isFinite(f.t)) throw Error('Invalid capture PTS');
+    if (f.t < latest) late++;
+    latest = Math.max(latest, f.t);
+  }
+  const ordered = frames.filter((f) => f.t >= 0);
+  if (!ordered.length || ordered[0].t !== 0) throw Error('Missing standard capture origin');
+  tl.calibration.lateFrames = late;
+  tl.calibration.beforeStart = frames.length - ordered.length;
+  for (const { t, file } of anchors) {
+    if (!Number.isFinite(t)) throw Error('Invalid anchor PTS');
+    if (t >= 0) ordered.push({ t, file, hd: true, idx: ordered.length });
+  }
+  // Stable sorting lets an equal-time high-resolution anchor win on playback.
+  ordered.sort((a, b) => a.t - b.t);
+  ordered.forEach((f, idx) => { f.idx = idx; });
+  tl.frames = ordered;
+}
 
 export async function acquire(page: Page, dir: string, tl: Timeline, windowSize = tl.viewport) {
   const raw = mkdir(path.join(dir, 'private'));
@@ -37,6 +63,10 @@ export async function acquire(page: Page, dir: string, tl: Timeline, windowSize 
       quality: 98,
       onFrame: ({ data, timestamp }) => {
         if (failed) return;
+        if (!Number.isFinite(timestamp) || timestamp <= 0) {
+          failed = Error('Invalid Chromium capture timestamp');
+          return;
+        }
         if (!start) start = timestamp;
         const key = hash(data);
         const idx = tl.frames.length;
@@ -80,6 +110,15 @@ export async function acquire(page: Page, dir: string, tl: Timeline, windowSize 
         await page.screencast.stop();
         await Promise.all(writes);
         if (failed) throw failed;
+        const { anchors } = tl.calibration;
+        if (anchors?.length) {
+          const meta = await sharp(path.join(raw, anchors[0].file)).metadata();
+          if (meta.width && meta.height && meta.width > tl.capture.width) {
+            tl.calibration.anchorWidth = meta.width;
+            tl.calibration.anchorHeight = meta.height;
+          }
+        }
+        indexStandardFrames(tl, tl.calibration.anchorWidth ? anchors : []);
       },
       cancel: () => {},
     };
@@ -199,6 +238,7 @@ export async function seal(dir: string, tl: Timeline) {
   const done = new Map<string, string>();
   for (let pos = 0; pos < tl.frames.length; pos++) {
     const f = tl.frames[pos];
+    if (!Number.isFinite(f.t)) throw Error('Invalid capture PTS');
     if (pos && tl.frames[pos - 1].t > f.t) throw Error('Non-monotone capture PTS');
     const hd = f.file.startsWith('anchor-');
     if (hd) f.hd = true;

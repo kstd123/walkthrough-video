@@ -568,20 +568,6 @@ export async function record(input: Options, dir: string, base: string, opts: Op
         f.file = ids[i] + '.png';
       });
     }
-    if (tl.calibration.anchors) {
-      const meta = await (await import('sharp'))
-        .default(path.join(dir, 'private', tl.calibration.anchors[0].file))
-        .metadata();
-      if (meta.width && meta.width > tl.capture.width) {
-        tl.calibration.anchorWidth = meta.width;
-        tl.calibration.anchorHeight = meta.height;
-        tl.frames.push(...tl.calibration.anchors);
-        tl.frames.sort((a, b) => a.t - b.t);
-        tl.frames.forEach((f, idx) => {
-          f.idx = idx;
-        });
-      }
-    }
     await seal(dir, tl);
     return { tl, board };
   } catch (error) {

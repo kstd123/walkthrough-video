@@ -7,7 +7,7 @@ import sharp from 'sharp';
 import { compile, duration, smooth } from '../v2/plan.ts';
 import { pickMode, read, root, mkdir, type Timeline } from '../v2/common.ts';
 import { captureLayout, stepId } from '../v2/record.ts';
-import { masksAt, seal } from '../v2/source.ts';
+import { indexStandardFrames, masksAt, seal } from '../v2/source.ts';
 import { quality } from '../v2/quality.ts';
 import { safeMedia } from '../v2/render.ts';
 
@@ -129,6 +129,31 @@ test('old standard streams are limited by motion pixels even with dense anchors'
   const dense = compile(tl, {}, tpl, opts);
   assert.ok(dense.stats.maxZ >= 1.5);
   assert.ok(dense.stats.coverage >= 1);
+});
+test('late Chromium callbacks without anchors keep the correct pixels and action clock', () => {
+  const tl = t();
+  tl.mode = 'standard';
+  tl.frames = [0, 0.1, -0.01, 0.033, 0.067].map((t, idx) => ({ t, idx, file: idx + '.jpg' }));
+  indexStandardFrames(tl);
+  assert.deepEqual(tl.frames.map((f) => [f.t, f.idx, f.file]), [
+    [0, 0, '0.jpg'], [0.033, 1, '3.jpg'], [0.067, 2, '4.jpg'], [0.1, 3, '1.jpg'],
+  ]);
+  assert.equal(tl.calibration.beforeStart, 1);
+  assert.equal(tl.calibration.lateFrames, 3);
+  const plan = compile(tl, {}, tpl, opts);
+  assert.deepEqual(plan.frames.slice(0, 4).map((f) => f.file), ['0.jpg', '3.jpg', '3.jpg', '1.jpg']);
+  assert.ok(plan.frames.every((f) => tl.frames[f.id].t <= f.t + 0.00003));
+});
+test('same-time anchors take precedence without masking malformed timestamps or changing native order', () => {
+  const tl = t();
+  assert.throws(() => indexStandardFrames(tl), /standard/);
+  tl.mode = 'standard';
+  indexStandardFrames(tl, [{ file: 'anchor-1.png', t: 1.023 }]);
+  assert.equal(tl.frames[2].file, 'anchor-1.png');
+  assert.equal(tl.frames[2].hd, true);
+  assert.equal(tl.frames[3].idx, 3);
+  tl.frames[1].t = NaN;
+  assert.throws(() => indexStandardFrames(tl), /Invalid capture PTS/);
 });
 test('the smallest portrait subject must be legible, even when another subject is large', () => {
   const tl = t();
