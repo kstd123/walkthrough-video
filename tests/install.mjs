@@ -7,9 +7,16 @@ const root=path.resolve(import.meta.dirname,'..');
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'wv-install-'));
 const win=process.platform==='win32';
 const cmdExe=process.env.ComSpec||path.join(process.env.SystemRoot||'C:\\Windows','System32','cmd.exe');
-const env={...process.env,WV_HOME:path.join(temp,'cache'),npm_config_cache:path.join(temp,'npm')};
 const dir=path.join(temp,'隔离测试 project');
-const installed=path.join(dir,'walkthrough-video');
+fs.mkdirSync(dir);
+const env={
+ ...process.env,HOME:dir,USERPROFILE:dir,CODEX_HOME:path.join(dir,'.codex'),
+ CLAUDE_CONFIG_DIR:path.join(dir,'.claude'),XDG_CONFIG_HOME:path.join(dir,'.config'),
+ XDG_CACHE_HOME:path.join(dir,'.cache'),LOCALAPPDATA:path.join(dir,'appdata'),
+ APPDATA:path.join(dir,'roaming'),WV_HOME:path.join(temp,'cache'),npm_config_cache:path.join(temp,'npm'),
+ npm_config_yes:'true',DISABLE_TELEMETRY:'1',DO_NOT_TRACK:'1',SKILLS_NO_SYNC:'1',
+};
+const installed=path.join(dir,'.agents','skills','walkthrough-video');
 const run=(cmd,args,cwd,env)=>{
   const p=spawnSync(cmd,args,{cwd,env,encoding:'utf8',stdio:['ignore','pipe','inherit'],timeout:240000});
   if(p.status!==0)throw p.error||Error(cmd+' failed ('+p.status+') '+p.stdout?.slice(-500));
@@ -19,14 +26,17 @@ try{
   const total=fs.readdirSync('skill',{recursive:true,withFileTypes:true}).filter(d=>d.isFile()).reduce((n,d)=>n+fs.statSync(path.join(d.parentPath,d.name)).size,0);
   assert(total<300000,'Installed Skill is too large');
   const start=Date.now();
-  run(win?cmdExe:'npm',win?['/d','/c','npm run link:skill -- --cache-only']:['run','link:skill','--','--cache-only'],root,env);
-  fs.cpSync('skill',installed,{recursive:true});
-  assert(fs.statSync(path.join(installed,'bin',win?'walkthrough.cmd':'walkthrough')).isFile());
+  const install=['run','link:skill','--','--global','-a','codex','-a','claude-code','-a','cursor','-y'];
+  run(win?cmdExe:'npm',win?['/d','/c','npm '+install.join(' ')]:install,root,env);
+  for(const name of ['SKILL.md','bin/walkthrough','bin/walkthrough.cmd','bin/bootstrap.mjs']){
+    assert.deepEqual(fs.readFileSync(path.join(installed,name)),fs.readFileSync(path.join(root,'skill',name)),name);
+  }
+  const project=path.join(dir,'demo');fs.mkdirSync(project);
   const ready=Date.now();
-  const launch=(args)=>run(win?cmdExe:'./walkthrough',win?['/d','/c','walkthrough.cmd',...args]:args,path.join(installed,'bin'),{...env,WV_OFFLINE:'1'});
+  const launch=(args)=>run(win?cmdExe:'sh',win?['/d','/c','..\\.agents\\skills\\walkthrough-video\\bin\\walkthrough.cmd',...args]:[path.join(installed,'bin','walkthrough'),...args],project,{...env,WV_OFFLINE:'1'});
   assert.equal(launch(['--version']).trim(),JSON.parse(fs.readFileSync('packages/cli/package.json')).version);
   launch(['demo','--mode','standard','--sfx','--aspect','16:9,9:16','--out','movie']);
-  const movie=path.join(installed,'bin','movie');
+  const movie=path.join(project,'movie');
   const report=JSON.parse(fs.readFileSync(path.join(movie,'render-report.json')));
   assert.equal(report.version,3);
   assert.equal(report.renders.length,2);

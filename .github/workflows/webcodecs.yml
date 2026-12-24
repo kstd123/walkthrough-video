@@ -45,6 +45,8 @@ jobs:
         run: node tests/install.mjs
       - name: Verify codec fallback, six templates, three ratios and offline editor
         run: npm run test:media
+      - name: Exercise the verified WebM recovery path
+        run: node tests/fallback-browser.ts
       - name: Exercise action guards and masked pixels
         run: npm run test:guards
       - name: Round-trip a capture through the MCP stdio transport

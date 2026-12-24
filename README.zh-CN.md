@@ -146,7 +146,7 @@ node packages/cli/dist/cli.mjs edit out/lumo/timeline.edit.json --template keyno
 
 </details>
 
-[中文指南](skill/references/guide.zh-CN.md) · [分镜写法](skill/references/storyboard.md) · [PR 自动演示](action/action.yml) · [样片播放页源码](docs/index.html) · [SKILL.md](skill/SKILL.md)
+[中文指南](skill/references/guide.zh-CN.md) · [分镜写法](skill/references/storyboard.md) · [PR 自动演示](action/README.md) · [样片播放页源码](docs/index.html) · [MCP](docs/architecture.md#mcp-over-stdio) · [Docker](docker/README.md) · [SKILL.md](skill/SKILL.md)
 
 ---
 

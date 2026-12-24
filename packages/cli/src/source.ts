@@ -228,6 +228,7 @@ export async function acquire(page: Page, dir: string, tl: Timeline, windowSize 
         validateNativeIndex(pts, end.frames);
         tl.frames = pts.map((t, idx) => ({ t: round(t), idx, file: idx + '.png' }));
         tl.calibration.idle = end.idle;
+        if (end.timing) tl.calibration.timing = end.timing;
       },
     };
   } catch (e) {

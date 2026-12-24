@@ -111,15 +111,36 @@ final class Sink: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendabl
     }
 }
 
+// Chromium publishes the temporary title and WindowServer refreshes its
+// shareable window list asynchronously. Only a missing match may be retried.
+func isolatedWindow(_ token: String) async throws -> (SCWindow, Int) {
+    guard token.hasPrefix("WV-"), UUID(uuidString: String(token.dropFirst(3))) != nil else {
+        throw Failure("Invalid calibration token")
+    }
+    let deadline = ContinuousClock.now + .seconds(3)
+    var attempts = 0
+    repeat {
+        try Task.checkCancellation()
+        attempts += 1
+        let desktop = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
+        guard !desktop.displays.isEmpty else { throw Failure("Wake the screen to record a window.") }
+        let matches = desktop.windows.filter { ($0.title ?? "").hasPrefix(token) }
+        guard matches.count <= 1 else {
+            throw Failure("Several windows match the demo title. Refusing ambiguous capture.")
+        }
+        if let window = matches.first { return (window, attempts) }
+        if ContinuousClock.now >= deadline { break }
+        try await Task.sleep(for: .milliseconds(125))
+    } while ContinuousClock.now < deadline
+    throw Failure("No visible demo window matched the temporary title after \(attempts) checks. Keep the isolated browser visible on an active display.")
+}
+
 func capture(_ a: [String]) async throws {
     guard a.count == 6, let width=Int(a[3]), let height=Int(a[4]), CGPreflightScreenCaptureAccess() else {
         throw Failure("Screen Recording permission required")
     }
-    let desktop = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
-    guard !desktop.displays.isEmpty else { throw Failure("Wake the screen to record a window.") }
-    let windows = desktop.windows.filter { ($0.title ?? "").hasPrefix(a[2]) }
-    guard windows.count == 1 else { throw Failure("Cannot identify unique demo window") }
-    let filter = SCContentFilter(desktopIndependentWindow: windows[0])
+    let (window, attempts) = try await isolatedWindow(a[2])
+    let filter = SCContentFilter(desktopIndependentWindow: window)
     let (rect,w,h) = try await calibrate(filter, width: width, height: height)
     let cfg = SCStreamConfiguration()
     cfg.sourceRect = rect
@@ -132,7 +153,8 @@ func capture(_ a: [String]) async throws {
     let sink = try Sink(url:root.appending(path:"master.mov"),width:w,height:h)
     let stream = SCStream(filter:filter,configuration:cfg,delegate:sink)
     try stream.addStreamOutput(sink,type:.screen,sampleHandlerQueue:sink.queue)
-    try emit(["ready":true,"width":w,"height":h,"window":windows[0].windowID,"left":rect.minX,"top":rect.minY])
+    try emit(["ready":true,"width":w,"height":h,"window":window.windowID,"windowChecks":attempts,
+              "left":rect.minX,"top":rect.minY])
     guard readLine() == "start" else { throw Failure("Cancelled before capture") }
     try await stream.startCapture()
     let finish = await Task.detached { readLine() }.value

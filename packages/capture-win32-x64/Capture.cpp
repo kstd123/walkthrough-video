@@ -128,13 +128,33 @@ public:
         context->CopySubresourceRegion(staging.get(), 0, 0, 0, 0, src.get(), 0, &crop);
         D3D11_MAPPED_SUBRESOURCE mapped{};
         check_hresult(context->Map(staging.get(), 0, D3D11_MAP_READ, 0, &mapped));
-        for (int y = 0; y < height; ++y)
-            std::memcpy(out.data() + size_t(y) * width * 4,
-                static_cast<const uint8_t*>(mapped.pData) + size_t(y) * mapped.RowPitch, width * 4);
+        const size_t row = size_t(width) * 4;
+        if (mapped.RowPitch == row) std::memcpy(out.data(), mapped.pData, out.size());
+        else for (int y = 0; y < height; ++y)
+            std::memcpy(out.data() + size_t(y) * row,
+                static_cast<const uint8_t*>(mapped.pData) + size_t(y) * mapped.RowPitch, row);
         context->Unmap(staging.get(), 0);
         return out;
     }
 };
+
+// On newer Windows builds the compositor can merge updates close to the
+// default interval. Request low latency, and still use only delivered PTS.
+// The SDK and OS are independent. Older versions must keep working.
+template<class Session> int requestUpdates(const Session& session) {
+    if constexpr (requires { session.MinUpdateInterval(1ms); }) {
+        try {
+            if (winrt::Windows::Foundation::Metadata::ApiInformation::IsPropertyPresent(
+                    L"Windows.Graphics.Capture.GraphicsCaptureSession", L"MinUpdateInterval")) {
+                session.MinUpdateInterval(1ms);
+                return 1;
+            }
+        } catch (const winrt::hresult_error&) {
+            return -1; // Driver rejected the optional hint. Use the OS default.
+        }
+    }
+    return 0; // Not available in this SDK or OS.
+}
 
 // FrameArrived is raised on a WinRT worker. Keep all Direct3D work and stop
 // handling on one consumer thread, with no window message loop requirement.
@@ -144,6 +164,7 @@ class Stream {
     std::shared_ptr<winrt::handle> signal;
     winrt::event_token listener{};
 public:
+    int requestedIntervalMs = 0;
     Stream(Device& device, const capture::GraphicsCaptureItem& item) {
         signal = std::make_shared<winrt::handle>(CreateEventW(nullptr, FALSE, FALSE, nullptr));
         winrt::check_bool(bool(*signal));
@@ -151,6 +172,7 @@ public:
             dx::DirectXPixelFormat::B8G8R8A8UIntNormalized, 4, item.Size());
         session = pool.CreateCaptureSession(item);
         session.IsCursorCaptureEnabled(false);
+        requestedIntervalMs = requestUpdates(session);
         listener = pool.FrameArrived([handle = signal](auto&&, auto&&) { SetEvent(handle->get()); });
         session.StartCapture();
     }
@@ -229,9 +251,13 @@ void record(const std::wstring& id, int width, int height, const fs::path& dir) 
     std::string line;
     require(std::getline(std::cin, line) && line == "start", "Cancelled before recording");
     store::Writer writer(dir, area.width, area.height);
+    double readbackMs = 0, writeMs = 0, maxReadbackMs = 0, maxWriteMs = 0;
+    size_t overBudget = 0;
+    int requestedIntervalMs = 0;
     {
         // A fresh frame pool prevents any queued calibration pixel reaching disk.
         Stream stream(device, item);
+        requestedIntervalMs = stream.requestedIntervalMs;
         auto until = Clock::now() + 5s;
         while (!finishRequested()) {
             DWORD pid = 0;
@@ -246,16 +272,31 @@ void record(const std::wstring& id, int width, int height, const fs::path& dir) 
             auto actual = frame.ContentSize();
             require(actual.Width == size.Width && actual.Height == size.Height, "Window geometry changed");
             const auto ticks = frame.SystemRelativeTime().count();
+            const auto beforeRead = Clock::now();
             auto pixels = device.pixels(frame, area);
+            frame.Close(); // Return the surface before the compression queue can block.
+            const auto afterRead = Clock::now();
             if (!writer.count) {
                 const auto start = epochMs(ticks);
                 std::cout << "{\"start\":" << std::setprecision(17) << start << "}" << std::endl;
             }
             writer.append(std::move(pixels), ticks);
+            using Ms = std::chrono::duration<double, std::milli>;
+            const double read = Ms(afterRead - beforeRead).count();
+            const double write = Ms(Clock::now() - afterRead).count();
+            readbackMs += read;
+            writeMs += write;
+            maxReadbackMs = std::max(maxReadbackMs, read);
+            maxWriteMs = std::max(maxWriteMs, write);
+            if (read + write > 1000.0 / 60) ++overBudget;
         }
     }
     writer.finish();
-    std::cout << "{\"frames\":" << writer.count << ",\"idle\":" << writer.idle << "}" << std::endl;
+    std::cout << "{\"frames\":" << writer.count << ",\"idle\":" << writer.idle
+        << ",\"timing\":{\"requestedIntervalMs\":" << requestedIntervalMs << std::fixed << std::setprecision(3)
+        << ",\"readbackMeanMs\":" << readbackMs / writer.count << ",\"readbackMaxMs\":" << maxReadbackMs
+        << ",\"writeMeanMs\":" << writeMs / writer.count << ",\"writeMaxMs\":" << maxWriteMs
+        << ",\"overBudget\":" << overBudget << "}}" << std::endl;
 }
 
 // Exercise the actual lossless path on CI without a screen, driver or capture permission.

@@ -146,7 +146,7 @@ node packages/cli/dist/cli.mjs edit out/lumo/timeline.edit.json --template keyno
 
 </details>
 
-[ガイド（英語）](skill/references/guide.md) · [絵コンテ](skill/references/storyboard.md) · [PR 用アクション](action/action.yml) · [ギャラリーのソース](docs/index.html) · [SKILL.md](skill/SKILL.md)
+[ガイド（英語）](skill/references/guide.md) · [絵コンテ](skill/references/storyboard.md) · [PR 用アクション](action/README.md) · [ギャラリーのソース](docs/index.html) · [MCP](docs/architecture.md#mcp-over-stdio) · [Docker](docker/README.md) · [SKILL.md](skill/SKILL.md)
 
 ---
 

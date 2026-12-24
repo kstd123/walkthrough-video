@@ -102,7 +102,8 @@ if (process.argv.includes('--if-available') && pickMode('auto', info) !== 'nativ
     validateNativeIndex(tl.frames.map(f => f.t), tl.frames.length);
     console.log(JSON.stringify({ source: tl.calibration.source, steps: tl.steps.length, width: tl.capture.width,
       height: tl.capture.height, frames: tl.frames.length, distinct: tl.calibration.distinctFiles,
-      duration: tl.duration, mode: tl.mode, ...(lumo ? {} : checkTiming(dir, tl)) }));
+      duration: tl.duration, mode: tl.mode, windowChecks: tl.calibration.windowChecks,
+      timing: tl.calibration.timing, ...(lumo ? {} : checkTiming(dir, tl)) }));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

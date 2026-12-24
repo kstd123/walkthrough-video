@@ -42,6 +42,10 @@ node tests/native-live.ts --lumo
 
 The live test uses only a local fixture or the bundled Lumo page and always requests native mode. The fixture verifies viewport colors, increasing on-screen counters and the delay between a click and its visible effect. `--if-available` allows CI to report an explicit skip for an unavailable desktop. A missing or broken helper still fails the test. Use the command without this flag to require live capture.
 
+On macOS, `node tests/native-window.ts` delays the synthetic title, checks the three-second timeout for absent windows and verifies rejection of duplicate titles. It cancels each attempt before the stream starts.
+
+On Windows, read `measuredUpdatesPerSecond` as the number of distinct counter changes per second during motion. The helper requests a short [minimum update interval](https://learn.microsoft.com/en-us/uwp/api/windows.graphics.capture.graphicscapturesession.minupdateinterval) when the SDK and OS support it. `timing.requestedIntervalMs` is 1 on success, 0 when unavailable and −1 if the request failed. `readbackMeanMs` measures GPU-to-CPU transfer and copying. `writeMeanMs` measures submission to the compression queue, including any wait for a slot. `overBudget` counts iterations taking more than 16.67 ms across both operations. These counters exclude waiting for the compositor to produce a frame.
+
 In a checkout, the CLI prefers the matching local build. An installed CLI resolves its matching package and version. `WV_NATIVE_HELPER` overrides both with an absolute executable path. Use this only for a trusted local helper. The packaging test removes this override.
 
 ## Test the tarballs without publishing

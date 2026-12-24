@@ -4,6 +4,7 @@ import {gateway,allowedFiles} from './gateway.ts';
 import {rendererJS} from './embedded.ts';
 import {sessionBrowser} from './browser.ts';
 import {mix} from './audio.ts';
+import {tryMP4} from './fallback.ts';
 import {logoBytes} from './media.ts';
 import {mkdir,type Options,type Timeline} from './common.ts';
 import type {Plan} from './plan.ts';
@@ -57,7 +58,7 @@ export async function render(plan:Plan,dir:string,file:string,opts:Options,tl:Ti
     const audio=!!(opts['audio-file']||opts.sfx||opts.polish||opts.voice);
     if(audio){const wav=path.join(work,'mix.wav');mix(plan,opts,wav);files.set('audio',wav)}
     if(opts.logo){const logo=path.join(work,'logo');fs.writeFileSync(logo,logoBytes(opts.logo));files.set('logo',logo)}
-    const product=await renderer(work,files,async(page,server)=>{
+    const primary=await renderer(work,files,async(page,server)=>{
       const setupMs=Date.now()-start;
       const settings={codec:opts.codec,hardware:opts.hardware,format:opts.format,bitrate:opts.bitrate,audio,logo:!!opts.logo};
       const encode=(hardware?:string)=>page.evaluate(({plan,options})=>window.renderer.encode(plan,options),{plan,options:{...settings,hardware}});
@@ -73,18 +74,27 @@ export async function render(plan:Plan,dir:string,file:string,opts:Options,tl:Ti
       const qa=await check(page,plan,tl,{...opts,audio},true);
       return {...qa,...delivery,encoder:delivery.codec,setupMs,hwFailure,encodeAndCompositeMs:rendered-start-setupMs,verifyMs:Date.now()-rendered};
     });
+    const alternate=await tryMP4(work,opts,primary,plan.fps,(folder,candidate)=>
+      renderer(folder,new Map(),page=>check(page,plan,tl,{...opts,audio},true),candidate));
+    const converted=alternate?.candidate;
+    const assets=converted?.folder || work;
+    const product=converted ? {
+      ...primary,...converted.qa,format:'mp4' as const,codec:'h264' as const,encoder:'libx264',
+      audioCodec:audio?'aac' as const:undefined,hardwareAcceleration:'prefer-software' as const,
+    } : primary;
+    if(alternate) console.error('[transcode]',alternate.report.reason);
     const output=stem+'.'+product.format, poster=stem+'.poster.png';
     const extras:Options={};
     for(const key of ['gif','webp'])if(opts[key]){
-      extras[key]=stem+'.'+key;fs.renameSync(path.join(work,key),extras[key]);
+      extras[key]=stem+'.'+key;fs.renameSync(path.join(assets,key),extras[key]);
     }
     if(opts.frames){
       const dest=mkdir(path.join(path.dirname(file),'frames',path.basename(stem)));
-      for(const n of fs.readdirSync(work).filter(s=>/^\d+\.png$/.test(s)))fs.renameSync(path.join(work,n),path.join(dest,n));
+      for(const n of fs.readdirSync(assets).filter(s=>/^\d+\.png$/.test(s)))fs.renameSync(path.join(assets,n),path.join(dest,n));
       extras.frames=dest;
     }
-    fs.renameSync(path.join(work,'poster.png'),poster);
-    fs.renameSync(path.join(work,'partial'),output);
-    return {...product,...extras,[product.format]:output,file:output,poster,duration:plan.frames.length/plan.fps};
+    fs.renameSync(path.join(assets,'poster.png'),poster);
+    fs.renameSync(converted?.file || path.join(work,'partial'),output);
+    return {...product,transcode:alternate?.report,...extras,[product.format]:output,file:output,poster,duration:plan.frames.length/plan.fps};
   }finally{fs.rmSync(work,{recursive:true,force:true})}
 }
