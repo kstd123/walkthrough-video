@@ -4,9 +4,9 @@
 
 The agent runs the adjacent `bin/walkthrough` or `bin/walkthrough.cmd`. Examples below use `walkthrough` as shorthand for its absolute path. Relative output paths resolve from the caller's working directory.
 
-The beta CLI is not public on npm. In the trusted feature/webcodecs-v3 checkout, use Node 22.20+ and npm, then run `npm ci --ignore-scripts`, `npm run build` and `npm run link:skill`. The last step packs the local CLI, puts it in the user cache and runs the skills installer against the small local skill directory. To populate the cache without installing any agent, use `npm run link:skill -- --cache-only`. A linked checkout can also run its built CLI directly. Do not substitute an unverified package from a registry.
+The beta CLI is not public on npm. A fresh standalone Skill builds the pinned GitHub revision once and checks its commit ID before running the build. The build runs in temporary storage and only the local package and its runtime dependencies remain in the engine cache. In the trusted feature/webcodecs-v3 checkout, use Node 22.20+ and npm, then run `npm ci --ignore-scripts`, `npm run build` and `npm run link:skill`. The last step packs the local CLI, puts it in the user cache and runs the skills installer against the small local skill directory. To populate the cache without installing any agent, use `npm run link:skill -- --cache-only`. A linked checkout can also run its built CLI directly. Do not substitute an unverified package from a registry.
 
-A separately installed shell can use a trusted, absolute `WV_CLI_TARBALL` path once to populate the same cache. `WV_HOME` overrides the cache directory. A missing Node runtime triggers an official Node 24.12.0 download with SHA-256 verification. The installer needs Node and npm to prepare the beta from source. Nothing changes shell startup files or system PATH.
+A separately installed shell can use a trusted, absolute `WV_CLI_TARBALL` path once to populate the same cache. `WV_HOME` overrides the cache directory. A missing Node runtime triggers an official Node 24.12.0 download with SHA-256 verification. The portable Node runtime includes npm. Source checkouts support `sh install.command` on macOS and Linux and `walkthrough.cmd --install-skill` on Windows. Nothing changes shell startup files or system PATH.
 
 ## Capture
 

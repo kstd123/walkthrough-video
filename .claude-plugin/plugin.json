@@ -1,7 +1,7 @@
 {
   "name": "walkthrough-video",
   "version": "3.0.0-beta.1",
-  "description": "Record a web workflow, edit camera moves and export landscape and portrait video locally. The source beta needs a prepared walkthrough-video CLI cache.",
+  "description": "Record a web workflow, edit camera moves and export landscape and portrait video locally. The beta prepares its engine on first use with Git and npm.",
   "author": {
     "name": "kstd123"
   },

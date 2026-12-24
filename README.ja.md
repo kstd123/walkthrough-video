@@ -75,16 +75,18 @@ URL と操作を AI に伝えると、実際の Web アプリを録画し、横�
 
 ## インストール
 
-**V3 ソースプレビュー** · ベータ版 CLI は npm 未公開です。Node.js 22.20 以降と npm を使って開発ブランチをビルドします。
-
-**macOS・Linux・Windows（PowerShell 7 以降）でまとめてインストール**
+Node.js 22.20 以降、npm、Git で V3 ベータ版をインストールします。初回起動時に固定バージョンをキャッシュ内でビルドします。CLI は npm 未公開です。
 
 ```sh
-git clone --depth 1 --branch feature/webcodecs-v3 https://github.com/kstd123/walkthrough-video.git && cd walkthrough-video && npm ci --ignore-scripts && npm run build && npm run link:skill
+npx --yes skills@1.12.2 add "https://github.com/kstd123/walkthrough-video/tree/feature%2Fwebcodecs-v3/skill"
 ```
 
+Codex、Claude Code、Cursor から選んでください。複数のプロジェクトで使う場合は **Global** を選択します。新しいセッションでサンプルを試しましょう。
+
 <details>
-<summary>手順を分けて実行（Windows PowerShell 5 にも対応）</summary>
+<summary>ソースからインストール、または CLI だけを試す</summary>
+
+Node がない場合はソースをダウンロードし、macOS と Linux では `sh install.command`、Windows では `.\walkthrough.cmd --install-skill` を実行します。起動時にポータブル版 Node を取得し、検証します。
 
 ```sh
 git clone --depth 1 --branch feature/webcodecs-v3 https://github.com/kstd123/walkthrough-video.git
@@ -95,8 +97,6 @@ npm run link:skill
 ```
 
 </details>
-
-最後のコマンドで CLI をキャッシュし、`skills add ./skill` を実行します。Codex、Claude Code、Cursor から選んでください。複数のプロジェクトで使う場合は **Global** を選択します。新しいセッションを開いて、サンプルを試しましょう。
 
 > `$walkthrough-video` で Lumo Tasks のデモを横長と縦長で作って。クリック音とキー入力音も付けて。
 

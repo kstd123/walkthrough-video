@@ -4,9 +4,9 @@
 
 macOS 和 Linux 使用 Skill 目录里的 `bin/walkthrough`，Windows 使用 `bin/walkthrough.cmd`。下文的 `walkthrough` 代表启动器的绝对路径。相对输出目录以调用者所在位置为准。
 
-当前测试版尚未发布到 npm。请在已核验的 feature/webcodecs-v3 检出目录内用 Node 22.20+ 和 npm 依次运行 `npm ci --ignore-scripts`、`npm run build`、`npm run link:skill`。最后一步打包本地引擎、准备用户缓存并安装轻量 Skill。只准备缓存可改用 `npm run link:skill -- --cache-only`。已有可信 tgz 时，首次运行也可以将环境变量 `WV_CLI_TARBALL` 设为本地包的绝对路径。请勿安装同名的未知来源 npm 包。
+当前测试版尚未发布到 npm。单独安装的 Skill 第一次运行时使用 Git 获取指定提交，核对提交 ID 后在临时目录构建并写入用户缓存。请在已核验的 feature/webcodecs-v3 检出目录内用 Node 22.20+ 和 npm 依次运行 `npm ci --ignore-scripts`、`npm run build`、`npm run link:skill`。最后一步打包本地引擎、准备用户缓存并安装轻量 Skill。只准备缓存可改用 `npm run link:skill -- --cache-only`。已有可信 tgz 时，首次运行也可以将环境变量 `WV_CLI_TARBALL` 设为本地包的绝对路径。请勿安装同名的未知来源 npm 包。
 
-启动器优先使用现成的 Node。缺少合适版本时，启动器会将对应平台的 Node 24.12.0 下载到用户缓存并校验 SHA-256。可用 `WV_HOME` 指定缓存位置。源码安装阶段仍需 Node 和 npm。
+启动器优先使用现成的 Node。缺少合适版本时，启动器会将对应平台的 Node 24.12.0 下载到用户缓存并校验 SHA-256。可用 `WV_HOME` 指定缓存位置。源码安装可用 `sh install.command` 或 Windows 的 `walkthrough.cmd --install-skill`，下载的便携版内含 npm。
 
 ## 录制与交付
 

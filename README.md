@@ -75,16 +75,18 @@ Six real web apps recorded in V2 native mode at 1080p60. Select a preview to wat
 
 ## Install
 
-**V3 source preview** · The beta CLI is not on npm yet. Use Node.js 22.20+ and npm to build the development branch.
-
-**One command for macOS, Linux and Windows PowerShell 7+**
+Install the V3 beta with Node.js 22.20+, npm and Git. The first run builds a pinned version in your cache. The CLI has not been published to npm.
 
 ```sh
-git clone --depth 1 --branch feature/webcodecs-v3 https://github.com/kstd123/walkthrough-video.git && cd walkthrough-video && npm ci --ignore-scripts && npm run build && npm run link:skill
+npx --yes skills@1.12.2 add "https://github.com/kstd123/walkthrough-video/tree/feature%2Fwebcodecs-v3/skill"
 ```
 
+Choose Codex, Claude Code or Cursor. Pick **Global** for use across projects. Start a new session and try the offline Lumo task.
+
 <details>
-<summary>Step by step, including Windows PowerShell 5</summary>
+<summary>Install from source or try without an agent</summary>
+
+If Node is missing, download the branch source and run `sh install.command` on macOS or Linux. On Windows run `.\walkthrough.cmd --install-skill`. The launcher verifies a portable Node download before use.
 
 ```sh
 git clone --depth 1 --branch feature/webcodecs-v3 https://github.com/kstd123/walkthrough-video.git
@@ -95,8 +97,6 @@ npm run link:skill
 ```
 
 </details>
-
-Choose Codex, Claude Code or Cursor when prompted. The last step caches this build and runs `skills add ./skill`. Pick **Global** to use it across projects. Start a new agent session and try the built-in demo.
 
 > Use `$walkthrough-video` to record the built-in Lumo demo in landscape and portrait with click and typing sounds.
 

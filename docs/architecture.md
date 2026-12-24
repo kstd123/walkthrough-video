@@ -84,6 +84,8 @@ Try `walkthrough_demo` with an aspect and `walkthrough_reframe` with the returne
 
 ## Packaging and integration
 
+See [verification, failure recovery and release gates](validation.md) for measurements and commands.
+
 - [Install and edit](../skill/references/guide.md) and [中文指南](../skill/references/guide.zh-CN.md).
 - [Build native archives and check signing receipts](../packages/NATIVE.md).
 - [Optional PR artifact and comment](../action/README.md) and [offline container](../docker/README.md).

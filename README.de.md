@@ -75,16 +75,18 @@ Sechs Web-Apps, mit V2 im nativen Modus in 1080p60 aufgenommen. Klicke auf eine 
 
 ## Installation
 
-**V3 als Quellcode** · Die Beta der CLI ist noch nicht auf npm veröffentlicht. Zum Bauen des Entwicklungszweigs brauchst du Node.js 22.20 oder neuer und npm.
-
-**Ein Befehl für macOS, Linux und Windows mit PowerShell 7+**
+Installiere die V3-Beta mit Node.js 22.20+, npm und Git. Beim ersten Aufruf wird eine festgelegte Version im Cache gebaut. Die CLI ist noch nicht auf npm verfügbar.
 
 ```sh
-git clone --depth 1 --branch feature/webcodecs-v3 https://github.com/kstd123/walkthrough-video.git && cd walkthrough-video && npm ci --ignore-scripts && npm run build && npm run link:skill
+npx --yes skills@1.12.2 add "https://github.com/kstd123/walkthrough-video/tree/feature%2Fwebcodecs-v3/skill"
 ```
 
+Wähle Codex, Claude Code oder Cursor. **Global** aktiviert den Skill projektübergreifend. Probiere die Lumo-Demo in einer neuen Sitzung aus.
+
 <details>
-<summary>Schritt für Schritt, auch für Windows mit PowerShell 5</summary>
+<summary>Aus dem Quellcode installieren oder ohne Agent testen</summary>
+
+Ohne Node lade den Quellcode herunter und führe unter macOS oder Linux `sh install.command` aus, unter Windows `.\walkthrough.cmd --install-skill`. Der Starter lädt eine portable Node-Version und prüft ihren Hash.
 
 ```sh
 git clone --depth 1 --branch feature/webcodecs-v3 https://github.com/kstd123/walkthrough-video.git
@@ -95,8 +97,6 @@ npm run link:skill
 ```
 
 </details>
-
-Der letzte Befehl legt die CLI im lokalen Cache ab und führt `skills add ./skill` aus. Wähle Codex, Claude Code oder Cursor. Mit **Global** kannst du den Skill in mehreren Projekten nutzen. Starte eine neue Sitzung und probiere die mitgelieferte Demo aus.
 
 > Nimm mit `$walkthrough-video` eine Demo von Lumo Tasks im Quer- und Hochformat auf. Füge Maus- und Tastaturgeräusche hinzu.
 

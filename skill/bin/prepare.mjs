@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const upstream = 'https://github.com/kstd123/walkthrough-video.git';
-export const revision = '';
+export const revision = '87bfc0d835acf28da9bf28743c62f2ac87203c51';
 export const checkout = path.resolve(import.meta.dirname, '../..');
 export const sourceTree =
   path.basename(path.dirname(import.meta.dirname)) === 'skill' &&

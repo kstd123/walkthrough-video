@@ -75,16 +75,18 @@
 
 ## 安装
 
-**V3 源码预览版** · CLI 尚未发布到 npm。请用 Node.js 22.20 或更高版本和 npm 构建开发分支。
-
-**一条命令安装，适用于 macOS、Linux、Windows PowerShell 7+**
+用 Node.js 22.20+、npm 和 Git 安装 V3 测试版。第一次运行会自动在本机缓存中构建固定版本。CLI 尚未发布到 npm。
 
 ```sh
-git clone --depth 1 --branch feature/webcodecs-v3 https://github.com/kstd123/walkthrough-video.git && cd walkthrough-video && npm ci --ignore-scripts && npm run build && npm run link:skill
+npx --yes skills@1.12.2 add "https://github.com/kstd123/walkthrough-video/tree/feature%2Fwebcodecs-v3/skill"
 ```
 
+按提示选择 Codex、Claude Code 或 Cursor。想跨项目使用，选择 **Global**。新开一个会话，试试自带的示例。
+
 <details>
-<summary>分步安装，也适用于 Windows PowerShell 5</summary>
+<summary>从源码安装，或直接用命令行体验</summary>
+
+没有 Node 时，下载开发分支源码。在 macOS 或 Linux 运行 `sh install.command`，Windows 运行 `.\walkthrough.cmd --install-skill`。启动器会下载便携版 Node 并校验哈希。
 
 ```sh
 git clone --depth 1 --branch feature/webcodecs-v3 https://github.com/kstd123/walkthrough-video.git
@@ -95,8 +97,6 @@ npm run link:skill
 ```
 
 </details>
-
-最后一步会缓存这次构建的 CLI，并运行 `skills add ./skill`。按提示选择 Codex、Claude Code 或 Cursor。想在不同项目中使用，请选 **Global**。新开一个会话，试试自带的示例。
 
 > 用 `$walkthrough-video` 录制自带的 Lumo 示例，横屏和竖屏各一版，加上鼠标点击声和键盘声。
 
