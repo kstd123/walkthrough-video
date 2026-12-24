@@ -13,7 +13,8 @@ import { chromium } from 'playwright';
 import path from 'node:path';
 import { ensureServer, stopServer } from './record.mjs';
 
-export const DANGER = /delete|remove|log ?out|sign ?out|unsubscribe|\bpay\b|buy|purchase|checkout|cancel subscription|discard|reset|clear all|destroy|deactivate|删除|移除|退出|登出|注销|支付|付款|购买|结算|清空|销毁/i;
+import { assertTaskSafe, unsafeAction } from './safety.mjs';
+export { DANGER } from './safety.mjs';
 
 const CJK = /[\u3400-\u9fff]/;
 
@@ -179,7 +180,10 @@ async function inventory(page) {
       const type = (el.getAttribute('type') || '').toLowerCase();
       return {
         selector, nth, tag, type, role: el.getAttribute('role') || '',
-        text: (el.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 60),
+        text: (el.innerText || '').trim().replace(/\s+/g, ' '),
+        destination: [el.getAttribute('href'), el.getAttribute('formaction'),
+          el.type === 'submit' && el.form?.getAttribute('action'), el.getAttribute('data-testid'),
+          el.getAttribute('data-test'), el.getAttribute('data-demo')].filter(Boolean).join(' '),
         value: tag === 'input' && ['submit', 'button'].includes(type) ? el.value : '',
         placeholder: el.getAttribute('placeholder') || '',
         aria: el.getAttribute('aria-label') || '',
@@ -200,7 +204,7 @@ const isField = (e) => ((e.tag === 'input' && !['checkbox', 'radio', 'submit', '
 const isButton = (e) => e.tag === 'button' || e.role === 'button' || (e.tag === 'input' && ['submit', 'button'].includes(e.type)) || e.tag === 'a' || ['tab', 'link', 'menuitem'].includes(e.role) || e.type === 'checkbox' || e.role === 'checkbox';
 const labelText = (e) => norm([e.text, e.value, e.aria, e.placeholder, e.title, e.label].filter(Boolean).join(' | '));
 const allText = (e) => norm([labelText(e), e.name, e.id.replace(/[-_]/g, ' ')].join(' | '));
-const isDanger = (e) => DANGER.test(allText(e));
+const isDanger = (e) => unsafeAction(labelText(e), e.name, e.id, e.destination);
 const isSearchField = (e) => e.type === 'search' || hasWord(norm([e.placeholder, e.aria, e.name, e.id, e.label, e.title].join(' ')), SEARCH_WORDS);
 
 function hasWord(hay, words) {
@@ -231,6 +235,7 @@ function sentenceCase(s) {
 export async function planFromTask({ url, task, serve, cwd, title, viewport, log = console.error, live = null, onStep = null }) {
   if (!url) throw new Error('--url required');
   if (!task) throw new Error('--task "<sentence>" required');
+  if (live) assertTaskSafe(task);
   const vp = viewport || { width: 1440, height: 900 };
   // cwd is stored absolute so the storyboard can be rerun from any directory
   const stub = { url, serve: serve ? { command: String(serve), cwd: path.resolve(process.cwd(), cwd || '.') } : undefined };
@@ -289,7 +294,6 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
       const inv = await inventory(page);
       const safeButtons = inv.filter((e) => isButton(e) && !isDanger(e));
 
-      if (live && (DANGER.test(clause) || intent === 'share' || /send|publish|发送|发布/i.test(clause))) throw Error('Unsafe auto task. Use demo data and a reviewed storyboard.');
       if (intent === 'delete') {
         info.status = 'skipped-danger';
         notes.push('Clause "' + clause + '" asks for a destructive action; it was not scripted.');
@@ -301,13 +305,15 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
           const cands = safeButtons
             .map((e) => ({ e, s: (hasWord(labelText(e), CREATE_WORDS) ? 4 : 0) + nounScore(e, nouns) - (e.inNav ? 0.5 : 0) }))
             .filter((c) => c.s >= 4).sort((a, b) => b.s - a.s);
+          if (live && cands.length > 1 && cands[0].s === cands[1].s)
+            throw Error('Ambiguous create control. Review the storyboard.');
           opener = cands[0] ? cands[0].e : null;
         }
         if (opener) {
           await add({ action: 'click', ...stepTarget(opener), caption: zh ? (/[\u3400-\u9fff]/.test(opener.text || '') ? '一键' + opener.text.replace(/^[+\s]+/, '') : '一键新建') : cap(opener.text) });
         }
         const after = await inventory(page);
-        const fields = after.filter(isField);
+        const fields = after.filter((e) => isField(e) && !isDanger(e));
         const fresh = fields.filter((f) => f.overlay);
         const pool = fresh.length ? fresh : (opener || overlayOpen ? fields.filter((f) => !isSearchField(f)) : []);
         const main = pool.find((f) => /title|name|标题|名称|subject/.test(allText(f))) || pool[0];
@@ -321,12 +327,16 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
           createdText = text;
           await add({ action: 'type', ...stepTarget(main), text, caption: zh ? '输入内容' : 'Just type it in' });
           const now = await inventory(page);
-          const submit = now.filter((e) => isButton(e) && !isDanger(e) && !CANCEL_WORDS.test(labelText(e)))
+          const candidates = now.filter((e) => isButton(e) && (!main.overlay || e.overlay) && !isDanger(e) && !CANCEL_WORDS.test(labelText(e)))
             .map((e) => ({ e, s: (hasWord(labelText(e), SUBMIT_WORDS) ? 3 : 0) + (e.overlay ? 1.5 : 0) + (e.type === 'submit' ? 1 : 0) + nounScore(e, nouns) * 0.5 }))
-            .filter((c) => c.s >= 3).sort((a, b) => b.s - a.s)[0];
+            .filter((c) => c.s >= 3).sort((a, b) => b.s - a.s);
+          const [submit, second] = candidates;
+          if (live && second && second.s === submit.s)
+            throw Error('Ambiguous submit control. Review the storyboard.');
           if (submit) await add({ action: 'click', ...stepTarget(submit.e), ...(live ? { resultText: text } : {}), caption: zh ? '保存，立即生效' : 'Saved in one click' });
           else {
-            if (live) throw Error('No unambiguous submit button. Will not submit with Enter.');
+            if (live || now.some((e) => isButton(e) && isDanger(e)))
+              throw Error('No unambiguous submit button. Will not submit with Enter.');
             await add({ action: 'press', key: 'Enter' });
             notes.push('No submit button found after typing; pressed Enter instead. Review.');
           }
@@ -339,7 +349,7 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
           if (!opener) steps.push({ action: 'caption', text: clause, uncertain: true, note: 'No create/new control or input field matched.' });
         }
       } else if (intent === 'search') {
-        const fields = inv.filter(isField);
+        const fields = inv.filter((e) => isField(e) && !isDanger(e));
         const ranked = fields.map((e) => ({ e, s: (isSearchField(e) ? 4 : 0) })).sort((a, b) => b.s - a.s);
         const field = ranked[0];
         let query = quoted(clause);
@@ -359,7 +369,7 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
           const btn = safeButtons.find((e) => hasWord(labelText(e), SEARCH_WORDS));
           if (btn) {
             await add({ action: 'click', ...stepTarget(btn) });
-            const f2 = (await inventory(page)).filter(isField).find(isSearchField);
+            const f2 = (await inventory(page)).filter((e) => isField(e) && !isDanger(e)).find(isSearchField);
             if (f2) await add({ action: 'type', ...stepTarget(f2), text: query, caption: zh ? '快速找到想要的内容' : 'Find anything in seconds' });
             else info.status = 'partial';
           } else {

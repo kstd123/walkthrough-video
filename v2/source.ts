@@ -18,10 +18,11 @@ import {
   type Box,
 } from './common.ts';
 
-export async function acquire(page: Page, dir: string, tl: Timeline) {
+export async function acquire(page: Page, dir: string, tl: Timeline, windowSize = tl.viewport) {
   const raw = mkdir(path.join(dir, 'private'));
-  const { width, height } = tl.viewport;
+  const { width, height } = windowSize;
   if (tl.mode === 'standard') {
+    const deviceScale = await page.evaluate(() => devicePixelRatio);
     let start = 0,
       last = '',
       prev = '',
@@ -29,7 +30,10 @@ export async function acquire(page: Page, dir: string, tl: Timeline) {
     const writes = new Set<Promise<void>>();
     let failed: Error | undefined;
     await page.screencast.start({
-      size: { width: width * 2, height: height * 2 },
+      size: {
+        width: Math.round(tl.viewport.width * deviceScale),
+        height: Math.round(tl.viewport.height * deviceScale),
+      },
       quality: 98,
       onFrame: ({ data, timestamp }) => {
         if (failed) return;
@@ -65,7 +69,7 @@ export async function acquire(page: Page, dir: string, tl: Timeline) {
     tl.calibration = {
       source: 'Playwright JPEG',
       epochMs: start,
-      deviceScale: await page.evaluate(() => devicePixelRatio),
+      deviceScale,
     };
     return {
       start,

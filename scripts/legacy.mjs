@@ -16,6 +16,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { record, loadStoryboard } from './record.mjs';
 import { explore } from './explore.mjs';
+import { mergePrivacy } from './privacy.mjs';
+import { checkPreviewFlags } from './safety.mjs';
 import { planFromTask } from './auto.mjs'; // P0: URL + sentence planner
 import { analyzeDiff, buildLaunchStoryboard, writeLaunchPack } from './diff_launch.mjs';
 import { EDIT_FILE, writeEditTimeline, readEditTimeline, resolveFromTimeline, actionChanges } from './timeline.mjs';
@@ -47,10 +49,7 @@ function applyHooks(opts) {
 function applyPrivacy(sb, opts) {
   if (typeof opts['privacy-rules'] === 'string') {
     const rules = JSON.parse(fs.readFileSync(path.resolve(opts['privacy-rules']), 'utf8'));
-    const cur = sb.privacy && typeof sb.privacy === 'object' ? sb.privacy : {};
-    sb.privacy = { ...cur, ...rules,
-      selectors: [...(cur.selectors || []), ...(rules.selectors || [])],
-      usernames: [...(cur.usernames || []), ...(rules.usernames || [])] };
+    sb.privacy = mergePrivacy(sb.privacy, rules);
   }
   if (opts.blur && sb.privacy === false) sb.privacy = {};
   return sb;
@@ -216,6 +215,7 @@ Every capture also writes <out>/timeline.edit.json, the editable description of 
 `;
 
 async function main() {
+  checkPreviewFlags(process.argv.slice(2), true);
   const opts = parse(process.argv.slice(2));
   applyHooks(opts);
   const cmd = opts._[0];

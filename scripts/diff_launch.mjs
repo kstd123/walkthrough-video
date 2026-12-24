@@ -17,7 +17,8 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { ensureServer, stopServer } from './record.mjs';
 
-export const DANGER = /delete|remove|log ?out|sign ?out|unsubscribe|pay|buy|purchase|checkout|cancel subscription|erase|reset all|删除|移除|退出|登出|注销|支付|购买|付款/i;
+import { unsafeAction } from './safety.mjs';
+export { DANGER } from './safety.mjs';
 const UI_EXT = /\.(html?|jsx|tsx|vue|svelte|m?js|cjs|ts|css|scss)$/i;
 const CODE_EXT = /\.(html?|jsx|tsx|vue|svelte|m?js|cjs|ts)$/i;
 
@@ -404,7 +405,7 @@ export function analyzeDiff(opts = {}, log = console.error) {
     for (const e of elements) if (e.file === f.path && e._start != null && e.kind !== 'dialog' && spans.some(([a, b]) => e._start > a && e._start < b)) e.inDialog = true;
   }
   for (const e of elements) delete e._start;
-  for (const e of elements) e.danger = DANGER.test([e.text, e.ariaLabel, e.id].filter(Boolean).join(' '));
+  for (const e of elements) e.danger = unsafeAction(e.text, e.ariaLabel, e.id);
   const feature = inferFeature({ elements, routes: routesD, commits: d.commits });
   return {
     repo: d.repo, source: d.source, range: d.range, generatedAt: new Date().toISOString(),

@@ -11,6 +11,8 @@ import {
 import { analyzeDiff, buildLaunchStoryboard, writeLaunchPack } from '../scripts/diff_launch.mjs';
 import { root, mkdir, save, read, type Options, type Timeline } from './common.ts';
 import { splitClauses, detectIntent } from '../scripts/auto.mjs';
+import { mergePrivacy } from '../scripts/privacy.mjs';
+import { checkPreviewFlags } from '../scripts/safety.mjs';
 import { record } from './record.ts';
 import { render } from './render.ts';
 import { compile } from './plan.ts';
@@ -152,6 +154,7 @@ function acquireLock(dir: string, id: string): string {
 }
 
 export async function main(args: string[]) {
+  checkPreviewFlags(args);
   const opts = parse(args);
   if (opts.sfx && !opts['no-sfx']) opts['no-sfx'] = false;
   let [cmd, file] = opts._ as string[];
@@ -273,8 +276,8 @@ export async function main(args: string[]) {
           return;
         }
       } else board = read(storyPath);
-      if (opts['privacy-rules'])
-        board.privacy = { ...(board.privacy || {}), ...read(opts['privacy-rules']) };
+      if ('privacy-rules' in opts)
+        board.privacy = mergePrivacy(board.privacy, read(opts['privacy-rules']));
       const prior = path.join(out, 'timeline.edit.json');
       if (cmd === 'rerun' && !old && fs.existsSync(prior)) old = readEditTimeline(prior);
       if (!board.url) throw Error('Missing product URL');

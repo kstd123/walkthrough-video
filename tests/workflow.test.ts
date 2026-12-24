@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import sharp from 'sharp';
 import { compile, duration, smooth } from '../v2/plan.ts';
 import { pickMode, read, root, mkdir, type Timeline } from '../v2/common.ts';
-import { stepId } from '../v2/record.ts';
+import { captureLayout, stepId } from '../v2/record.ts';
 import { masksAt, seal } from '../v2/source.ts';
 import { quality } from '../v2/quality.ts';
 import { safeMedia } from '../v2/render.ts';
@@ -103,6 +103,49 @@ test('4k upscale blocked; bad steps and untrusted files rejected', () => {
   tl.steps[1].ok = false;
   assert.throws(() => compile(tl, {}, tpl, opts));
   assert.throws(() => safeMedia('/tmp', '../private/1.jpg'));
+});
+test('portrait density changes the CSS viewport without enlarging the default native window', () => {
+  for (const mode of ['standard', 'native']) {
+    const layout = captureLayout({}, { aspect: '16:9,9:16' }, mode);
+    assert.deepEqual(layout.viewport, { width: 1024, height: 640 });
+    assert.deepEqual(layout.windowSize, { width: 1280, height: 800 });
+    assert.equal(layout.zoom, 1.25);
+    assert.equal(captureLayout({}, { template: 'social-vertical' }, mode).zoom, 1.25);
+    assert.equal(captureLayout({}, { aspect: '16:9' }, mode).zoom, 1);
+    const viewport = { width: 1440, height: 900 };
+    assert.deepEqual(captureLayout({ viewport }, { aspect: '9:16' }, mode).viewport, viewport);
+  }
+});
+test('old standard streams are limited by motion pixels even with dense anchors', () => {
+  const tl = t();
+  tl.mode = 'standard';
+  tl.capture = { width: 1280, height: 800 };
+  tl.calibration = { anchorWidth: 2560, anchorHeight: 1600 };
+  tl.frames[1].hd = true;
+  const p = compile(tl, {}, tpl, opts);
+  assert.equal(p.stats.coverage, 1);
+  assert.equal(p.stats.maxZ, 1);
+  tl.capture = { width: 2560, height: 1600 };
+  const dense = compile(tl, {}, tpl, opts);
+  assert.ok(dense.stats.maxZ >= 1.5);
+  assert.ok(dense.stats.coverage >= 1);
+});
+test('the smallest portrait subject must be legible, even when another subject is large', () => {
+  const tl = t();
+  tl.viewport = { width: 1024, height: 640 };
+  const portrait = { ...opts, aspect: '9:16' };
+  const p = compile(tl, {}, tpl, portrait);
+  assert.ok(p.stats.estimatedMinKeyTextPx >= 12);
+  assert.ok(p.stats.coverage >= 1);
+  assert.ok(p.decisions.every((d) => d.projectedTextPx >= 12));
+  const panelView = p.decisions[0].camera;
+  const half = tl.viewport.height * p.win.w / p.win.h / panelView.z / 2;
+  assert.ok(panelView.x - half <= panel.x && panelView.x + half >= panel.x + panel.w);
+  tl.events[1].fontSize = 11;
+  const small = compile(tl, {}, tpl, portrait);
+  assert.ok(small.stats.estimatedMinKeyTextPx < 12);
+  assert.ok(small.stats.estimatedMaxTextPx > 12);
+  assert.ok(small.warnings.some((w) => w.includes('12 logical pixels')));
 });
 test('step IDs survive unrelated insertion; repeated targets are distinct', () => {
   const s = { action: 'click', target: '#ok' };

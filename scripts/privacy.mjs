@@ -4,6 +4,26 @@
 // API-key-like strings and obvious usernames / handles. Only boxes are recorded;
 // the matched text itself is never written to the timeline.
 
+// Extra rules enable scanning even when the original storyboard opted out.
+// A malformed rule file must not silently weaken the privacy configuration.
+export function mergePrivacy(current, extra) {
+  const base = current == null || typeof current === 'boolean' ? {} : current;
+  const fields = ['selectors', 'usernames'];
+  for (const rules of [base, extra]) {
+    if (!rules || typeof rules !== 'object' || Array.isArray(rules))
+      throw Error('Expected a privacy rules object');
+    for (const field of fields) {
+      if (!(field in rules)) continue;
+      if (!Array.isArray(rules[field]) || rules[field].some((s) => typeof s !== 'string' || !s.trim()))
+        throw Error('Expected a list of non-empty strings for privacy.' + field);
+    }
+  }
+  const merged = { ...base, ...extra };
+  for (const field of fields)
+    merged[field] = [...new Set([...(base[field] || []), ...(extra[field] || [])])];
+  return merged;
+}
+
 /** Browser-side scanner. opts: { usernames: string[], selectors: string[], detectUsernames: bool } */
 export function scanPrivacyInPage(opts = {}) {
   const out = [];

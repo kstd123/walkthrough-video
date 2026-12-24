@@ -41,6 +41,7 @@ export type Ev = {
   box?: Box;
   context?: Box;
   subject?: string;
+  fontSize?: number;
   zoom?: number | boolean;
   kind?: string;
   x?: number;

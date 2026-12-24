@@ -3,6 +3,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
 import { ensureBrowser } from '@remotion/renderer';
+import { checkPreviewFlags } from '../scripts/safety.mjs';
 import { root, native, status, mkdir, tool } from './common.ts';
 
 process.umask(0o077);
@@ -13,6 +14,7 @@ const run = (file: string, params: string[]) => {
   if (s.status !== 0) throw s.error || Error(file + ' failed. Re-run setup to resume.');
 };
 async function start() {
+  checkPreviewFlags(args);
   if (cmd === 'help' || cmd === '--help' || cmd === '-h') {
     console.log(
       'walkthrough setup | doctor | authorize | demo | auto --url URL --task "…" | run FILE | record FILE | rerun FILE | edit FILE | render --capture DIR | preview FILE | launch --url URL\n--mode auto|standard|native --out DIR --template NAME --aspect 16:9|1:1|9:16 --fps 30|60 --quality 1080p|4k --music --sfx --voice --lang zh,en --no-cards\nSee references/v2.md for options and recovery.',

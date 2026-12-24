@@ -4,7 +4,8 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { chromium, type Page, type Locator } from 'playwright';
 import { ensureServer, stopServer } from '../scripts/record.mjs';
-import { planFromTask, DANGER } from '../scripts/auto.mjs';
+import { planFromTask } from '../scripts/auto.mjs';
+import { assertTaskSafe, controlSignals, unsafeAction } from '../scripts/safety.mjs';
 import { scanPrivacyInPage } from '../scripts/privacy.mjs';
 import { acquire, extractNative, seal } from './source.ts';
 import {
@@ -101,13 +102,25 @@ async function clock(page: Page) {
   return probes.sort((a, b) => a.latency - b.latency)[0];
 }
 
+// For a 390pt phone, 16 CSS px at 2x would reach only 11.56pt at 1080p.
+// Reserve 25% more density on portrait captures. Keep explicit viewport sizes.
+export function captureLayout(board: Options, opts: Options, mode: string) {
+  const portrait = opts.aspect
+    ? opts.aspect.split(',').includes('9:16')
+    : opts.template?.split(',').includes('social-vertical');
+  const zoom = portrait && (mode === 'standard' || !board.viewport || board.auto) ? 1.25 : 1;
+  const viewport = { ...(board.viewport || { width: 1280 / zoom, height: 800 / zoom }) };
+  const windowSize = {
+    width: Math.round(viewport.width * zoom),
+    height: Math.round(viewport.height * zoom),
+  };
+  return { viewport, windowSize, zoom };
+}
+
 export async function record(input: Options, dir: string, base: string, opts: Options) {
   let board = input;
-  if (
-    opts.task &&
-    (DANGER.test(opts.task) || /\b(send|publish|share)\b|发送|发布|分享/i.test(opts.task))
-  )
-    throw Error('Unsafe auto task. Use a reviewed storyboard in a disposable environment.');
+  if (opts.task) assertTaskSafe(opts.task);
+  const automated = !!(opts.task || board.auto || opts._?.[0] === 'launch');
   const requested = String(opts.mode || 'auto'),
     raw =
       requested === 'standard'
@@ -128,7 +141,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
     );
     console.error(warnings[0]);
   }
-  const vp = board.viewport || { width: 1280, height: 800 };
+  const { viewport: vp, windowSize, zoom } = captureLayout(board, opts, mode);
   const stat = fs.statfsSync(dir);
   if (stat.bavail * stat.bsize < (mode === 'native' ? 3e9 : 300e6))
     throw Error('Insufficient storage for this recording');
@@ -176,7 +189,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
           '--hide-scrollbars',
           '--disable-translate',
           '--window-position=0,0',
-          '--window-size=' + vp.width + ',' + (vp.height + 87),
+          '--window-size=' + windowSize.width + ',' + (windowSize.height + 87),
         ],
       });
       browser = ctx;
@@ -186,22 +199,42 @@ export async function record(input: Options, dir: string, base: string, opts: Op
         height: innerHeight,
         dpr: devicePixelRatio,
       }));
-      if (Math.abs(actual.width - vp.width) > 2 || Math.abs(actual.height - vp.height) > 2)
+      if (Math.abs(actual.width - windowSize.width) > 2 || Math.abs(actual.height - windowSize.height) > 2)
         warnings.push('Using actual native viewport ' + actual.width + 'x' + actual.height);
-      vp.width = actual.width;
-      vp.height = actual.height;
+      windowSize.width = actual.width;
+      windowSize.height = actual.height;
+      vp.width = Math.round(actual.width / zoom);
+      vp.height = Math.round(actual.height / zoom);
+      // ScreenCaptureKit calibrates the real window in points. Interactions,
+      // masks and camera subjects continue to use the page's CSS coordinates.
+      if (zoom !== 1) {
+        const cdp = await ctx.newCDPSession(page);
+        await cdp.send('Emulation.setDeviceMetricsOverride', {
+          ...vp,
+          mobile: false,
+          deviceScaleFactor: actual.dpr * zoom,
+          scale: zoom,
+          dontSetVisibleSize: true,
+        });
+      }
     } else {
       const standard = await chromium.launch({
         channel: 'chromium',
         headless: true,
-        args: ['--hide-scrollbars'],
+        // DPR alone scales screenshots. Chromium's compositor also needs dense
+        // backing pixels for the continuous stream (including all movement).
+        args: ['--hide-scrollbars', '--force-device-scale-factor=' + 2 * zoom],
       });
       browser = standard;
-      page = await standard.newPage({ viewport: vp, deviceScaleFactor: 2, acceptDownloads: false });
+      page = await standard.newPage({ viewport: vp, deviceScaleFactor: 2 * zoom, acceptDownloads: false });
     }
     const dpr = await page.evaluate(() => devicePixelRatio);
+    const inputScale = mode === 'native' ? zoom : 1;
     await page.addInitScript(() => {
       const w = window as any;
+      document.addEventListener('pointermove', (e) => {
+        w.__wvPointer = { x: e.clientX, y: e.clientY };
+      }, true);
       document.addEventListener(
         'pointerdown',
         (e) => {
@@ -217,7 +250,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
     const offsets = await clock(page);
     const title = await page.title();
     try {
-      source = await acquire(page, dir, tl);
+      source = await acquire(page, dir, tl, windowSize);
     } catch (e) {
       if (requested !== 'auto' || mode !== 'native') throw e;
       const reason = 'Native setup failed before first action: ' + (e as Error).message;
@@ -232,6 +265,8 @@ export async function record(input: Options, dir: string, base: string, opts: Op
       source = await acquire(page, dir, tl);
     }
     const start = source.start;
+    tl.calibration.deviceScale = dpr;
+    tl.calibration.inputScale = inputScale;
     const time = () => round((Date.now() - start) / 1000);
     tl.calibration.startClock = offsets;
     let privacyError: Error | undefined,
@@ -254,7 +289,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
     if (tl.privacy.samples.length) tl.privacy.samples[0].t = 0;
     timer = setInterval(scan, 85);
     async function anchor() {
-      if (tl.mode !== 'standard' || opts['no-anchors']) return;
+      if (tl.mode !== 'standard' || opts['no-anchors'] || tl.capture.width >= vp.width * dpr) return;
       const t = time();
       const png = await page.screenshot({ type: 'png', scale: 'device', timeout: 3500 });
       // Timestamp at observation, not screenshot transfer completion.
@@ -305,7 +340,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
           const u = Math.min(1, (performance.now() - t0) / Math.max(1, ms));
           const p = u * u * u * (10 + u * (-15 + 6 * u));
           pos = { x: round(from.x + (x - from.x) * p), y: round(from.y + (y - from.y) * p) };
-          await page.mouse.move(pos.x, pos.y);
+          await page.mouse.move(pos.x * inputScale, pos.y * inputScale);
           log('cursor', pos);
           if (u === 1) break;
           await wait(10);
@@ -323,13 +358,12 @@ export async function record(input: Options, dir: string, base: string, opts: Op
           await loc.waitFor({ state: 'visible', timeout: s.timeoutMs ?? 6000 });
           await loc.scrollIntoViewIfNeeded();
           const box = await stable(loc, 2000);
-          if (opts.task && action === 'click' && DANGER.test(await loc.innerText()))
-            throw Error('Unsafe action skipped');
           const focus: Ev = {
             type: 'focus',
             step: i,
             t: time(),
             box,
+            fontSize: await loc.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
             zoom: s.zoom,
             context: prevPanel,
             subject: prevPanel ? 'panel' : selection,
@@ -353,8 +387,14 @@ export async function record(input: Options, dir: string, base: string, opts: Op
             await page.mouse.up();
             log('drag', { state: 'end' });
           } else {
-            if (!(await loc.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), pos)))
-              throw Error('Target obscured or moved');
+            const hit = await loc.evaluate((el, p) => {
+              const actual = (window as any).__wvPointer;
+              return actual && Math.hypot(actual.x - p.x, actual.y - p.y) <= 1 &&
+                el.contains(document.elementFromPoint(actual.x, actual.y));
+            }, pos);
+            if (!hit) throw Error('Pointer missed target, or target obscured or moved');
+            if (automated && unsafeAction(await loc.evaluate(controlSignals)))
+              throw Error('Unsafe action skipped. Review the storyboard.');
             const down = time();
             await page.mouse.down();
             const event = await page.evaluate(() => (window as any).__wvClick).catch(() => null);
@@ -452,7 +492,8 @@ export async function record(input: Options, dir: string, base: string, opts: Op
             if (s.result && s.resultText && !(await locator.innerText()).includes(s.resultText))
               throw Error('Expected text missing');
             await anchor();
-            log('result', { t: appeared, box: b, confidence: 'high', subject: 'result' });
+            const fontSize = await locator.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+            log('result', { t: appeared, box: b, fontSize, confidence: 'high', subject: 'result' });
             await wait(s.readMs ?? (s.searchText ? 450 : 1250));
           } else if (panel && !prevPanel && s.context !== false) {
             await anchor();

@@ -1,0 +1,49 @@
+name: V2 macOS
+
+on:
+  push:
+    branches: [v2, main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v2-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apple-silicon:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.12.0'
+          cache: npm
+      - name: Check architecture and build the native capture helper
+        run: |
+          test "$(uname -m)" = arm64
+          mkdir -p bin
+          xcrun swiftc -target arm64-apple-macosx15.0 -O -parse-as-library native/Capture.swift -o bin/wv-capture
+      - name: Typecheck and test
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run check
+          npm test
+      # Hosted runners cannot grant a user's Screen Recording permission.
+      # Test the real launcher, headless capture, Remotion and audio instead.
+      - name: Record and render the local Lumo demo
+        run: ./walkthrough demo --mode standard --aspect 16:9,9:16 --hardware off --concurrency 2 --sfx --out out/ci
+      - name: Decode and validate both movies
+        env:
+          WV_VERIFY_LUMO: standard
+        run: node tests/check-project.ts out/ci
+      - name: Verify live action guards and inspect masked pixels
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: '0'
+        run: node tests/check-guards.ts

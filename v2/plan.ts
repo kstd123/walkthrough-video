@@ -20,6 +20,7 @@ type Hint = {
   reset?: boolean;
   lock?: boolean;
   zoom?: number;
+  fontSize?: number;
   subject: string;
   step: number;
 };
@@ -56,6 +57,10 @@ function direct(plan: Plan, hints: Hint[], limit: number) {
   const baseW = Math.min(vw, vh * wide),
     baseH = baseW / wide;
   const home = { x: plan.height > plan.width ? baseW / 2 : vw / 2, y: vh / 2, z: 1 };
+  const portrait = plan.height > plan.width;
+  const projected = (h: Hint, z: number) =>
+    ((h.fontSize || 16) * z * win.w * 390) / (baseW * plan.width);
+  const readable = (h: Hint, camera: Camera) => !portrait || projected(h, camera.z) >= 12;
   const inset = 0.08;
   const visible = (c: Camera, b: Box, f = 0.5 - inset) =>
     Math.abs(c.x - b.x - b.w / 2) + b.w / 2 <= (baseW * f) / c.z &&
@@ -66,7 +71,8 @@ function direct(plan: Plan, hints: Hint[], limit: number) {
     const pos = (k: number, l: number, r: number, len: number, max: number) => {
       const lo = r - len * (0.5 - inset),
         hi = l + len * (0.5 - inset);
-      return clamp(lo <= hi ? clamp(k, lo, hi) : l + len * 0.4, len / 2, max - len / 2);
+      const center = r - l <= len ? (l + r) / 2 : l + len * 0.4;
+      return clamp(lo <= hi ? clamp(k, lo, hi) : center, len / 2, max - len / 2);
     };
     return { x: pos(c.x, b.x, b.x + b.w, w, vw), y: pos(c.y, b.y, b.y + b.h, h, vh), z };
   };
@@ -78,10 +84,15 @@ function direct(plan: Plan, hints: Hint[], limit: number) {
   for (const [i, h] of hints.entries()) {
     const b = h.box;
     const pool = new Map<string, Path>();
-    const maxFit = b
-      ? Math.min((baseW * 0.84) / Math.max(1, b.w), (baseH * 0.84) / Math.max(1, b.h))
-      : 1;
-    const desired = h.zoom ?? (h.subject === 'panel' ? 1.55 : h.subject === 'result' ? 1.5 : 1.28);
+    const fitScale = b ? Math.min(baseW / Math.max(1, b.w), baseH / Math.max(1, b.h)) : 1;
+    // On phones trade a little padding for legibility, never crop the subject
+    // or exceed the real source pixel budget to reach the reading target.
+    const readingScale = portrait && !h.zoom ? 12.1 / projected(h, 1) : 1;
+    const maxFit = Math.max(0.84 * fitScale, Math.min(readingScale, 0.98 * fitScale));
+    const desired = h.zoom ?? Math.max(
+      readingScale,
+      h.subject === 'panel' ? 1.55 : h.subject === 'result' ? 1.5 : 1.28,
+    );
     const zoom = Math.max(1, Math.min(limit, desired, maxFit));
     if (b && maxFit < 1 && (b.w > baseW || b.h > baseH))
       plan.warnings.push(
@@ -150,6 +161,7 @@ function direct(plan: Plan, hints: Hint[], limit: number) {
         }
       }
       for (const c of alt) {
+        if (portrait && projected(h, zoom) >= 12 && !readable(h, c)) continue;
         const off = Math.hypot(c.x - center.x, c.y - center.y) / Math.hypot(baseW, baseH);
         const risk = visible(c, b, 0.495) ? 0 : 1;
         const margin =
@@ -189,6 +201,7 @@ function direct(plan: Plan, hints: Hint[], limit: number) {
       !h.reset &&
       !fixed &&
       visible(prev, b, 0.35) &&
+      readable(h, prev) &&
       prev.z > 1.1 &&
       h.subject !== 'result' &&
       h.subject !== 'panel'
@@ -207,7 +220,7 @@ function direct(plan: Plan, hints: Hint[], limit: number) {
       );
       const available = deadline - start;
       if (!h.reset && (fixed || needed > 1.2 * fps || available < needed)) {
-        if (b && visible(prev, b, 0.485) && !h.zoom) {
+        if (b && visible(prev, b, 0.485) && readable(h, prev) && !h.zoom) {
           next = prev;
           reason = '停留太短，保留稳定镜头';
         } else {
@@ -226,6 +239,7 @@ function direct(plan: Plan, hints: Hint[], limit: number) {
         start - lastChange < fps * 0.8 &&
         b &&
         visible(prev, b, 0.48) &&
+        readable(h, prev) &&
         !h.zoom &&
         h.subject === lastSubject
       ) {
@@ -249,6 +263,9 @@ function direct(plan: Plan, hints: Hint[], limit: number) {
       box: b,
       reason,
       camera: next,
+      ...(portrait && b && !h.reset && !fixed
+        ? { projectedTextPx: round(projected(h, next.z)) }
+        : {}),
     });
   }
   let k = 0,
@@ -282,14 +299,21 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
   const layout = tpl.layout[opts.aspect],
     ratio = tall ? 0.88 : square ? 1.22 : vw / vh;
   // A portrait edit uses a movable window into the desktop instead of letterboxing the entire page.
-  const ww = Math.round(Math.min(width * layout.width, height * 0.775 * ratio)),
+  const sourceDensity = Math.min(tl.capture.width / vw, tl.capture.height / vh);
+  // Reserve enough horizontal space for a 480 CSS px dialog on a phone.
+  const widthFraction = tall ? Math.max(layout.width, 0.96) : layout.width;
+  const idealWidth = Math.round(Math.min(width * widthFraction, height * 0.775 * ratio));
+  // Old standard streams may be only 1x. A 2x still must not authorize
+  // magnifying the intervening low-resolution frames.
+  const sampleWidth = Math.floor(sourceDensity * Math.min(vw, vh * ratio));
+  const ww = tl.mode === 'standard' && unit === 1 && sampleWidth >= idealWidth * 0.8
+      ? Math.min(idealWidth, sampleWidth)
+      : idealWidth,
     wh = Math.round(ww / ratio);
   const win = { x: (width - ww) / 2, y: (height - wh) / 2 - (tall ? 0 : height * 0.025), w: ww, h: wh };
-  const nativeLimit = Math.min(tl.capture.width / ww, tl.capture.height / wh);
-  const limit = Math.min(
-    edit.camera?.maxScale ?? tpl.zoom.maxScale,
-    tl.mode === 'native' || unit === 2 ? Math.max(1, nativeLimit) : 1.65,
-  );
+  const pixelScale = Math.max(ww / vw, wh / vh);
+  const nativeLimit = sourceDensity / pixelScale;
+  const limit = Math.min(edit.camera?.maxScale ?? tpl.zoom.maxScale, Math.max(1, nativeLimit));
   const frames: Frame[] = [],
     hints: Hint[] = [],
     warnings = tl.warnings.slice();
@@ -473,6 +497,7 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
         step: index,
         frame: locate(ev),
         box,
+        fontSize: ev.fontSize,
         subject,
         end: ev.type === 'focus' && click ? locate(click) : frames.length,
         reset: z === false,
@@ -511,6 +536,7 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
       Math.abs(last.box.x - hint.box.x) + Math.abs(last.box.y - hint.box.y) < 4
     ) {
       last.end = hint.end;
+      if (hint.fontSize) last.fontSize = Math.min(last.fontSize ?? Infinity, hint.fontSize);
     } else grouped.push(hint);
   }
   direct(plan, grouped, limit);
@@ -534,7 +560,7 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
           : Math.min(
               min,
               (tl.frames[f.id]?.hd
-                ? Math.min(tl.calibration.anchorWidth / ww, tl.calibration.anchorHeight / wh)
+                ? Math.min(tl.calibration.anchorWidth / vw, tl.calibration.anchorHeight / vh) / pixelScale
                 : nativeLimit) / f.camera.z,
             ),
       Infinity,
@@ -543,7 +569,9 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
   const approxText = round(
     (((16 * (tall ? 390 : width / unit) * ww) / width) * maxZ) / Math.min(vw, (vh * ww) / wh),
   );
-  if (approxText < 12)
+  const keyText = plan.decisions.flatMap((d) => d.projectedTextPx == null ? [] : [d.projectedTextPx]);
+  const minKeyText = keyText.length ? Math.min(...keyText) : approxText;
+  if (minKeyText < 12)
     warnings.push('Projected key text below 12 logical pixels. Review at viewing size.');
   if (coverage < 0.999)
     warnings.push(
@@ -580,6 +608,7 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
     segments,
     coverage,
     estimatedMaxTextPx: approxText,
+    ...(tall ? { estimatedMinKeyTextPx: minKeyText } : {}),
     maxZ: round(maxZ),
     trimmedSec: round(trimmed),
     frames: frames.length,
