@@ -1,0 +1,23 @@
+{
+  "name": "@walkthrough-video/capture-darwin-x64",
+  "version": "3.0.0-beta.1",
+  "description": "ScreenCaptureKit window capture helper for walkthrough-video",
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kstd123/walkthrough-video.git",
+    "directory": "packages/capture-darwin-x64"
+  },
+  "files": [
+    "bin/wv-capture"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@walkthrough-video/capture-win32-x64",
+  "version": "3.0.0-beta.1",
+  "description": "Windows Graphics Capture helper for walkthrough-video",
+  "os": [
+    "win32"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kstd123/walkthrough-video.git",
+    "directory": "packages/capture-win32-x64"
+  },
+  "files": [
+    "bin/wv-capture.exe"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -37,3 +37,8 @@ bin/
 **/*.preview*/
 **/.migration-*/
 **/.wv-*/
+
+!packages/capture-*/
+!skill/bin/
+packages/cli/dist/
+*.tgz

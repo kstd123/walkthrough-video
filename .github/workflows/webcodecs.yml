@@ -28,3 +28,9 @@ jobs:
         run: npm install --prefix tests --ignore-scripts --no-audit --no-fund playwright-core@1.66.1
       - name: Round trip numbered frames at 1080p60
         run: node tests/platform.mjs
+      - name: Build Windows Graphics Capture helper
+        if: runner.os == 'Windows'
+        run: node packages/capture-win32-x64/build.mjs
+      - name: Compile and validate both macOS architectures
+        if: runner.os == 'macOS'
+        run: node packages/capture-darwin-arm64/build.mjs arm64 x64
