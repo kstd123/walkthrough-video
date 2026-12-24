@@ -1,11 +1,20 @@
 const zh = /^zh/i.test(navigator.language);
-export const t = (en: string, cn: string) => zh ? cn : en;
-export const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as T;
+export const t = (en: string, cn: string) => (zh ? cn : en);
+export const el = <T extends HTMLElement = HTMLElement>(id: string) =>
+  document.getElementById(id)! as T;
 
 const icon = (d: string) =>
   '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + d + '"/></svg>';
 const button = (id: string, title: string, path: string) =>
-  '<button id="' + id + '" aria-label="' + title + '" title="' + title + '">' + icon(path) + '</button>';
+  '<button id="' +
+  id +
+  '" aria-label="' +
+  title +
+  '" title="' +
+  title +
+  '">' +
+  icon(path) +
+  '</button>';
 
 export function mount() {
   document.documentElement.lang = zh ? 'zh' : 'en';
@@ -78,44 +87,44 @@ export function mount() {
       <svg aria-hidden="true" viewBox="0 0 26 26"><path d="M2 5a2 2 0 0 1 3-1.75l13.5 8a2 2 0 0 1 0 3.5L5 22.75A2 2 0 0 1 2 21Z"/><rect x="22" y="3" width="3" height="20" rx="1.5"/></svg>
       <h1 id="name"></h1><span class="muted" id="format"></span>
       <div class="row" id="actions">
-        ${button('undo', t('Undo','撤销'), 'M8 4l-5 5 5 5M3 9h11a6 6 0 0 1 0 12h-3')}
-        ${button('redo', t('Redo','重做'), 'M16 4l5 5-5 5M21 9H10a6 6 0 0 0 0 12h3')}
-        <button id="save">${t('Save changes','保存修改文件')}</button>
+        ${button('undo', t('Undo', '撤销'), 'M8 4l-5 5 5 5M3 9h11a6 6 0 0 1 0 12h-3')}
+        ${button('redo', t('Redo', '重做'), 'M16 4l5 5-5 5M21 9H10a6 6 0 0 0 0 12h3')}
+        <button id="save">${t('Save changes', '保存修改文件')}</button>
       </div>
     </header>
     <div class="workspace">
       <article>
-        <div class="stage"><canvas aria-label="${t('Video preview','视频预览')}"></canvas></div>
-        <input type="range" id="seek" min="0" step="1" value="0" aria-label="${t('Seek by frame','按帧定位')}">
+        <div class="stage"><canvas aria-label="${t('Video preview', '视频预览')}"></canvas></div>
+        <input type="range" id="seek" min="0" step="1" value="0" aria-label="${t('Seek by frame', '按帧定位')}">
         <div class="bar">
           <div class="tools">
-            ${button('prev',t('Previous frame','上一帧'),'M5 5v14M18 5L8 12l10 7Z')}
+            ${button('prev', t('Previous frame', '上一帧'), 'M5 5v14M18 5L8 12l10 7Z')}
             <button id="play" data-playing="false">
               <svg class="play" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3L21 12 6 21Z"/></svg>
               <svg class="pause" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>
             </button>
-            ${button('next',t('Next frame','下一帧'),'M19 5v14M6 5l10 7-10 7Z')}
+            ${button('next', t('Next frame', '下一帧'), 'M19 5v14M6 5l10 7-10 7Z')}
           </div>
           <span id="time"></span><span id="counter"></span>
           <div class="tools">
-            ${button('mute',t('Mute','静音'),'M3 9h4l5-4v14l-5-4H3ZM16 9q3 3 0 6M19 5q6 7 0 14')}
+            ${button('mute', t('Mute', '静音'), 'M3 9h4l5-4v14l-5-4H3ZM16 9q3 3 0 6M19 5q6 7 0 14')}
             <button id="hd"></button>
-            ${button('fullscreen',t('Full screen','全屏'),'M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5')}
+            ${button('fullscreen', t('Full screen', '全屏'), 'M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5')}
           </div>
         </div>
       </article>
       <aside>
         <div class="row"><h2 id="step"></h2><span id="zoom" class="position"></span></div>
         <div id="controls">
-          <label class="caption">${t('Caption','字幕')}<textarea id="caption" rows="3" maxlength="160" placeholder="${t('Add a caption','添加步骤字幕')}"></textarea></label>
-          <label>${t('Camera','镜头')}<select id="camera"></select></label>
-          <label>${t('Hold (seconds)','停留（秒）')}<input id="hold" min="0" max="60" step="0.1" type="number"></label>
-          <button id="plus">${t('Hold +1 second','停留 +1 秒')}</button>
+          <label class="caption">${t('Caption', '字幕')}<textarea id="caption" rows="3" maxlength="160" placeholder="${t('Add a caption', '添加步骤字幕')}"></textarea></label>
+          <label>${t('Camera', '镜头')}<select id="camera"></select></label>
+          <label>${t('Hold (seconds)', '停留（秒）')}<input id="hold" min="0" max="60" step="0.1" type="number"></label>
+          <button id="plus">${t('Hold +1 second', '停留 +1 秒')}</button>
         </div>
         <p id="card"></p>
         <small id="hint"></small>
       </aside>
     </div>
-    <section><h2>${t('Camera moves','镜头导航')}</h2><div id="shots"></div></section>
+    <section><h2>${t('Camera moves', '镜头导航')}</h2><div id="shots"></div></section>
     <p role="alert" id="problem"></p><p id="warnings"></p>`;
 }

@@ -18,6 +18,7 @@
     "bin/wv-capture"
   ],
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   }
 }

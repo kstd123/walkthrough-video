@@ -418,7 +418,9 @@ async function run(args: string[]) {
               report.status = 'review';
             }
             mark('verifying');
-            if(product.format==='webm'&&!o.codec&&!o.format)report.warnings.push('H.264/AAC unavailable. A WebM file was produced with the original audio settings.');
+            if(product.format==='webm'&&(!o.codec||o.codec==='auto')&&(!o.format||o.format==='auto')){
+              report.warnings.push('H.264/AAC unavailable. A WebM file was produced with the original audio settings. '+(product.transcode?.reason||''));
+            }
           }
           renders.push({
             template,
@@ -429,6 +431,7 @@ async function run(args: string[]) {
             captureId: tl.captureId,
             plan: stem + '.plan.json',
             ...product,
+            completedMs: Date.now()-start,
             qa: report,
           });
         }

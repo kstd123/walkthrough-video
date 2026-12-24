@@ -14,11 +14,12 @@ export function configureFilmFonts() {
 }
 
 function family(p: Plan) {
-  const face = p.template.id === 'editorial-warm'
-    ? 'Georgia, "Times New Roman", "Liberation Serif"'
-    : p.template.id === 'dark-devtool'
-      ? 'Menlo, Consolas, "Liberation Mono"'
-      : '"Walkthrough Inter"';
+  const face =
+    p.template.id === 'editorial-warm'
+      ? 'Georgia, "Times New Roman", "Liberation Serif"'
+      : p.template.id === 'dark-devtool'
+        ? 'Menlo, Consolas, "Liberation Mono"'
+        : '"Walkthrough Inter"';
   const prefix = p.brand.family ? JSON.stringify(p.brand.family) + ', ' : '';
   return prefix + face + ', "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif';
 }
@@ -34,11 +35,16 @@ function rect(ctx: Context, x: number, y: number, w: number, h: number, r: numbe
 // composite the product, lettering and cursor at the full output resolution.
 let mesh: Context | undefined;
 function background(ctx: Context, p: Plan, t: number) {
-  const { width: w, height: h, template: { background: bg } } = p;
+  const {
+    width: w,
+    height: h,
+    template: { background: bg },
+  } = p;
   const colors: string[] = bg.colors || [];
   if (bg.type === 'mesh' || bg.type === 'blobs') {
     const c = (mesh ??= document.createElement('canvas').getContext('2d', { alpha: false })!);
-    const x = Math.round(450 * w / Math.max(w, h)), y = Math.round(450 * h / Math.max(w, h));
+    const x = Math.round((450 * w) / Math.max(w, h)),
+      y = Math.round((450 * h) / Math.max(w, h));
     if (c.canvas.width !== x || c.canvas.height !== y) {
       c.canvas.width = x;
       c.canvas.height = y;
@@ -47,10 +53,10 @@ function background(ctx: Context, p: Plan, t: number) {
     c.fillStyle = bg.base || '#f7faff';
     c.fillRect(0, 0, x, y);
     for (let i = colors.length - 1; i >= 0; --i) {
-      const a = ((i % 2) * .8 + .1 + .08 * Math.sin(.32 * t + i)) * x;
-      const b = (Math.floor(i / 2) * .8 + .1 + .08 * Math.cos(.36 * t + i)) * y;
-      const rx = Math.max(a, x - a) * Math.SQRT2 * .75;
-      const ry = Math.max(b, y - b) * Math.SQRT2 * .75;
+      const a = ((i % 2) * 0.8 + 0.1 + 0.08 * Math.sin(0.32 * t + i)) * x;
+      const b = (Math.floor(i / 2) * 0.8 + 0.1 + 0.08 * Math.cos(0.36 * t + i)) * y;
+      const rx = Math.max(a, x - a) * Math.SQRT2 * 0.75;
+      const ry = Math.max(b, y - b) * Math.SQRT2 * 0.75;
       c.save();
       c.translate(a, b);
       c.scale(rx, ry);
@@ -66,10 +72,16 @@ function background(ctx: Context, p: Plan, t: number) {
     return;
   }
   if (bg.type === 'linear') {
-    const a = Number(bg.angle ?? 180) * Math.PI / 180;
-    const x = Math.sin(a), y = -Math.cos(a);
+    const a = (Number(bg.angle ?? 180) * Math.PI) / 180;
+    const x = Math.sin(a),
+      y = -Math.cos(a);
     const length = (Math.abs(w * x) + Math.abs(h * y)) / 2;
-    const g = ctx.createLinearGradient(w / 2 - x * length, h / 2 - y * length, w / 2 + x * length, h / 2 + y * length);
+    const g = ctx.createLinearGradient(
+      w / 2 - x * length,
+      h / 2 - y * length,
+      w / 2 + x * length,
+      h / 2 + y * length,
+    );
     colors.forEach((v, i) => g.addColorStop(i / Math.max(1, colors.length - 1), v));
     ctx.fillStyle = g;
   } else {
@@ -112,11 +124,28 @@ export function wrapText(ctx: Context, text: string, max: number): string[] {
   return lines;
 }
 
-type Block = { lines: string[]; size: number; width: number; height: number; font: string; spacing: string };
+type Block = {
+  lines: string[];
+  size: number;
+  width: number;
+  height: number;
+  font: string;
+  spacing: string;
+};
 const layouts = new WeakMap<Context, Map<string, Block>>();
-function fit(ctx: Context, p: Plan, text: string, maxWidth: number, maxHeight: number, px: number, weight: number, spacing: number, pad = 0): Block {
+function fit(
+  ctx: Context,
+  p: Plan,
+  text: string,
+  maxWidth: number,
+  maxHeight: number,
+  px: number,
+  weight: number,
+  spacing: number,
+  pad = 0,
+): Block {
   let cache = layouts.get(ctx);
-  if (!cache) layouts.set(ctx, cache = new Map());
+  if (!cache) layouts.set(ctx, (cache = new Map()));
   const face = family(p);
   const key = JSON.stringify([face, text, maxWidth, maxHeight, px, weight, spacing, pad]);
   const cached = cache.get(key);
@@ -135,7 +164,7 @@ function fit(ctx: Context, p: Plan, text: string, maxWidth: number, maxHeight: n
       cache.set(key, block);
       return block;
     }
-    size = Math.max(1, Math.floor(size * .92));
+    size = Math.max(1, Math.floor(size * 0.92));
   }
 }
 
@@ -145,14 +174,14 @@ function textBlock(ctx: Context, block: Block, x: number, y: number, color: stri
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = color;
-  block.lines.forEach((line, i) => ctx.fillText(line, x, y + block.size * 1.22 * (i + .5)));
+  block.lines.forEach((line, i) => ctx.fillText(line, x, y + block.size * 1.22 * (i + 0.5)));
 }
 
 function card(ctx: Context, p: Plan, f: Frame, u: number, alpha: number) {
   const { width: w, height: h, template } = p;
   const content = f.card!;
-  const title = fit(ctx, p, content.title, .86 * w, .33 * h, 108 * u, 750, -.04);
-  const sub = content.subtitle && fit(ctx, p, content.subtitle, .83 * w, .20 * h, 42 * u, 400, 0);
+  const title = fit(ctx, p, content.title, 0.86 * w, 0.33 * h, 108 * u, 750, -0.04);
+  const sub = content.subtitle && fit(ctx, p, content.subtitle, 0.83 * w, 0.2 * h, 42 * u, 400, 0);
   const gap = sub ? 28 * u : 0;
   const y = (h - title.height - (sub ? sub.height : 0) - gap) / 2 + (1 - alpha) * 24 * u;
   ctx.save();
@@ -164,14 +193,21 @@ function card(ctx: Context, p: Plan, f: Frame, u: number, alpha: number) {
   }
   textBlock(ctx, title, w / 2, y, template.colors.text);
   if (sub) {
-    ctx.globalAlpha *= .88;
+    ctx.globalAlpha *= 0.88;
     textBlock(ctx, sub, w / 2, y + title.height + gap, template.colors.text);
   }
   ctx.restore();
 }
 
 let pointer: Path2D | undefined;
-function application(ctx: Context, p: Plan, image: CanvasImageSource, f: Frame, u: number, accent: string) {
+function application(
+  ctx: Context,
+  p: Plan,
+  image: CanvasImageSource,
+  f: Frame,
+  u: number,
+  accent: string,
+) {
   const { win, template: t, vw, vh } = p;
   const bar = t.frame.style === 'browser' ? 42 * u : 0;
   const r = t.frame.radius * u;
@@ -198,11 +234,11 @@ function application(ctx: Context, p: Plan, image: CanvasImageSource, f: Frame, 
       ctx.arc((24.5 + i * 21) * u, -bar / 2, 6.5 * u, 0, Math.PI * 2);
       ctx.fill();
     }
-    rect(ctx, win.w * .29, -34 * u, win.w * .42, 26 * u, 6 * u);
+    rect(ctx, win.w * 0.29, -34 * u, win.w * 0.42, 26 * u, 6 * u);
     ctx.fillStyle = '#8882';
     ctx.fill();
     if (p.brand.name) {
-      const label = fit(ctx, p, p.brand.name, win.w * .39, 24 * u, 16 * u, 400, 0);
+      const label = fit(ctx, p, p.brand.name, win.w * 0.39, 24 * u, 16 * u, 400, 0);
       textBlock(ctx, label, win.w / 2, -(bar + label.height) / 2, '#80828a');
     }
     ctx.beginPath();
@@ -210,7 +246,8 @@ function application(ctx: Context, p: Plan, image: CanvasImageSource, f: Frame, 
     ctx.clip();
   }
   const s = Math.max(win.w / vw, win.h / vh) * f.camera.z;
-  const tx = win.w / 2 - f.camera.x * s, ty = win.h / 2 - f.camera.y * s;
+  const tx = win.w / 2 - f.camera.x * s,
+    ty = win.h / 2 - f.camera.y * s;
   ctx.drawImage(image, tx, ty, vw * s, vh * s);
   if (f.cursor) {
     ctx.translate(tx + f.cursor.x * s, ty + f.cursor.y * s);
@@ -223,7 +260,7 @@ function application(ctx: Context, p: Plan, image: CanvasImageSource, f: Frame, 
       ctx.strokeStyle = ctx.fillStyle = accent;
       ctx.lineWidth = 4;
       ctx.stroke();
-      ctx.globalAlpha *= .21;
+      ctx.globalAlpha *= 0.21;
       ctx.fill();
       ctx.restore();
     }
@@ -249,18 +286,29 @@ function caption(ctx: Context, p: Plan, n: number, u: number, accent: string) {
   while (count < 6 && p.frames[n - count]?.caption === text) count++;
   const fade = count / 6;
   const gap = h - win.y - win.h;
-  const anchor = h - gap + Math.max(20 * u, gap * .1);
+  const anchor = h - gap + Math.max(20 * u, gap * 0.1);
   const top = anchor + (1 - fade) * 10 * u;
-  const block = fit(ctx, p, text, w * .90, h - anchor - 22 * u, (h > w ? 50 : 39) * u, 650, -.018, .68);
-  const bw = block.width + block.size * 1.36, bh = block.height + block.size * .68;
+  const block = fit(
+    ctx,
+    p,
+    text,
+    w * 0.9,
+    h - anchor - 22 * u,
+    (h > w ? 50 : 39) * u,
+    650,
+    -0.018,
+    0.68,
+  );
+  const bw = block.width + block.size * 1.36,
+    bh = block.height + block.size * 0.68;
   const social = t.id === 'social-vertical';
   const dark = t.colors.text.toLowerCase().startsWith('#f') || t.id === 'dark-devtool';
   ctx.save();
   ctx.globalAlpha = fade;
-  rect(ctx, (w - bw) / 2, top, bw, bh, .66 * block.size);
+  rect(ctx, (w - bw) / 2, top, bw, bh, 0.66 * block.size);
   ctx.fillStyle = social ? accent : dark ? '#070a13e3' : '#fffffff0';
   ctx.fill();
-  textBlock(ctx, block, w / 2, top + .34 * block.size, social || !dark ? '#14151b' : 'white');
+  textBlock(ctx, block, w / 2, top + 0.34 * block.size, social || !dark ? '#14151b' : 'white');
   ctx.restore();
 }
 
@@ -272,13 +320,15 @@ function logo(ctx: Context, p: Plan, src: CanvasImageSource, n: number, u: numbe
   if (card ? !(opts.cards || ['intro', 'outro']).includes(name) : opts.watermark === false) return;
   const source = src as HTMLImageElement;
   const ratio = (source.naturalWidth || source.width) / (source.naturalHeight || source.height);
-  const height = Math.min(1080 * u * (card ? opts.cardScale ?? .1 : opts.watermarkScale ?? .047),
-    (card ? w * .4 : w * .18) / ratio);
+  const height = Math.min(
+    1080 * u * (card ? (opts.cardScale ?? 0.1) : (opts.watermarkScale ?? 0.047)),
+    (card ? w * 0.4 : w * 0.18) / ratio,
+  );
   const width = height * ratio;
   const corner = opts.watermarkPosition || 'top-right';
   const x = card ? (w - width) / 2 : corner.endsWith('right') ? w - width - 24 * u : 24 * u;
-  const y = card ? h * .16 : corner.startsWith('bottom') ? h - height - 20 * u : 20 * u;
-  ctx.globalAlpha = card ? alpha : opts.watermarkOpacity ?? .9;
+  const y = card ? h * 0.16 : corner.startsWith('bottom') ? h - height - 20 * u : 20 * u;
+  ctx.globalAlpha = card ? alpha : (opts.watermarkOpacity ?? 0.9);
   ctx.drawImage(src, x, y, width, height);
 }
 
@@ -289,7 +339,7 @@ export function drawFrame(ctx: Context, p: Plan, assets: LoadedAssets, n: number
   if (!f.card && !assets.image) throw Error('Missing source image at frame ' + n);
   const u = Math.min(p.width, p.height) / 1080;
   const accent = p.brand.primaryColor || p.template.colors.accent;
-  const alpha = f.card ? Math.min(bounded(f.card.u / .16), bounded((1 - f.card.u) / .13)) : 1;
+  const alpha = f.card ? Math.min(bounded(f.card.u / 0.16), bounded((1 - f.card.u) / 0.13)) : 1;
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
@@ -297,8 +347,17 @@ export function drawFrame(ctx: Context, p: Plan, assets: LoadedAssets, n: number
   if (f.card) card(ctx, p, f, u, alpha);
   else {
     if (p.height > p.width) {
-      const name = fit(ctx, p, p.brand.name || p.template.name, p.width * .88, p.height * .09, 53 * u, 700, -.01);
-      textBlock(ctx, name, p.width / 2, p.height * .08, p.template.colors.text);
+      const name = fit(
+        ctx,
+        p,
+        p.brand.name || p.template.name,
+        p.width * 0.88,
+        p.height * 0.09,
+        53 * u,
+        700,
+        -0.01,
+      );
+      textBlock(ctx, name, p.width / 2, p.height * 0.08, p.template.colors.text);
     }
     application(ctx, p, assets.image!, f, u, accent);
     caption(ctx, p, n, u, accent);
@@ -306,8 +365,17 @@ export function drawFrame(ctx: Context, p: Plan, assets: LoadedAssets, n: number
   if (assets.logo) logo(ctx, p, assets.logo, n, u, alpha);
   const remaining = (p.frames.length - n) / p.fps;
   if (p.brand.credit === true && remaining < Math.min(2, p.frames.length / (2 * p.fps))) {
-    const label = fit(ctx, p, 'Made with walkthrough-video', p.width * .75, 26 * u, 18 * u, 550, 0);
-    ctx.globalAlpha = .78 * bounded((2 - remaining) / .18);
+    const label = fit(
+      ctx,
+      p,
+      'Made with walkthrough-video',
+      p.width * 0.75,
+      26 * u,
+      18 * u,
+      550,
+      0,
+    );
+    ctx.globalAlpha = 0.78 * bounded((2 - remaining) / 0.18);
     textBlock(ctx, label, p.width / 2, p.height - 29 * u, p.template.colors.text);
   }
   ctx.restore();

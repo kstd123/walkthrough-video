@@ -1,21 +1,21 @@
 <div align="center">
 <a name="readme-top"></a>
 
-# <img src="showcase/v2/mark.svg" alt="" width="34" align="absmiddle"> walkthrough-video
+# <img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/mark.svg" alt="" width="34" align="absmiddle"> walkthrough-video
 
 **Mit einem Satz zur Produktdemo.**<br>
 Nenne URL und Aufgabe. Dein KI-Agent filmt die Web-App im Quer- und Hochformat.
 
-[![V2 · Apple Silicon](https://img.shields.io/badge/V2-Apple_Silicon-6554EF?logo=apple&logoColor=white)](#install)
-[![macOS CI](https://github.com/kstd123/walkthrough-video/actions/workflows/v2-macos.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/v2-macos.yml)
+[![V3 beta · WebCodecs](https://img.shields.io/badge/V3_beta-WebCodecs-6554EF)](#install)
+[![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=feature%2Fwebcodecs-v3)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-23976A)](LICENSE)
 
 **[Demos](#showcase)**　·　[Installieren](#installation)　·　[Dokumentation](#dokumentation)<br>
 <sub>[English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · **Deutsch**</sub>
 
-[![Eine Aufgabe in Lumo anlegen und finden. Die Kamera folgt denselben Klicks im Quer- und Hochformat.](showcase/v2/lumo.webp)](showcase/v2/lumo-16x9.mp4)
+[![Eine Aufgabe in Lumo anlegen und finden. Die Kamera folgt denselben Klicks im Quer- und Hochformat.](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/lumo.webp)](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/lumo-16x9.mp4)
 
-**[▶ Querformat 16:9](showcase/v2/lumo-16x9.mp4)**　·　**[▶ Hochformat 9:16](showcase/v2/lumo-9x16.mp4)**<br>
+**[▶ Querformat 16:9](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/lumo-16x9.mp4)**　·　**[▶ Hochformat 9:16](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/lumo-9x16.mp4)**<br>
 <sub>V2 · Lumo Tasks · Eine Aufnahme · 18 s · 1080p60 mit Ton</sub>
 
 </div>
@@ -29,31 +29,31 @@ Sechs Web-Apps, mit V2 im nativen Modus in 1080p60 aufgenommen. Klicke auf eine 
 <table>
   <tr>
     <td align="center" valign="top" width="50%">
-      <a href="showcase/saas/02-grafana-play.mp4"><img src="showcase/saas/previews/02-grafana-play.webp" alt="Zeitraum ändern"><br><b>▶ Grafana Play</b></a><br>
+      <a href="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/02-grafana-play.mp4"><img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/previews/02-grafana-play.webp" alt="Zeitraum ändern"><br><b>▶ Grafana Play</b></a><br>
       <sub>Zeitraum ändern · 0:19</sub>
     </td>
     <td align="center" valign="top" width="50%">
-      <a href="showcase/saas/04-excalidraw-whiteboard.mp4"><img src="showcase/saas/previews/04-excalidraw-whiteboard.webp" alt="Formen verbinden"><br><b>▶ Excalidraw</b></a><br>
+      <a href="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/04-excalidraw-whiteboard.mp4"><img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/previews/04-excalidraw-whiteboard.webp" alt="Formen verbinden"><br><b>▶ Excalidraw</b></a><br>
       <sub>Formen verbinden · 0:28</sub>
     </td>
   </tr>
   <tr>
     <td align="center" valign="top" width="50%">
-      <a href="showcase/saas/03-hoppscotch-api.mp4"><img src="showcase/saas/previews/03-hoppscotch-api.webp" alt="JSON prüfen"><br><b>▶ Hoppscotch</b></a><br>
+      <a href="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/03-hoppscotch-api.mp4"><img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/previews/03-hoppscotch-api.webp" alt="JSON prüfen"><br><b>▶ Hoppscotch</b></a><br>
       <sub>JSON prüfen · 0:18</sub>
     </td>
     <td align="center" valign="top" width="50%">
-      <a href="showcase/saas/01-plausible-analytics.mp4"><img src="showcase/saas/previews/01-plausible-analytics.webp" alt="Quellen filtern"><br><b>▶ Plausible</b></a><br>
+      <a href="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/01-plausible-analytics.mp4"><img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/previews/01-plausible-analytics.webp" alt="Quellen filtern"><br><b>▶ Plausible</b></a><br>
       <sub>Quellen filtern · 0:20</sub>
     </td>
   </tr>
   <tr>
     <td align="center" valign="top" width="50%">
-      <a href="showcase/saas/05-github-issues.mp4"><img src="showcase/saas/previews/05-github-issues.webp" alt="Issue suchen"><br><b>▶ GitHub Issues</b></a><br>
+      <a href="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/05-github-issues.mp4"><img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/previews/05-github-issues.webp" alt="Issue suchen"><br><b>▶ GitHub Issues</b></a><br>
       <sub>Issue suchen · 0:20</sub>
     </td>
     <td align="center" valign="top" width="50%">
-      <a href="showcase/saas/06-tailwind-play.mp4"><img src="showcase/saas/previews/06-tailwind-play.webp" alt="Button gestalten"><br><b>▶ Tailwind Play</b></a><br>
+      <a href="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/06-tailwind-play.mp4"><img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/previews/06-tailwind-play.webp" alt="Button gestalten"><br><b>▶ Tailwind Play</b></a><br>
       <sub>Button gestalten · 0:23</sub>
     </td>
   </tr>
@@ -63,11 +63,11 @@ Sechs Web-Apps, mit V2 im nativen Modus in 1080p60 aufgenommen. Klicke auf eine 
 <details>
 <summary><b>Eine Aufnahme, sechs Vorlagen · V2 · 60 fps</b></summary>
 
-[![Dieselbe Aufgabe in Lumo mit sechs V2-Vorlagen im Querformat, Hochformat und Quadrat. Zum Vergrößern anklicken.](showcase/previews/templates.webp)](showcase/contact-sheet.png)
+[![Dieselbe Aufgabe in Lumo mit sechs V2-Vorlagen im Querformat, Hochformat und Quadrat. Zum Vergrößern anklicken.](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/previews/templates.webp)](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/contact-sheet.png)
 
-**16:9**　[Keynote Minimal](showcase/keynote-minimal_16x9.mp4) · [Gradient Launch](showcase/gradient-launch_16x9.mp4) · [Dark Devtool](showcase/dark-devtool_16x9.mp4) · [Editorial Warm](showcase/editorial-warm_16x9.mp4) · [Material Light](showcase/material-light_16x9.mp4)<br>
-**9:16**　[Social Vertical](showcase/social-vertical_9x16.mp4)<br>
-**1:1**　[Keynote Minimal](showcase/aspects/keynote-minimal_1x1.mp4) · [Gradient Launch](showcase/aspects/gradient-launch_1x1.mp4)
+**16:9**　[Keynote Minimal](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/keynote-minimal_16x9.mp4) · [Gradient Launch](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/gradient-launch_16x9.mp4) · [Dark Devtool](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/dark-devtool_16x9.mp4) · [Editorial Warm](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/editorial-warm_16x9.mp4) · [Material Light](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/material-light_16x9.mp4)<br>
+**9:16**　[Social Vertical](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/social-vertical_9x16.mp4)<br>
+**1:1**　[Keynote Minimal](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/aspects/keynote-minimal_1x1.mp4) · [Gradient Launch](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/aspects/gradient-launch_1x1.mp4)
 
 </details>
 
@@ -75,23 +75,34 @@ Sechs Web-Apps, mit V2 im nativen Modus in 1080p60 aufgenommen. Klicke auf eine 
 
 ## Installation
 
-1. [**Lade die ZIP-Datei herunter**](https://github.com/kstd123/walkthrough-video/archive/refs/heads/main.zip), entpacke sie auf einem Mac mit Apple Silicon und doppelklicke auf `install.command`. Das Skript installiert den Skill für Codex und richtet Laufzeitumgebung und Browser ein.
-2. Öffne eine neue Codex-Sitzung und probiere die mitgelieferte Demo aus.
+**V3 als Quellcode** · Die Beta der CLI ist noch nicht auf npm veröffentlicht. Zum Bauen des Entwicklungszweigs brauchst du Node.js 22.20 oder neuer und npm.
+
+**Ein Befehl für macOS, Linux und Windows mit PowerShell 7+**
+
+```sh
+git clone --depth 1 --branch feature/webcodecs-v3 https://github.com/kstd123/walkthrough-video.git && cd walkthrough-video && npm ci --ignore-scripts && npm run build && npm run link:skill
+```
+
+<details>
+<summary>Schritt für Schritt, auch für Windows mit PowerShell 5</summary>
+
+```sh
+git clone --depth 1 --branch feature/webcodecs-v3 https://github.com/kstd123/walkthrough-video.git
+cd walkthrough-video
+npm ci --ignore-scripts
+npm run build
+npm run link:skill
+```
+
+</details>
+
+Der letzte Befehl legt die CLI im lokalen Cache ab und führt `skills add ./skill` aus. Wähle Codex, Claude Code oder Cursor. Mit **Global** kannst du den Skill in mehreren Projekten nutzen. Starte eine neue Sitzung und probiere die mitgelieferte Demo aus.
 
 > Nimm mit `$walkthrough-video` eine Demo von Lumo Tasks im Quer- und Hochformat auf. Füge Maus- und Tastaturgeräusche hinzu.
 
 **Mit deiner eigenen App** · „Öffne mit `$walkthrough-video` die Seite `http://localhost:3000`, lege die Aufgabe ‚Produktstart‘ an und suche sie anschließend.“
 
-<details>
-<summary><b>Per npx für Codex, Claude Code oder Cursor installieren</b></summary>
-
-Wenn Node.js installiert ist, führe diesen Befehl aus und wähle deinen Agenten. V2 richtet die Laufzeitumgebung beim ersten Einsatz ein.
-
-```sh
-npx skills add kstd123/walkthrough-video
-```
-
-</details>
+Um nur die CLI auszuprobieren, führe die Befehle bis einschließlich `npm run build` aus und starte die [Demo im Terminal](#more-commands).
 
 ## Funktionen
 
@@ -102,20 +113,20 @@ npx skills add kstd123/walkthrough-video
   </tr>
   <tr>
     <td valign="top" width="50%"><b>📐 Drei Formate</b><br>Wähle aus sechs Vorlagen und exportiere die Aufnahme im Querformat, als Quadrat oder im Hochformat.</td>
-    <td valign="top" width="50%"><b>✂️ Lokal schneiden</b><br>Ändere Untertitel, Zoom und Timing in der Vorschau. Exportiere die MP4 ohne neue Aufnahme.</td>
+    <td valign="top" width="50%"><b>✂️ Lokal schneiden</b><br>Ändere Untertitel, Zoom und Timing in der Vorschau. Exportiere das Video ohne neue Aufnahme.</td>
   </tr>
 </table>
 
 ## Aufnahmemodi
 
-Beide Modi verwenden ein separates Chromium-Profil. Die Voreinstellung `auto` bevorzugt den nativen Modus und kann nur vor der ersten Aktion in den Standardmodus wechseln.
+Beide Modi verwenden ein separates Browserprofil. `auto` kann vor der ersten Aktion auf den Standardmodus wechseln.
 
 | Modus | Standardausgabe und Voraussetzungen |
 | --- | --- |
 | `standard` | **1080p30** · Browser im Hintergrund. Keine Freigabe für die Bildschirmaufnahme nötig. |
-| `native` | **1080p60** · Eigenes Fenster. Erfordert macOS 15 oder neuer, Metal, ein aktives Display und die Freigabe für die Bildschirmaufnahme. |
+| `native` | **1080p60** · Eigenes Fenster unter macOS 15+ oder Windows x64. Erfordert das passende Aufnahmemodul, Grafikunterstützung, ein aktives Display und die Aufnahmeberechtigung. Die Beta enthält keine signierten Aufnahmemodule. |
 
-Das Quellcode-Archiv ist nicht von Apple notarisiert. Zum Bauen des nativen Hilfsprogramms brauchst du die Xcode Command Line Tools. Nutze Testdaten, prüfe das Video vor dem Teilen und behalte die Rohdaten lokal.
+Die verfügbaren Codecs hängen vom Browser ab. Fehlt H.264 oder AAC für MP4, kann der automatische Export auf WebM mit Opus wechseln. Nutze Testdaten und prüfe das Video vor dem Teilen. Halte die Aufnahmedaten und den Offline-Editor privat.
 
 ## Dokumentation
 
@@ -124,27 +135,23 @@ Das Quellcode-Archiv ist nicht von Apple notarisiert. Zum Bauen des nativen Hilf
 <summary><b>Demo im Terminal aufnehmen und die Vorlage wechseln</b></summary>
 
 ```sh
-git clone --depth 1 https://github.com/kstd123/walkthrough-video.git
-cd walkthrough-video
-./walkthrough demo --mode standard --sfx \
-  --aspect 16:9,9:16 --out out/lumo
+node packages/cli/dist/cli.mjs demo --mode standard --sfx --aspect 16:9,9:16 --out out/lumo
 ```
 
-In `out/lumo` findest du die Videos, Titelbilder und lokalen Vorschauen. Probiere mit derselben Aufnahme eine andere Vorlage aus.
+In `out/lumo` findest du das Video und den eigenständigen HTML-Editor. Probiere mit derselben Aufnahme eine andere Vorlage im quadratischen Format aus.
 
 ```sh
-./walkthrough edit out/lumo/timeline.edit.json \
-  --template keynote-minimal --sfx --aspect 16:9,9:16 --out out/revised
+node packages/cli/dist/cli.mjs edit out/lumo/timeline.edit.json --template keynote-minimal --sfx --aspect 1:1 --out out/revised
 ```
 
 </details>
 
-[V2-Anleitung (Chinesisch)](references/v2.md) · [Storyboard](references/storyboard.md) · [Architektur (Chinesisch)](references/v2-design.md) · [SKILL.md](SKILL.md) · [V1 und andere Plattformen](references/legacy.md)
+[Anleitung (Englisch)](skill/references/guide.md) · [Storyboard](skill/references/storyboard.md) · [PR-Action](action/action.yml) · [Quellcode der Galerie](docs/index.html) · [SKILL.md](skill/SKILL.md)
 
 ---
 
 <div align="center">
 
-[MIT](LICENSE) · [Tonquellen](assets/sfx/NOTICE) · [Remotion-Lizenz](https://www.remotion.dev/docs/license) · [↑ Nach oben](#readme-top)
+[MIT](LICENSE) · [Tonquellen](packages/cli/assets/sfx/NOTICE) · [↑ Nach oben](#readme-top)
 
 </div>

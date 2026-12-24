@@ -6,13 +6,18 @@ import os from 'node:os';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
+import { developerID, receiptFor } from './sign-native.mjs';
 
 const { values } = parseArgs({ options: {
   out: { type: 'string', default: 'out/release' },
   'dry-run': { type: 'boolean', default: false },
+  'require-notarized': { type: 'boolean', default: false },
 } });
 const root = path.resolve(import.meta.dirname, '..');
 const out = path.resolve(values.out);
+const signed = values['require-notarized'] ? path.join(out, 'notarized') : undefined;
+if (signed && process.platform !== 'darwin') throw Error('Verify the signed helpers on macOS.');
+const nativeDir = platform => signed ? path.join(signed, platform) : path.join(root, 'packages/capture-' + platform);
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'wv-package-'));
 const win = process.platform === 'win32';
 const target = process.platform + '-' + process.arch;
@@ -53,10 +58,13 @@ function signature(file) {
   run('/usr/bin/codesign', ['--verify', '--strict', file], scratch);
   // An ad-hoc signature also passes --verify. Require the Developer ID leaf policy separately.
   try {
-    execFileSync('/usr/bin/codesign', ['--verify', '-R=anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists', file],
+    execFileSync('/usr/bin/codesign', ['--verify', '-R=' + developerID, file],
       { stdio: 'ignore', timeout: 10_000 });
-    return 'Developer ID verified; check notarization receipt separately';
-  } catch { return 'developer build (ad-hoc, not notarized)'; }
+    return 'Developer ID verified';
+  } catch {
+    if (signed) throw Error('A Developer ID Application signature is required.');
+    return 'developer build (ad-hoc, not notarized)';
+  }
 }
 
 function pack(dir, required, build) {
@@ -104,7 +112,7 @@ function installAndProbe(app, localNative) {
   assert.equal(doctor.native.helper, !!localNative, JSON.stringify(doctor.native));
   if (localNative) {
     const installedHelper = path.join(dir, 'node_modules', localNative.name, 'bin', win ? 'wv-capture.exe' : 'wv-capture');
-    assert.equal(digest(installedHelper), digest(path.join(root, 'packages/capture-' + target, 'bin', path.basename(installedHelper))));
+    assert.equal(digest(installedHelper), digest(path.join(nativeDir(target), 'bin', path.basename(installedHelper))));
     assert.equal(doctor.native.backend, win ? 'wgc' : 'sck');
   }
   return { standard: doctor.standard, native: doctor.native };
@@ -114,16 +122,18 @@ try {
   let localNative;
   for (const platform of targets) {
     if (!platform.startsWith(process.platform + '-')) continue;
-    const dir = path.join(root, 'packages/capture-' + platform);
+    const dir = nativeDir(platform);
     const executable = win ? 'bin/wv-capture.exe' : 'bin/wv-capture';
     const file = path.join(dir, executable);
-    if (!fs.existsSync(file) && platform !== target) continue;
+    if (!fs.existsSync(file) && platform !== target && !signed) continue;
     if (!fs.existsSync(file)) throw Error('Build the ' + target + ' helper first. See packages/NATIVE.md.');
     const meta = json(path.join(dir, 'package.json'));
     assert.equal(meta.name, '@walkthrough-video/capture-' + platform);
     assert.equal(meta.os[0] + '-' + meta.cpu[0], platform);
     if (!win) run('/usr/bin/lipo', [file, '-verify_arch', meta.cpu[0] === 'x64' ? 'x86_64' : 'arm64'], scratch);
+    const receipt = signed ? receiptFor(signed, platform, version) : undefined;
     const item = pack(dir, executable, signature(file));
+    if (receipt) item.notarization = receipt;
     if (platform === target) localNative = item;
   }
   const staging = path.join(scratch, 'cli');
