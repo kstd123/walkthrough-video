@@ -10,7 +10,7 @@ name: Refresh demo video
 
 on:
   push:
-    branches: [main]
+    branches: [main, v2]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -60,7 +60,31 @@ jobs:
           python3 -m pip install --upgrade pip
           python3 -m pip install numpy pillow
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg fontconfig fonts-dejavu-core fonts-noto-cjk
+
+      # V1 templates can refer to fonts installed only on the author's machine.
+      # Resolve missing files in this ephemeral checkout, before brand overrides.
+      - name: Validate template fonts on the Ubuntu runner
+        run: |
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          from PIL import ImageFont
+          for path in Path("templates").glob("*.json"):
+              template = json.loads(path.read_text())
+              fonts = template["font"]
+              for key in ("display", "body", "cjk"):
+                  if not Path(fonts[key]).is_file():
+                      name = fonts[key].lower()
+                      family = "monospace" if "mono" in name else "serif" if "serif" in name else "sans-serif"
+                      if key == "cjk":
+                          family += ":lang=zh-cn"
+                      if key == "display" and fonts.get("displayWeight", 400) >= 600:
+                          family += ":style=Bold"
+                      fonts[key] = subprocess.check_output(["fc-match", "-f", "%{file}", family], text=True)
+                  ImageFont.truetype(fonts[key], 24)
+              path.write_text(json.dumps(template))
+          PY
 
       # Optional: commit demo-out/timeline.edit.json (caption / zoom tweaks) and
       # re-apply those edits after the fresh recording. rerun keeps them by step index.
