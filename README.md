@@ -61,11 +61,12 @@ Six real web apps recorded in V2 native mode at 1080p60. Select a preview to wat
 
 <a name="six-templates-one-capture"></a>
 <details>
-<summary><b>One recording, six styles · V1</b></summary>
+<summary><b>One recording, six templates · V2 · 60 fps</b></summary>
 
-**[Compare the six styles](showcase/contact-sheet.png)**<br>
-[Keynote Minimal](showcase/keynote-minimal_16x9.mp4) · [Gradient Launch](showcase/gradient-launch_16x9.mp4) · [Dark Devtool](showcase/dark-devtool_16x9.mp4) · [Editorial Warm](showcase/editorial-warm_16x9.mp4) · [Material Light](showcase/material-light_16x9.mp4) · [Social Vertical](showcase/social-vertical_9x16.mp4)
+[![The same Lumo task in six V2 templates, shown in landscape, portrait and square. Open the full-size comparison.](showcase/previews/templates.webp)](showcase/contact-sheet.png)
 
+**16:9**　[Keynote Minimal](showcase/keynote-minimal_16x9.mp4) · [Gradient Launch](showcase/gradient-launch_16x9.mp4) · [Dark Devtool](showcase/dark-devtool_16x9.mp4) · [Editorial Warm](showcase/editorial-warm_16x9.mp4) · [Material Light](showcase/material-light_16x9.mp4)<br>
+**9:16**　[Social Vertical](showcase/social-vertical_9x16.mp4)<br>
 **1:1**　[Keynote Minimal](showcase/aspects/keynote-minimal_1x1.mp4) · [Gradient Launch](showcase/aspects/gradient-launch_1x1.mp4)
 
 </details>

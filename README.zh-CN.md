@@ -61,11 +61,12 @@
 
 <a name="six-templates-one-capture"></a><a name="六套模板一次录制"></a>
 <details>
-<summary><b>同一次录制，六种风格 · V1</b></summary>
+<summary><b>同一次录制，六套模板 · V2 · 60 fps</b></summary>
 
-**[对比六套模板](showcase/contact-sheet.png)**<br>
-[Keynote Minimal](showcase/keynote-minimal_16x9.mp4) · [Gradient Launch](showcase/gradient-launch_16x9.mp4) · [Dark Devtool](showcase/dark-devtool_16x9.mp4) · [Editorial Warm](showcase/editorial-warm_16x9.mp4) · [Material Light](showcase/material-light_16x9.mp4) · [Social Vertical](showcase/social-vertical_9x16.mp4)
+[![同一个 Lumo 任务在六套 V2 模板中的横屏、竖屏和方形效果。点击查看大图。](showcase/previews/templates.webp)](showcase/contact-sheet.png)
 
+**16:9**　[Keynote Minimal](showcase/keynote-minimal_16x9.mp4) · [Gradient Launch](showcase/gradient-launch_16x9.mp4) · [Dark Devtool](showcase/dark-devtool_16x9.mp4) · [Editorial Warm](showcase/editorial-warm_16x9.mp4) · [Material Light](showcase/material-light_16x9.mp4)<br>
+**9:16**　[Social Vertical](showcase/social-vertical_9x16.mp4)<br>
 **1:1**　[Keynote Minimal](showcase/aspects/keynote-minimal_1x1.mp4) · [Gradient Launch](showcase/aspects/gradient-launch_1x1.mp4)
 
 </details>

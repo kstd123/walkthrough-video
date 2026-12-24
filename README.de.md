@@ -61,11 +61,12 @@ Sechs Web-Apps, mit V2 im nativen Modus in 1080p60 aufgenommen. Klicke auf eine 
 
 <a name="six-templates-one-capture"></a><a name="sechs-templates-eine-aufnahme"></a>
 <details>
-<summary><b>Eine Aufnahme, sechs Vorlagen · V1</b></summary>
+<summary><b>Eine Aufnahme, sechs Vorlagen · V2 · 60 fps</b></summary>
 
-**[Alle sechs Vorlagen im Vergleich](showcase/contact-sheet.png)**<br>
-[Keynote Minimal](showcase/keynote-minimal_16x9.mp4) · [Gradient Launch](showcase/gradient-launch_16x9.mp4) · [Dark Devtool](showcase/dark-devtool_16x9.mp4) · [Editorial Warm](showcase/editorial-warm_16x9.mp4) · [Material Light](showcase/material-light_16x9.mp4) · [Social Vertical](showcase/social-vertical_9x16.mp4)
+[![Dieselbe Aufgabe in Lumo mit sechs V2-Vorlagen im Querformat, Hochformat und Quadrat. Zum Vergrößern anklicken.](showcase/previews/templates.webp)](showcase/contact-sheet.png)
 
+**16:9**　[Keynote Minimal](showcase/keynote-minimal_16x9.mp4) · [Gradient Launch](showcase/gradient-launch_16x9.mp4) · [Dark Devtool](showcase/dark-devtool_16x9.mp4) · [Editorial Warm](showcase/editorial-warm_16x9.mp4) · [Material Light](showcase/material-light_16x9.mp4)<br>
+**9:16**　[Social Vertical](showcase/social-vertical_9x16.mp4)<br>
 **1:1**　[Keynote Minimal](showcase/aspects/keynote-minimal_1x1.mp4) · [Gradient Launch](showcase/aspects/gradient-launch_1x1.mp4)
 
 </details>

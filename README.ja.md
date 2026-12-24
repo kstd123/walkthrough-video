@@ -61,11 +61,12 @@ URL と操作を AI に伝えると、実際の Web アプリを録画し、横�
 
 <a name="six-templates-one-capture"></a><a name="6-つのテンプレート1-回の録画から"></a>
 <details>
-<summary><b>同じ録画を 6 種類のスタイルで比較 · V1</b></summary>
+<summary><b>同じ録画を 6 種類のテンプレートで比較 · V2 · 60 fps</b></summary>
 
-**[6 種類のテンプレートを比較](showcase/contact-sheet.png)**<br>
-[Keynote Minimal](showcase/keynote-minimal_16x9.mp4) · [Gradient Launch](showcase/gradient-launch_16x9.mp4) · [Dark Devtool](showcase/dark-devtool_16x9.mp4) · [Editorial Warm](showcase/editorial-warm_16x9.mp4) · [Material Light](showcase/material-light_16x9.mp4) · [Social Vertical](showcase/social-vertical_9x16.mp4)
+[![同じ Lumo のタスクを V2 の 6 種類のテンプレートで横長・縦長・正方形に編集した比較画像。クリックで拡大。](showcase/previews/templates.webp)](showcase/contact-sheet.png)
 
+**16:9**　[Keynote Minimal](showcase/keynote-minimal_16x9.mp4) · [Gradient Launch](showcase/gradient-launch_16x9.mp4) · [Dark Devtool](showcase/dark-devtool_16x9.mp4) · [Editorial Warm](showcase/editorial-warm_16x9.mp4) · [Material Light](showcase/material-light_16x9.mp4)<br>
+**9:16**　[Social Vertical](showcase/social-vertical_9x16.mp4)<br>
 **1:1**　[Keynote Minimal](showcase/aspects/keynote-minimal_1x1.mp4) · [Gradient Launch](showcase/aspects/gradient-launch_1x1.mp4)
 
 </details>
