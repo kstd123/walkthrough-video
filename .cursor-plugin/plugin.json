@@ -1,0 +1,20 @@
+{
+  "name": "walkthrough-video",
+  "version": "2.0.0",
+  "description": "Record a real web app from a URL and a task, and render landscape and portrait product demo videos. V2 runs on Apple Silicon Macs; other systems fall back to the previous engine (V1).",
+  "author": {
+    "name": "kstd123"
+  },
+  "homepage": "https://github.com/kstd123/walkthrough-video",
+  "repository": "https://github.com/kstd123/walkthrough-video",
+  "license": "MIT",
+  "keywords": [
+    "demo-video",
+    "walkthrough",
+    "product-demo",
+    "playwright",
+    "remotion",
+    "screencast",
+    "agent-skills"
+  ]
+}
