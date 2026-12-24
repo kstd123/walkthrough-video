@@ -1,0 +1,30 @@
+name: WebCodecs
+on:
+  push:
+    branches: [feature/webcodecs-v3, main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: webcodecs-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  platform:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.12.0'
+      - name: Install the browser controller only
+        run: npm install --prefix tests --ignore-scripts --no-audit --no-fund playwright-core@1.66.1
+      - name: Round trip numbered frames at 1080p60
+        run: node tests/platform.mjs
