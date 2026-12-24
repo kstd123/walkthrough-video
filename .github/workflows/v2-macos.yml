@@ -15,7 +15,8 @@ concurrency:
 
 jobs:
   apple-silicon:
-    runs-on: macos-15
+    # The runner image and the Swift deployment target are independent.
+    runs-on: macos-26
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
