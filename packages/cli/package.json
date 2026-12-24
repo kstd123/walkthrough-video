@@ -1,0 +1,37 @@
+{
+  "name": "walkthrough-video",
+  "version": "3.0.0-beta.1",
+  "description": "Record real web workflows, edit camera moves and export product videos locally with WebCodecs.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "walkthrough-video": "dist/cli.mjs",
+    "walkthrough": "dist/cli.mjs"
+  },
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kstd123/walkthrough-video.git",
+    "directory": "packages/cli"
+  },
+  "files": [
+    "dist",
+    "templates",
+    "assets",
+    "examples/lumo-tasks",
+    "LICENSE",
+    "README.md"
+  ],
+  "dependencies": {
+    "playwright-core": "1.66.1",
+    "image-size": "2.4.0",
+    "pngjs": "7.0.0",
+    "jpeg-js": "0.4.4"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

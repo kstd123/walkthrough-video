@@ -2,15 +2,24 @@
   "compilerOptions": {
     "target": "ES2023",
     "module": "NodeNext",
-    "jsx": "react-jsx",
     "noEmit": true,
     "strict": true,
     "allowJs": true,
     "skipLibCheck": true,
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
-    "types": ["node", "react"],
-    "lib": ["DOM", "DOM.Iterable", "ES2023"]
+    "types": [
+      "node",
+      "dom-webcodecs"
+    ],
+    "lib": [
+      "DOM",
+      "DOM.Iterable",
+      "ES2023"
+    ]
   },
-  "include": ["v2/**/*", "tests/**/*.ts"]
+  "include": [
+    "packages/cli/src/**/*",
+    "tests/**/*.ts"
+  ]
 }

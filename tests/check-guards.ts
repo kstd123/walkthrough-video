@@ -5,9 +5,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import sharp from 'sharp';
-import { read, root, save, type Box } from '../v2/common.ts';
-import { main } from '../v2/main.ts';
+import { PNG } from 'pngjs';
+import { read, root, save, type Box } from '../packages/cli/src/common.ts';
+import { main } from '../packages/cli/src/main.ts';
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wv-lumo-'));
 const source = path.join(root, 'examples/lumo-tasks/index.html');
@@ -47,8 +47,8 @@ try {
   for (const b of boxes) {
     const left = Math.floor((b.x + b.w / 2) * tl.capture.width / tl.viewport.width);
     const top = Math.floor((b.y + b.h / 2) * tl.capture.height / tl.viewport.height);
-    const pixel = await sharp(frame).extract({ left, top, width: 1, height: 1 })
-      .removeAlpha().raw().toBuffer();
+    const image=PNG.sync.read(fs.readFileSync(frame));
+    const offset=(top*image.width+left)*4, pixel=image.data.subarray(offset,offset+3);
     assert.deepEqual([...pixel], [37, 43, 54]);
   }
   console.log('Both selectors and both names are opaque in the sealed frame');

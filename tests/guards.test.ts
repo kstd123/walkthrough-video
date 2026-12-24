@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { planFromTask } from '../scripts/auto.mjs';
-import { mergePrivacy } from '../scripts/privacy.mjs';
-import { checkPreviewFlags, unsafeAction } from '../scripts/safety.mjs';
-import { main } from '../v2/main.ts';
-import { read, type Options } from '../v2/common.ts';
+import { planFromTask } from '../packages/cli/src/auto.mjs';
+import { mergePrivacy } from '../packages/cli/src/privacy.mjs';
+import { checkPreviewFlags, unsafeAction } from '../packages/cli/src/safety.mjs';
+import { main } from '../packages/cli/src/main.ts';
+import { read, type Options } from '../packages/cli/src/common.ts';
 
 const button = (id: string, text: string, extra = {}) => ({
   id, selector: '#' + id, text, tag: 'button', type: 'button', overlay: true, ...extra,

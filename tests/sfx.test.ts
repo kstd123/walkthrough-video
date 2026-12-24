@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { root, type Options } from '../v2/common.ts';
-import { mixEffects } from '../v2/sfx.ts';
-import type { Plan } from '../v2/plan.ts';
+import { root, type Options } from '../packages/cli/src/common.ts';
+import { mixEffects } from '../packages/cli/src/sfx.ts';
+import type { Plan } from '../packages/cli/src/plan.ts';
 
 const rate = 44100;
 function render(sounds: Plan['sounds'], opts: Options = { sfx: true }, hz = rate) {

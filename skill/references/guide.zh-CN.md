@@ -1,0 +1,31 @@
+# Walkthrough Video 测试版使用指南
+
+## 首次准备
+
+macOS 和 Linux 使用 Skill 目录里的 `bin/walkthrough`，Windows 使用 `bin/walkthrough.cmd`。下文的 `walkthrough` 代表启动器的绝对路径。相对输出目录以调用者所在位置为准。
+
+当前测试版尚未发布到 npm。请在已核验的 feature/webcodecs-v3 检出目录内用 Node 22.20+ 和 npm 依次运行 `npm ci --ignore-scripts`、`npm run build`、`npm run link:skill`。最后一步打包本地引擎、准备用户缓存并安装轻量 Skill。只准备缓存可改用 `npm run link:skill -- --cache-only`。已有可信 tgz 时，首次运行也可以将环境变量 `WV_CLI_TARBALL` 设为本地包的绝对路径。请勿安装同名的未知来源 npm 包。
+
+启动器优先使用现成的 Node。缺少合适版本时，启动器会将对应平台的 Node 24.12.0 下载到用户缓存并校验 SHA-256。可用 `WV_HOME` 指定缓存位置。源码安装阶段仍需 Node 和 npm。
+
+## 录制与交付
+
+```sh
+walkthrough doctor
+walkthrough demo --mode standard --sfx --aspect 16:9,9:16 --out out/lumo
+walkthrough auto --url http://localhost:3000 --task "新建一个任务，然后搜索它" --sfx --out out/product
+```
+
+- 标准模式使用独立临时浏览器，默认 1080p30。原生模式默认 1080p60，需匹配平台的采集助手、图形支持、权限及唤醒的显示器。Mac 需 macOS 15 或以上版本。测试版源码安装不包含已签名的原生助手。
+- 自动模式只在第一次操作前允许回退。使用测试数据。等待提交结果超时时先核对实际状态，禁止直接重放提交。需要额外遮罩时在本地准备 `{"selectors":["#account"],"usernames":["Demo User"]}` 并指定 `--privacy-rules FILE`。
+- `--aspect 16:9,1:1,9:16` 可由一次素材导出三种比例。自动选择可用的 MP4 或 WebM。明确要求 MP4 时使用 `--format mp4 --codec h264`。浏览器需要支持相应的音视频编码。
+- `--sfx` 使用随附的鼠标点击和 Topre 按键录音。自备且有使用权的 48 kHz 单声道 16 位 PCM WAV 可用 `--audio-file FILE`。需要本机旁白时选择 `--voice`。仅在明确希望加片尾署名时启用 `--credit`。
+- 打开离线 HTML，选择镜头，检查高清帧并调整字幕、倍率、锁定和停留时间。试剪静音。保存修改文件后执行以下命令，用原始素材恢复音效并导出新版。
+
+```sh
+walkthrough edit out/lumo/timeline.edit.json --changes walkthrough-changes.json --sfx --out out/revised
+```
+
+## 故障恢复
+
+缺少浏览器时可设置 `WV_BROWSER_PATH` 指向可信 Chrome 或 Edge，或允许自动准备 Chrome for Testing。设置 `WV_OFFLINE=1` 可阻止自动下载运行环境。空间不足时换输出路径或用 `--no-preview` 跳过离线预览。编码失败时保留原素材并按当前浏览器能力重试导出。修改文件必须对应同一 captureId 和步骤 ID。原始录制、离线预览及时间线都应留在本机，分享前逐帧检查成片。

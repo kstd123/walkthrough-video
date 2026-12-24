@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs';
-import sharp from 'sharp';
-import { compile, duration, smooth } from '../v2/plan.ts';
-import { pickMode, read, root, mkdir, type Timeline } from '../v2/common.ts';
-import { captureLayout, stepId } from '../v2/record.ts';
-import { indexStandardFrames, masksAt, seal } from '../v2/source.ts';
-import { quality } from '../v2/quality.ts';
-import { safeMedia } from '../v2/render.ts';
+import {PNG} from 'pngjs';
+import jpeg from 'jpeg-js';
+import { compile, duration, smooth } from '../packages/cli/src/plan.ts';
+import { pickMode, read, root, mkdir, type Timeline } from '../packages/cli/src/common.ts';
+import { captureLayout, stepId } from '../packages/cli/src/record.ts';
+import { indexStandardFrames, masksAt, seal } from '../packages/cli/src/source.ts';
+import { quality } from '../packages/cli/src/quality.ts';
+import { safeMedia } from '../packages/cli/src/render.ts';
 
 const panel = { x: 400, y: 180, w: 480, h: 400 };
 const t = (): Timeline => ({
@@ -187,15 +188,11 @@ test('unknown privacy span blocks export, known rectangle is opaque', async () =
     tl.frames = [{ idx: 0, t: 0, file: '0.jpg' }];
     tl.privacy.samples = [{ t: 0, boxes: [{ x: 40, y: 20, w: 60, h: 40 }] }];
     mkdir(path.join(dir, 'private'));
-    await sharp({ create: { width: 2560, height: 1600, channels: 3, background: 'white' } })
-      .jpeg()
-      .toFile(path.join(dir, 'private/0.jpg'));
+    const white=Buffer.alloc(2560*1600*4,255);
+    fs.writeFileSync(path.join(dir,'private/0.jpg'),jpeg.encode({data:white,width:2560,height:1600},90).data);
     await seal(dir, tl);
-    const pixel = await sharp(path.join(dir, 'safe/0.png'))
-      .extract({ left: 100, top: 60, width: 1, height: 1 })
-      .removeAlpha()
-      .raw()
-      .toBuffer();
+    const image=PNG.sync.read(fs.readFileSync(path.join(dir,'safe/0.png')));
+    const offset=(60*image.width+100)*4, pixel=image.data.subarray(offset,offset+3);
     assert.deepEqual([...pixel], [37, 43, 54]);
   } finally {
     fs.rmSync(dir, { force: true, recursive: true });
@@ -245,7 +242,7 @@ test('repeated frame references during scroll require review', () => {
   assert.ok(q.warnings.includes('Scroll cadence needs review'));
 });
 test('voice reserves space without mutating the source or retiming recorded feedback', async () => {
-  const { prepareSpeech } = await import('../v2/audio.ts');
+  const { prepareSpeech } = await import('../packages/cli/src/audio.ts');
   const tl = t(),
     doc = {
       steps: [
@@ -269,18 +266,18 @@ test('voice reserves space without mutating the source or retiming recorded feed
   assert.deepEqual(snapshot, tl);
 });
 test('refuse unsafe requests before opening a browser or touching a target', async () => {
-  const { record } = await import('../v2/record.ts');
+  const { record } = await import('../packages/cli/src/record.ts');
   await assert.rejects(record({}, '', root, { task: '新建任务，然后删除它' }), /Unsafe/);
 });
 test('mode and output options are validated before capture', async () => {
-  const { main } = await import('../v2/main.ts');
+  const { main } = await import('../packages/cli/src/main.ts');
   await assert.rejects(main(['demo', '--quality', '8k']), /quality/);
   await assert.rejects(main(['demo', '--mode', 'unknown']), /mode/);
   await assert.rejects(main(['demo', '--template', '../unknown']), /template/);
 });
 
 test('local player exports scoped edits, with immutable source and no command injection', async () => {
-  const { changeSteps, localModel } = await import('../v2/editor.ts');
+  const { changeSteps, localModel } = await import('../packages/cli/src/editor.ts');
   const doc = {
     source: { captureId: 'local' },
     steps: [{ id: 'one', step: 0, caption: 'one', target: '#private-selector' }],

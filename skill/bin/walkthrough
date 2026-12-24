@@ -1,0 +1,52 @@
+#!/bin/sh
+# Private, checksum-verified runtime. Never modifies startup files or the system PATH.
+set -eu
+umask 077
+here=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
+if command -v node >/dev/null && node -e 'process.exit(parseInt(process.versions.node)*1000+Number(process.versions.node.split(/\./)[1]) >= 22020 ? 0 : 1)' >/dev/null 2>&1; then
+  exec node "$here/bootstrap.mjs" "$@"
+fi
+
+version=v24.12.0
+os=$(uname -s)
+cpu=$(uname -m)
+case "$os-$cpu" in
+  Darwin-arm64) target=darwin-arm64; sha=319f221adc5e44ff0ed57e8a441b2284f02b8dc6fc87b8eb92a6a93643fd8080 ;;
+  Darwin-x86_64) target=darwin-x64; sha=b82ea4c62fd08e250cab59d625e75d77cc5b0a3d60c6698ebee4545c88a169c5 ;;
+  Linux-aarch64|Linux-arm64) target=linux-arm64; sha=9b2a2eeb98a8eb37361224e2a1d060300ad2dd143af58dfdb16de785df0f1228 ;;
+  Linux-x86_64) target=linux-x64; sha=6159227e0af7d7c3c6bb2fa900452b04a6cb8841a702a79acc613209d70b04d0 ;;
+  *) echo "Install Node 22.20+ for $os-$cpu, then try again." >&2; exit 1 ;;
+esac
+cache=${WV_HOME:-${XDG_CACHE_HOME:-"$HOME/.cache"}/walkthrough-video}
+runtime=$cache/node-$version-$target
+if [ ! -x "$runtime/bin/node" ]; then
+  [ "${WV_OFFLINE:-0}" != 1 ] || { echo 'Node 22.20+ is missing and WV_OFFLINE=1.' >&2; exit 1; }
+  mkdir -p "$cache"
+  work=$(mktemp -d "$cache/.node.XXXXXXXX")
+  trap 'rm -rf "$work"' EXIT
+  trap 'exit 130' HUP INT TERM
+  url="https://nodejs.org/dist/$version/node-$version-$target.tar.gz"
+  echo "Preparing Node $version for $target..." >&2
+  if command -v curl >/dev/null; then
+    curl --proto '=https' --retry 2 -fsS "$url" -o "$work/node.tgz"
+  else
+    wget -q "$url" -O "$work/node.tgz"
+  fi
+  if command -v sha256sum >/dev/null; then
+    actual=$(sha256sum < "$work/node.tgz")
+  else
+    actual=$(shasum -a 256 < "$work/node.tgz")
+  fi
+  [ "${actual%% *}" = "$sha" ] || { echo 'Node archive checksum mismatch.' >&2; exit 1; }
+  tar -xzf "$work/node.tgz" -C "$work"
+  # rename(2) is atomic even when another launcher has just finished installing.
+  "$work/node-$version-$target/bin/node" -e '
+    const fs=require("node:fs"),[stage,dest]=process.argv.slice(1);
+    try { fs.renameSync(stage,dest) } catch(e) {
+      if(!fs.existsSync(dest+"/bin/node")) throw e
+    }' "$work/node-$version-$target" "$runtime"
+  rm -rf "$work"
+  trap - EXIT
+fi
+export PATH="$runtime/bin:$PATH"
+exec "$runtime/bin/node" "$here/bootstrap.mjs" "$@"

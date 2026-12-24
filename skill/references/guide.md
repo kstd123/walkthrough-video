@@ -1,0 +1,44 @@
+# Walkthrough Video · Beta guide
+
+## First run
+
+The agent runs the adjacent `bin/walkthrough` or `bin/walkthrough.cmd`. Examples below use `walkthrough` as shorthand for its absolute path. Relative output paths resolve from the caller's working directory.
+
+The beta CLI is not public on npm. In the trusted feature/webcodecs-v3 checkout, use Node 22.20+ and npm, then run `npm ci --ignore-scripts`, `npm run build` and `npm run link:skill`. The last step packs the local CLI, puts it in the user cache and runs the skills installer against the small local skill directory. To populate the cache without installing any agent, use `npm run link:skill -- --cache-only`. A linked checkout can also run its built CLI directly. Do not substitute an unverified package from a registry.
+
+A separately installed shell can use a trusted, absolute `WV_CLI_TARBALL` path once to populate the same cache. `WV_HOME` overrides the cache directory. A missing Node runtime triggers an official Node 24.12.0 download with SHA-256 verification. The installer needs Node and npm to prepare the beta from source. Nothing changes shell startup files or system PATH.
+
+## Capture
+
+```sh
+walkthrough doctor
+walkthrough demo --mode standard --sfx --aspect 16:9,9:16 --out out/lumo
+walkthrough auto --url http://localhost:3000 --task "Create a task, then search for it" --sfx --out out/product
+```
+
+The first command checks the environment. Standard uses headless Chromium and exports 1080p30 by default. Native targets 1080p60 in a dedicated window on a supported Mac or Windows desktop with the matching helper, graphics support, screen access and an awake display. macOS requires version 15 or later. Native support depends on your installed helper and desktop session. The source beta does not install signed helpers. Use `auto` for projects to allow a fallback before the first action, or `native` to require window capture.
+
+Run approved tests in a disposable browser state. Put extra mask selectors and sensitive names in a local privacy file, for example `{"selectors":["#account"],"usernames":["Demo User"]}`. Pass `--privacy-rules FILE`. Inspect the masked result before sharing.
+
+## Export and edit
+
+- Use `--format mp4 --codec h264` to require H.264 and, for sound, AAC. Automatic delivery can use WebM and Opus if the browser lacks these codecs. `--codec vp9 --format webm` requests WebM. Check the report for the actual format.
+- Use `--aspect 16:9,1:1,9:16` and `--template gradient-launch`. Other templates are keynote-minimal, dark-devtool, editorial-warm, material-light and social-vertical.
+- Pass `--frames`, `--gif` or `--webp` for review frames and animations. Check `--max-size 5MB` with your chosen animation.
+- `--sfx` uses the included mouse and Topre recordings. `--no-sfx` mutes them. `--audio-file FILE` accepts a local 48 kHz mono 16-bit PCM WAV you have permission to use. `--voice` needs local macOS or Windows voices. `--credit` adds an optional closing acknowledgement.
+- In the standalone HTML file, pause, step through frames, switch to full resolution, select a shot and edit the caption, framing or hold. Trial edits mute the audio. Save changes as JSON and run the following command to regenerate sound and export a new cut.
+
+```sh
+walkthrough edit out/lumo/timeline.edit.json --changes walkthrough-changes.json --sfx --out out/revised
+```
+
+## Recovery
+
+| Symptom | Next step |
+| --- | --- |
+| Missing browser | Use a trusted system Chrome or Edge. Alternatively set `WV_BROWSER_PATH` to its executable. The system can cache Chrome for Testing when online. Set `WV_OFFLINE=1` to prevent automatic runtime downloads. |
+| Failed native capture | Check helper version, permission, graphics and display. Use standard before any action if the user accepts it. |
+| Action failed | Inspect the partial steps and actual application state. Never replay a submission blindly. |
+| Insufficient disk | The offline review contains sealed media. Use `--no-preview` to omit it or choose a writable output volume with more space. |
+| Frame or codec failure | Check the real output, select a supported codec and retry export with the saved timeline. |
+| Edit mismatch | Match captureId and original step IDs. Never force an edit file onto another capture. |

@@ -24,8 +24,9 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24.12.0'
-      - name: Install the browser controller only
-        run: npm install --prefix tests --ignore-scripts --no-audit --no-fund playwright-core@1.66.1
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: npm run check
       - name: Round trip numbered frames at 1080p60
         run: node tests/platform.mjs
       - name: Build Windows Graphics Capture helper
@@ -34,3 +35,15 @@ jobs:
       - name: Compile and validate both macOS architectures
         if: runner.os == 'macOS'
         run: node packages/capture-darwin-arm64/build.mjs arm64 x64
+      - name: Pack and resolve platform packages offline
+        run: node scripts/pack-native.mjs --out out/release --dry-run
+      - run: npm test
+      - name: Exercise Windows native capture on a temporary window
+        if: runner.os == 'Windows'
+        run: node tests/native-live.ts --if-available
+      - name: Install the packed CLI and run the standalone Skill from a fresh cache
+        run: node tests/install.mjs
+      - name: Verify codec fallback, six templates, three ratios and offline editor
+        run: npm run test:media
+      - name: Exercise action guards and masked pixels
+        run: npm run test:guards
