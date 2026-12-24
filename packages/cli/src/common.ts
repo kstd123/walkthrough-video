@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-export {native, status, nativeAvailable, pickMode} from './native.ts';
+export { native, status, nativeAvailable, pickMode } from './native.ts';
 export const root = path.resolve(import.meta.dirname, '..');
 export const read = (file: string) => JSON.parse(fs.readFileSync(file, 'utf8'));
 export function save(file: string, value: unknown) {

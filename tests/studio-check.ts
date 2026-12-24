@@ -65,6 +65,9 @@ try {
     const ctx = source.getContext('2d')!;
     ctx.fillStyle = '#129ab1';
     ctx.fillRect(0, 0, source.width, source.height);
+    // High-frequency detail makes a stale proxy visibly different from HD.
+    ctx.fillStyle = '#fff';
+    for (let x = 1010; x < 1390; x += 4) ctx.fillRect(x, 400, 2, 80);
     ctx.font = '600 32px "Walkthrough Inter"';
     const words = wrapText(
       ctx,
@@ -125,6 +128,16 @@ try {
           const last = p.frames.length - 1;
           drawFrame(ctx, p, { image }, last);
           const noCredit = c.toDataURL();
+          if (p.template.id === 'gradient-launch') {
+            // The plan, file and camera are unchanged. A replacement bitmap
+            // must still invalidate the scaled crop on this same canvas.
+            const thumbnail = await createImageBitmap(png, { resizeWidth: 480 });
+            drawFrame(ctx, p, { image: thumbnail }, last);
+            if (c.toDataURL() === noCredit) throw Error('Old crop survived a resolution switch');
+            drawFrame(ctx, p, { image }, last);
+            if (c.toDataURL() !== noCredit) throw Error('Full resolution crop was not restored');
+            thumbnail.close();
+          }
           p.brand.credit = true;
           drawFrame(ctx, p, { image }, last);
           if (c.toDataURL() === noCredit) throw Error('Missing opt-in credit');
@@ -173,9 +186,12 @@ try {
   await page.click('#next');
   await page.waitForSelector('canvas[data-frame="1"]');
   await page.click('#prev');
+  await page.waitForSelector('canvas[data-frame="0"][data-quality=proxy]');
+  const proxy = await canvas.evaluate((c) => (c as HTMLCanvasElement).toDataURL());
   await page.click('#hd');
   await page.waitForSelector('canvas[data-frame="0"][data-quality=full]');
   const pixels = await canvas.evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+  assert.notEqual(proxy === pixels, true, 'Proxy pixels reused in HD');
   // Same source file and frame, independently loaded export bundle.
   const reference = await browser.newPage();
   await reference.addScriptTag({ content: bundle.outputFiles[0].text });

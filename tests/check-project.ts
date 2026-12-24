@@ -4,7 +4,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { read, type Timeline } from '../packages/cli/src/common.ts';
 import { safeMedia, verify } from '../packages/cli/src/render.ts';
-import {withBrowserPool} from '../packages/cli/src/browser.ts';
+import { withBrowserPool } from '../packages/cli/src/browser.ts';
 import type { Plan } from '../packages/cli/src/plan.ts';
 
 // Strict mode is for the bundled, two-aspect Lumo demo in CI and on a real Mac.
@@ -30,7 +30,9 @@ for (const name of names) {
   for (const render of report.renders) {
     assert.equal(tl.captureId, render.captureId);
     const plan: Plan = read(render.plan);
-    const {output:result,decodedMotion:motion}=await withBrowserPool(()=>verify(render.file,plan,tl));
+    const { output: result, decodedMotion: motion } = await withBrowserPool(() =>
+      verify(render.file, plan, tl),
+    );
     assert.equal(result.decodedFrames, render.output.decodedFrames);
     assert.equal(result.color_space, 'bt709');
     if (mode) {
@@ -44,7 +46,7 @@ for (const name of names) {
       }
       assert.ok(plan.sounds.some((s) => s.kind === 'click'));
       assert.ok(plan.sounds.some((s) => s.kind === 'typing'));
-      assert.ok(result.audio?.samples && result.audio.peak>0,'Missing audible track');
+      assert.ok(result.audio?.samples && result.audio.peak > 0, 'Missing audible track');
     }
     let prev = -1;
     for (const [i, f] of plan.frames.entries()) {
@@ -55,8 +57,7 @@ for (const name of names) {
       assert.ok(f.t >= prev, 'time reversal at ' + i);
       prev = f.t;
     }
-    for (const f of new Set(plan.frames.map((f) => f.file).filter(Boolean)))
-      safeMedia(report.capture, f);
+    for (const f of new Set(plan.frames.map((f) => f.file).filter(Boolean))) safeMedia(report.capture, f);
     assert.ok(fs.statSync(render.poster).size > 100);
     if (render.review) assert.ok(fs.existsSync(render.review));
 

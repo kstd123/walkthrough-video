@@ -31,9 +31,17 @@ function rect(ctx: Context, x: number, y: number, w: number, h: number, r: numbe
   ctx.roundRect(x, y, w, h, r);
 }
 
+// Keep sublayers on the destination's raster backend. Reading a GPU texture
+// into a software canvas can otherwise cause a backend switch mid-seek, with
+// different rounding on the next draw of the same translucent shadow.
+function layer(destination: Context, alpha = true) {
+  const { willReadFrequently } = destination.getContextAttributes();
+  return document.createElement('canvas').getContext('2d', { alpha, willReadFrequently })!;
+}
+
 // Subpixel gradients have no fine detail. Keep their raster small, but always
 // composite the product, lettering and cursor at the full output resolution.
-let mesh: Context | undefined;
+const meshes = new WeakMap<Context, Context>();
 function background(ctx: Context, p: Plan, t: number) {
   const {
     width: w,
@@ -42,7 +50,8 @@ function background(ctx: Context, p: Plan, t: number) {
   } = p;
   const colors: string[] = bg.colors || [];
   if (bg.type === 'mesh' || bg.type === 'blobs') {
-    const c = (mesh ??= document.createElement('canvas').getContext('2d', { alpha: false })!);
+    let c = meshes.get(ctx);
+    if (!c) meshes.set(ctx, (c = layer(ctx, false)));
     const x = Math.round((450 * w) / Math.max(w, h)),
       y = Math.round((450 * h) / Math.max(w, h));
     if (c.canvas.width !== x || c.canvas.height !== y) {
@@ -68,7 +77,13 @@ function background(ctx: Context, p: Plan, t: number) {
       c.fillRect(-1, -1, 2, 2);
       c.restore();
     }
+
+    // A mesh has smooth colour ramps only. Bilinear interpolation avoids
+    // cubic overshoot on those ramps. Restore high-quality product sampling.
+    ctx.save();
+    ctx.imageSmoothingQuality = 'medium';
     ctx.drawImage(c.canvas, 0, 0, w, h);
+    ctx.restore();
     return;
   }
   if (bg.type === 'linear') {
@@ -199,18 +214,32 @@ function card(ctx: Context, p: Plan, f: Frame, u: number, alpha: number) {
   ctx.restore();
 }
 
-let pointer: Path2D | undefined;
-function application(
-  ctx: Context,
-  p: Plan,
-  image: CanvasImageSource,
-  f: Frame,
-  u: number,
-  accent: string,
-) {
-  const { win, template: t, vw, vh } = p;
-  const bar = t.frame.style === 'browser' ? 42 * u : 0;
-  const r = t.frame.radius * u;
+// The wide shadow is expensive on software rasterizers. Cache one immutable
+// decoration layer per destination, never the product image, logo or pointer.
+// Both review qualities can safely share this layer at full delivery resolution.
+type Decoration = { key: string; ctx: Context };
+const decorations = new WeakMap<Context, Decoration>();
+function decoration(destination: Context, p: Plan, u: number, bar: number, r: number) {
+  const { win, template: t } = p;
+  const key = JSON.stringify([
+    p.width,
+    p.height,
+    win.x,
+    win.y,
+    win.w,
+    win.h,
+    r,
+    bar,
+    t.frame.chrome,
+    p.brand.name,
+    family(p),
+  ]);
+  const existing = decorations.get(destination);
+  if (existing?.key === key) return existing.ctx.canvas;
+  const ctx = existing?.ctx ?? layer(destination);
+  const { canvas } = ctx;
+  canvas.width = p.width;
+  canvas.height = p.height;
   ctx.save();
   ctx.translate(win.x, win.y);
   rect(ctx, 0, -bar, win.w, win.h + bar, r);
@@ -241,6 +270,84 @@ function application(
       const label = fit(ctx, p, p.brand.name, win.w * 0.39, 24 * u, 16 * u, 400, 0);
       textBlock(ctx, label, win.w / 2, -(bar + label.height) / 2, '#80828a');
     }
+  }
+  ctx.restore();
+  decorations.set(destination, { key, ctx });
+  return canvas;
+}
+
+// A stationary camera often holds one sealed bitmap across several frames.
+// Rasterize the scaled crop only once. A different ImageBitmap (including a
+// full-resolution replacement of a proxy) always forces a fresh raster.
+type Crop = { ctx: Context; source: ImageBitmap; key: string };
+const crops = new WeakMap<Context, Crop>();
+function product(
+  ctx: Context,
+  p: Plan,
+  n: number,
+  image: CanvasImageSource,
+  tx: number,
+  ty: number,
+  w: number,
+  h: number,
+) {
+  const { win, frames } = p;
+  const frame = frames[n];
+  const matches = (other: Frame | undefined) =>
+    other &&
+    !other.card &&
+    frame.file === other.file &&
+    other.camera.x === frame.camera.x &&
+    other.camera.y === frame.camera.y &&
+    other.camera.z === frame.camera.z;
+  if (!(image instanceof ImageBitmap) || (!matches(frames[n - 1]) && !matches(frames[n + 1]))) {
+    ctx.drawImage(image, tx, ty, w, h);
+    return;
+  }
+  const left = Math.floor(win.x),
+    top = Math.floor(win.y);
+  const x = left - win.x,
+    y = top - win.y;
+  const width = Math.ceil(win.w - x),
+    height = Math.ceil(win.h - y);
+  const key = [width, height, x, y, tx, ty, w, h].join(',');
+  const current = crops.get(ctx);
+  if (current?.source === image && current.key === key) {
+    ctx.drawImage(current.ctx.canvas, x, y);
+    return;
+  }
+  const crop = current?.ctx ?? layer(ctx);
+  const { canvas } = crop;
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  crop.clearRect(0, 0, width, height);
+  crop.imageSmoothingQuality = 'high';
+  crop.drawImage(image, tx - x, ty - y, w, h);
+  crops.set(ctx, { ctx: crop, source: image, key });
+  ctx.drawImage(canvas, x, y);
+}
+
+let pointer: Path2D | undefined;
+function application(
+  ctx: Context,
+  p: Plan,
+  image: CanvasImageSource,
+  n: number,
+  u: number,
+  accent: string,
+) {
+  const f = p.frames[n];
+  const { win, template: t, vw, vh } = p;
+  const bar = t.frame.style === 'browser' ? 42 * u : 0;
+  const r = t.frame.radius * u;
+  ctx.drawImage(decoration(ctx, p, u, bar, r), 0, 0);
+  ctx.save();
+  ctx.translate(win.x, win.y);
+  rect(ctx, 0, -bar, win.w, win.h + bar, r);
+  ctx.clip();
+  if (bar) {
     ctx.beginPath();
     ctx.rect(0, 0, win.w, win.h);
     ctx.clip();
@@ -248,7 +355,7 @@ function application(
   const s = Math.max(win.w / vw, win.h / vh) * f.camera.z;
   const tx = win.w / 2 - f.camera.x * s,
     ty = win.h / 2 - f.camera.y * s;
-  ctx.drawImage(image, tx, ty, vw * s, vh * s);
+  product(ctx, p, n, image, tx, ty, vw * s, vh * s);
   if (f.cursor) {
     ctx.translate(tx + f.cursor.x * s, ty + f.cursor.y * s);
     ctx.scale(u, u);
@@ -343,7 +450,24 @@ export function drawFrame(ctx: Context, p: Plan, assets: LoadedAssets, n: number
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  background(ctx, p, n / p.fps);
+  // Do not resample a moving background underneath the opaque app window.
+  // An integer inset keeps every subpixel of the rounded corners and shadow.
+  if (!f.card) {
+    const box = p.win,
+      padding = Math.ceil(p.template.frame.radius * u) + 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, p.width, p.height);
+    ctx.rect(
+      Math.floor(box.x) + padding,
+      Math.floor(box.y) + padding,
+      box.w - 2 * padding,
+      box.h - 2 * padding,
+    );
+    ctx.clip('evenodd');
+    background(ctx, p, n / p.fps);
+    ctx.restore();
+  } else background(ctx, p, n / p.fps);
   if (f.card) card(ctx, p, f, u, alpha);
   else {
     if (p.height > p.width) {
@@ -359,7 +483,7 @@ export function drawFrame(ctx: Context, p: Plan, assets: LoadedAssets, n: number
       );
       textBlock(ctx, name, p.width / 2, p.height * 0.08, p.template.colors.text);
     }
-    application(ctx, p, assets.image!, f, u, accent);
+    application(ctx, p, assets.image!, n, u, accent);
     caption(ctx, p, n, u, accent);
   }
   if (assets.logo) logo(ctx, p, assets.logo, n, u, alpha);

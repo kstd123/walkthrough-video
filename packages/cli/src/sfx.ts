@@ -5,7 +5,7 @@ import type { Plan } from './plan.ts';
 
 const bank = new Map<string, Float32Array>();
 
-// Same endpoint-aligned interpolation and peak normalization as scripts/polish.py.
+// Preserve the original endpoint-aligned interpolation and peak normalization.
 // The ten bundled recordings are mono PCM16. Missing assets must be visible at setup/render time.
 function sample(name: string, rate: number) {
   const key = name + '@' + rate;

@@ -1,11 +1,7 @@
 {
   "title": "Lumo Tasks",
   "tagline": "Plan the week. Ship the work.",
-  "url": "http://127.0.0.1:4173/",
-  "serve": {
-    "command": "python3 -m http.server 4173 --bind 127.0.0.1",
-    "cwd": "."
-  },
+  "url": "./index.html",
   "viewport": {
     "width": 1440,
     "height": 900

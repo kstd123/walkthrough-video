@@ -2,12 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
-import {
-  buildEditTimeline,
-  readEditTimeline,
-  resolveFromTimeline,
-  actionChanges,
-} from './timeline.mjs';
+import { buildEditTimeline, readEditTimeline, resolveFromTimeline, actionChanges } from './timeline.mjs';
 import { analyzeDiff, buildLaunchStoryboard, writeLaunchPack } from './diff_launch.mjs';
 import { root, mkdir, save, read, type Options, type Timeline } from './common.ts';
 import { splitClauses, detectIntent } from './auto.mjs';
@@ -21,9 +16,9 @@ import { prepareSpeech } from './audio.ts';
 import { preview } from './preview.ts';
 import { quality } from './quality.ts';
 import { loadSource } from './media.ts';
-import {withBrowserPool} from './browser.ts';
-import {pcmData} from './speech.ts';
-import {rate,selectDelivery,sizeBudget} from './codec-policy.ts';
+import { withBrowserPool } from './browser.ts';
+import { pcmData } from './speech.ts';
+import { rate, selectDelivery, sizeBudget } from './codec-policy.ts';
 
 export function parse(args: string[]) {
   const opts: Options = { _: [] };
@@ -96,8 +91,7 @@ function present(tl: Timeline, edit: Options, opts: Options, template: string, l
   const doc = structuredClone(edit);
   const brand = opts.brand && opts.brand !== 'none' ? read(opts.brand) : {};
   if (typeof brand.logo === 'string') brand.logo = { path: brand.logo };
-  if (brand.logo?.path)
-    opts.logo = path.resolve(path.dirname(path.resolve(opts.brand)), brand.logo.path);
+  if (brand.logo?.path) opts.logo = path.resolve(path.dirname(path.resolve(opts.brand)), brand.logo.path);
   if (brand.colors) Object.assign(tpl.colors, brand.colors);
   if (brand.background) tpl.background = brand.background;
   if (brand.scene?.duration) tpl.scene.duration = Number(brand.scene.duration);
@@ -105,8 +99,7 @@ function present(tl: Timeline, edit: Options, opts: Options, template: string, l
   if (brand.intro?.headline) doc.cards.title = brand.intro.headline;
   if (brand.intro?.tagline) doc.cards.tagline = brand.intro.tagline;
   if (brand.outro) doc.cards.outro = brand.outro;
-  for (const k of ['intro', 'outro'])
-    if (brand[k]?.duration) tpl[k].duration = Number(brand[k].duration);
+  for (const k of ['intro', 'outro']) if (brand[k]?.duration) tpl[k].duration = Number(brand[k].duration);
   if (brand.intro?.enabled === false) tpl.intro.duration = 0;
   if (brand.outro?.enabled === false) tpl.outro.duration = 0;
   const dict = opts.translations ? read(opts.translations) : {};
@@ -121,11 +114,9 @@ function present(tl: Timeline, edit: Options, opts: Options, template: string, l
     logo: brand.logo ? { ...brand.logo, path: undefined } : undefined,
     name: brand.name || doc.cards?.title || tl.meta.title,
     primaryColor: brand.primaryColor,
-    credit:!!opts.credit,
+    credit: !!opts.credit,
     family:
-      typeof brand.font?.body === 'string' && !brand.font.body.includes('/')
-        ? brand.font.body
-        : undefined,
+      typeof brand.font?.body === 'string' && !brand.font.body.includes('/') ? brand.font.body : undefined,
   };
   let plan = compile(tl, doc, tpl, { ...opts, brandData });
   if (opts.voice) {
@@ -158,7 +149,9 @@ function acquireLock(dir: string, id: string): string {
   return lock;
 }
 
-export async function main(args:string[]){return withBrowserPool(()=>run(args))}
+export async function main(args: string[]) {
+  return withBrowserPool(() => run(args));
+}
 async function run(args: string[]) {
   checkPreviewFlags(args);
   const opts = parse(args);
@@ -174,13 +167,12 @@ async function run(args: string[]) {
     opts.template ??= 'gradient-launch';
     opts.sfx ??= !opts['no-sfx'];
   }
-  if(opts.music)throw Error('Pass --audio-file with your own mono PCM WAV instead of --music.');
-  if(opts['audio-file'])pcmData(fs.readFileSync(opts['audio-file']));
-  if(opts.voice&&!['darwin','win32'].includes(process.platform))throw Error('Local voice requires macOS or Windows. Use captions or --audio-file.');
-  if (opts.changes && !['edit', 'preview'].includes(cmd))
-    throw Error('--changes requires edit or preview');
-  if (opts.mode && !['auto', 'native', 'standard'].includes(opts.mode))
-    throw Error('Unknown capture mode');
+  if (opts.music) throw Error('Pass --audio-file with your own mono PCM WAV instead of --music.');
+  if (opts['audio-file']) pcmData(fs.readFileSync(opts['audio-file']));
+  if (opts.voice && !['darwin', 'win32'].includes(process.platform))
+    throw Error('Local voice requires macOS or Windows. Use captions or --audio-file.');
+  if (opts.changes && !['edit', 'preview'].includes(cmd)) throw Error('--changes requires edit or preview');
+  if (opts.mode && !['auto', 'native', 'standard'].includes(opts.mode)) throw Error('Unknown capture mode');
   if (opts.hardware && !['auto', 'required', 'off'].includes(opts.hardware))
     throw Error('Unsupported hardware choice');
   if (opts.quality && !['1080p', '4k'].includes(opts.quality))
@@ -203,10 +195,14 @@ async function run(args: string[]) {
   if (cmd === 'rerun' && old && !old.source?.storyboard) throw Error('Original storyboard unavailable');
   const source = old ? resolveFromTimeline(input, old) : null;
   const prevDir = source?.dir || (opts.capture ? path.dirname(path.resolve(opts.capture)) : '');
-  const explicitMovie = /\.(mp4|webm)$/i.test(opts.out||'') ? path.resolve(opts.out) : '';
-  if(explicitMovie) opts.format=path.extname(explicitMovie).slice(1).toLowerCase();
-  selectDelivery({codec:opts.codec,hardware:opts.hardware,format:opts.format,logo:false,audio:false},{h264:true,hevc:true,av1:true,vp9:true,aac:true,opus:true});
-  rate(opts.bitrate,1920*1080);sizeBudget(opts['max-size']);
+  const explicitMovie = /\.(mp4|webm)$/i.test(opts.out || '') ? path.resolve(opts.out) : '';
+  if (explicitMovie) opts.format = path.extname(explicitMovie).slice(1).toLowerCase();
+  selectDelivery(
+    { codec: opts.codec, hardware: opts.hardware, format: opts.format, logo: false, audio: false },
+    { h264: true, hevc: true, av1: true, vp9: true, aac: true, opus: true },
+  );
+  rate(opts.bitrate, 1920 * 1080);
+  sizeBudget(opts['max-size']);
   const out = mkdir(
     path.resolve(explicitMovie ? path.dirname(explicitMovie) : opts.out || prevDir || 'demo-out'),
   );
@@ -236,9 +232,7 @@ async function run(args: string[]) {
         tlFile = editFile;
         const s = resolveFromTimeline(editFile, doc);
         if (s.storyboard && fs.existsSync(s.storyboard) && actionChanges(doc, s.storyboard))
-          console.error(
-            'Storyboard changed. Editing sealed pixels only. Use rerun for action changes.',
-          );
+          console.error('Storyboard changed. Editing sealed pixels only. Use rerun for action changes.');
         if (doc.brand && !opts.brand) opts.brand = path.resolve(s.dir, doc.brand);
         for (const [k, v] of Object.entries(doc.settings || {})) opts[k] ??= v;
       } else doc = { cards: {}, steps: [] };
@@ -283,15 +277,33 @@ async function run(args: string[]) {
         storyPath = path.join(out, 'storyboard.launch.json');
         save(storyPath, board);
         save(path.join(out, 'diff-summary.json'), summary);
-        if (process.env.WV_LOCAL_ORIGIN && !board._launch?.hero) { mark('review'); return; }
+        if (process.env.WV_LOCAL_ORIGIN && !board._launch?.hero) {
+          mark('review');
+          return;
+        }
         if (opts['dry-run']) {
           writeLaunchPack(out, { summary, story, renders: [] });
           mark('review');
           return;
         }
-      } else board = read(storyPath);
-      if ('privacy-rules' in opts)
-        board.privacy = mergePrivacy(board.privacy, read(opts['privacy-rules']));
+      } else {
+        board = read(storyPath);
+        // A recording file is data, never authorization to execute a program.
+        delete board.serve;
+        if (opts.serve) board.serve = { command: opts.serve, cwd: path.resolve(opts.cwd || '.') };
+        if (typeof board.url === 'string' && board.url.startsWith('./')) {
+          const base = path.dirname(storyPath);
+          const local = path.resolve(base, board.url);
+          if (
+            !local.startsWith(base + path.sep) ||
+            !local.endsWith('.html') ||
+            !fs.statSync(local).isFile()
+          )
+            throw Error('Expected a local HTML page within the storyboard directory');
+          board.url = pathToFileURL(local).href;
+        }
+      }
+      if ('privacy-rules' in opts) board.privacy = mergePrivacy(board.privacy, read(opts['privacy-rules']));
       const prior = path.join(out, 'timeline.edit.json');
       if (cmd === 'rerun' && !old && fs.existsSync(prior)) old = readEditTimeline(prior);
       if (!board.url) throw Error('Missing product URL');
@@ -418,8 +430,15 @@ async function run(args: string[]) {
               report.status = 'review';
             }
             mark('verifying');
-            if(product.format==='webm'&&(!o.codec||o.codec==='auto')&&(!o.format||o.format==='auto')){
-              report.warnings.push('H.264/AAC unavailable. A WebM file was produced with the original audio settings. '+(product.transcode?.reason||''));
+            if (
+              product.format === 'webm' &&
+              (!o.codec || o.codec === 'auto') &&
+              (!o.format || o.format === 'auto')
+            ) {
+              report.warnings.push(
+                'H.264/AAC unavailable. A WebM file was produced with the original audio settings. ' +
+                  (product.transcode?.reason || ''),
+              );
             }
           }
           renders.push({
@@ -431,14 +450,14 @@ async function run(args: string[]) {
             captureId: tl.captureId,
             plan: stem + '.plan.json',
             ...product,
-            completedMs: Date.now()-start,
+            completedMs: Date.now() - start,
             qa: report,
           });
         }
     if (summary && story) writeLaunchPack(out, { summary, story, renders: renders as never[] });
     const report = {
       version: 3,
-      engine:'canvas-webcodecs',
+      engine: 'canvas-webcodecs',
       job,
       capture: directory,
       mode: tl.mode,

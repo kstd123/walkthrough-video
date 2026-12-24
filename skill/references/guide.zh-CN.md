@@ -10,6 +10,8 @@ macOS 和 Linux 使用 Skill 目录里的 `bin/walkthrough`，Windows 使用 `bi
 
 ## 录制与交付
 
+需要竖屏时，首次录制就传入 9:16，提前预留像素。自动模式产出 WebM 后，如果系统已有可信的 FFmpeg，会尝试转成 MP4 并再次解码检查。设置 `WV_NO_TRANSCODE=1` 可以关闭这一步。
+
 ```sh
 walkthrough doctor
 walkthrough demo --mode standard --sfx --aspect 16:9,9:16 --out out/lumo

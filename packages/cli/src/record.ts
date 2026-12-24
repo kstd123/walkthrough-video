@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import {localOptions,guardContext,assertLocalTarget} from './local-guard.ts';
+import { localOptions, guardContext, assertLocalTarget } from './local-guard.ts';
 import { sessionBrowser } from './browser.ts';
 import { type Page, type Locator } from 'playwright-core';
 import { ensureServer, stopServer } from './serve.mjs';
@@ -151,7 +151,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
     meta: {},
     privacy: { enabled: board.privacy !== false, samples: [] },
   };
-  assertLocalTarget(board.url,board.serve);
+  assertLocalTarget(board.url, board.serve);
   const server = board.url.startsWith('file:') ? null : await ensureServer(board, base);
   let browser: import('playwright-core').BrowserContext | import('playwright-core').Browser | undefined,
     source: Awaited<ReturnType<typeof acquire>> | undefined,
@@ -165,14 +165,16 @@ export async function record(input: Options, dir: string, base: string, opts: Op
   try {
     let page: Page;
     if (mode === 'native') {
-      const engine = await sessionBrowser({headless:false, args:[
+      const engine = await sessionBrowser({
+        headless: false,
+        args: [
           '--hide-scrollbars',
           '--disable-translate',
           '--window-position=0,0',
           '--window-size=' + windowSize.width + ',' + (windowSize.height + 87),
         ],
       });
-      const ctx=await engine.newContext({...localOptions(),viewport:null,acceptDownloads:false});
+      const ctx = await engine.newContext({ ...localOptions(), viewport: null, acceptDownloads: false });
       browser = ctx;
       page = ctx.pages()[0] || (await ctx.newPage());
       const actual = await page.evaluate(() => ({
@@ -205,7 +207,12 @@ export async function record(input: Options, dir: string, base: string, opts: Op
         // backing pixels for the continuous stream (including all movement).
         args: ['--hide-scrollbars', '--force-device-scale-factor=' + 2 * zoom],
       });
-      browser = await standard.newContext({...localOptions(),viewport:vp,deviceScaleFactor:2*zoom,acceptDownloads:false});
+      browser = await standard.newContext({
+        ...localOptions(),
+        viewport: vp,
+        deviceScaleFactor: 2 * zoom,
+        acceptDownloads: false,
+      });
       page = await browser.newPage();
     }
     await guardContext(page.context());
@@ -213,9 +220,13 @@ export async function record(input: Options, dir: string, base: string, opts: Op
     const inputScale = mode === 'native' ? zoom : 1;
     await page.addInitScript(() => {
       const w = window as any;
-      document.addEventListener('pointermove', (e) => {
-        w.__wvPointer = { x: e.clientX, y: e.clientY };
-      }, true);
+      document.addEventListener(
+        'pointermove',
+        (e) => {
+          w.__wvPointer = { x: e.clientX, y: e.clientY };
+        },
+        true,
+      );
       document.addEventListener(
         'pointerdown',
         (e) => {
@@ -224,7 +235,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
         true,
       );
     });
-    if(mode==='native')await page.addInitScript(suppressBrowserTranslation);
+    if (mode === 'native') await page.addInitScript(suppressBrowserTranslation);
     await page.goto(board.startPath ? new URL(board.startPath, board.url).href : board.url, {
       waitUntil: 'load',
     });
@@ -371,8 +382,11 @@ export async function record(input: Options, dir: string, base: string, opts: Op
           } else {
             const hit = await loc.evaluate((el, p) => {
               const actual = (window as any).__wvPointer;
-              return actual && Math.hypot(actual.x - p.x, actual.y - p.y) <= 1 &&
-                el.contains(document.elementFromPoint(actual.x, actual.y));
+              return (
+                actual &&
+                Math.hypot(actual.x - p.x, actual.y - p.y) <= 1 &&
+                el.contains(document.elementFromPoint(actual.x, actual.y))
+              );
             }, pos);
             if (!hit) throw Error('Pointer missed target, or target obscured or moved');
             if (automated && unsafeAction(await loc.evaluate(controlSignals)))
@@ -396,8 +410,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
           const dy = finite(s.y ?? s.scroll ?? 480, -30000, 30000);
           // Sample controlled scrolling more densely on high-resolution sources.
           // Never change the timing of a click, a drag, a response, or an explicit realtime scene.
-          const playbackRate =
-            tl.mode === 'native' && !opts['realtime-scroll'] && !s.realtime ? 2.25 : 1;
+          const playbackRate = tl.mode === 'native' && !opts['realtime-scroll'] && !s.realtime ? 2.25 : 1;
           log('scroll', { state: 'start', playbackRate });
           const points = await page.evaluate(
             async ({ dy, ms, sel, linear }) => {
@@ -433,8 +446,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
         } else if (action === 'press') {
           log('key');
           await page.keyboard.press(s.key ?? s.press);
-        } else if (action === 'scene')
-          log('scene', { title: s.title ?? s.scene, subtitle: s.subtitle });
+        } else if (action === 'scene') log('scene', { title: s.title ?? s.scene, subtitle: s.subtitle });
         else if (action === 'wait' || action === 'caption')
           await wait(finite(s.ms ?? s.wait ?? 0, 0, 120000));
         else throw Error('Unsupported action ' + action);
@@ -543,7 +555,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
       lang: board.lang,
     };
     if (tl.mode === 'native') {
-      const ids=await extractNative(dir);
+      const ids = await extractNative(dir);
       if (ids.length !== tl.frames.length) throw Error('Native frame manifest mismatch');
       tl.frames.forEach((f, i) => {
         f.file = ids[i] + '.png';
@@ -561,6 +573,5 @@ export async function record(input: Options, dir: string, base: string, opts: Op
     source?.cancel();
     await browser?.close().catch(() => {});
     stopServer(server);
-
   }
 }

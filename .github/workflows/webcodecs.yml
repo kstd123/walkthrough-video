@@ -14,9 +14,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025, macos-15, macos-15-intel]
+        os: [ubuntu-24.04, windows-2025, macos-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@v6
         with:
@@ -40,7 +40,7 @@ jobs:
       - run: npm test
       - name: Exercise Windows native capture on a temporary window
         if: runner.os == 'Windows'
-        run: node tests/native-live.ts --if-available
+        run: node tests/native-live.ts --export
       - name: Install the packed CLI and run the standalone Skill from a fresh cache
         run: node tests/install.mjs
       - name: Verify codec fallback, six templates, three ratios and offline editor

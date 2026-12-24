@@ -22,6 +22,8 @@ Run approved tests in a disposable browser state. Put extra mask selectors and s
 
 ## Export and edit
 
+For a vertical cut, include 9:16 in the initial capture to reserve enough source pixels. Automatic WebM output can be converted to MP4 if a trusted local FFmpeg is already present. Set `WV_NO_TRANSCODE=1` to disable this step.
+
 - Use `--format mp4 --codec h264` to require H.264 and, for sound, AAC. Automatic delivery can use WebM and Opus if the browser lacks these codecs. `--codec vp9 --format webm` requests WebM. Check the report for the actual format.
 - Use `--aspect 16:9,1:1,9:16` and `--template gradient-launch`. Other templates are keynote-minimal, dark-devtool, editorial-warm, material-light and social-vertical.
 - Pass `--frames`, `--gif` or `--webp` for review frames and animations. Check `--max-size 5MB` with your chosen animation.

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {speakToWave,pcmData} from './speech.ts';
+import { speakToWave, pcmData } from './speech.ts';
 import type { Plan } from './plan.ts';
 import { mixEffects } from './sfx.ts';
 import { clamp, finite, type Options } from './common.ts';
@@ -20,10 +20,10 @@ function speech(opts: Options, text: string): Buffer {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wv-voice-'));
   const file = path.join(temp, 'speech.wav');
   try {
-    const result=speakToWave(text,file,opts['voice-name']);
+    const result = speakToWave(text, file, opts['voice-name']);
     if (result.status !== 0 || !fs.existsSync(file))
       throw Error('Local voice unavailable. Check --voice-name or use captions only.');
-    const pcm=pcmData(fs.readFileSync(file));
+    const pcm = pcmData(fs.readFileSync(file));
     cache.set(text, pcm);
     return pcm;
   } finally {
@@ -56,8 +56,9 @@ export function mix(p: Plan, opts: Options, file: string) {
     a = new Float32Array(count);
   if (opts.music) throw Error('Use --audio-file with a licensed 48 kHz mono PCM WAV.');
   if (opts['audio-file']) {
-    const source=fs.readFileSync(opts['audio-file']);
-    const pcm=pcmData(source);for(let i=0;i<Math.min(count,pcm.length/2);i++)a[i]=pcm.readInt16LE(i*2)/32768;
+    const source = fs.readFileSync(opts['audio-file']);
+    const pcm = pcmData(source);
+    for (let i = 0; i < Math.min(count, pcm.length / 2); i++) a[i] = pcm.readInt16LE(i * 2) / 32768;
   }
   mixEffects(a, rate, p, opts);
   if (opts.voice) {
@@ -85,9 +86,6 @@ export function mix(p: Plan, opts: Options, file: string) {
   wav.write('data', 36);
   wav.writeUInt32LE(count * 2, 40);
   for (let i = 0; i < count; i++)
-    wav.writeInt16LE(
-      Math.round(30000 * clamp(a[i], -1, 1) * Math.min(1, (count - i) / 14000)),
-      44 + i * 2,
-    );
+    wav.writeInt16LE(Math.round(30000 * clamp(a[i], -1, 1) * Math.min(1, (count - i) / 14000)), 44 + i * 2);
   fs.writeFileSync(file, wav);
 }

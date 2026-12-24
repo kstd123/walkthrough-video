@@ -11,25 +11,14 @@ scratch/
 *.webm
 **/capture/
 
-# Python
-__pycache__/
-*.pyc
-
 # OS / editor junk
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
 
-# Showcase scratch that README does not link
-showcase/qa/
-showcase/render-report.json
-showcase/auto/render-report.json
-# Full-size GIFs next to the MP4s; README embeds showcase/previews/*.gif
-showcase/*.gif
-showcase/auto/*.gif
-
-# Local V2 runtime
+# Legacy worktrees and generated helpers
+showcase/
 bin/
 .wv-install*/
 
@@ -42,3 +31,7 @@ bin/
 !skill/bin/
 packages/cli/dist/
 *.tgz
+
+# Existing V1 checkouts can retain local bytecode between branches.
+__pycache__/
+*.pyc

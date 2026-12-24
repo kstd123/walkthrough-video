@@ -1,0 +1,221 @@
+{
+  "revision": "919d3dded992a58a0702e61a89eedc636170c989",
+  "assets": [
+    {
+      "file": "showcase/aspects/gradient-launch_1x1.mp4",
+      "sha256": "66408afc6fa40042905e0a6dfc9223011b4475648e4402726a7e446bf4f4d614",
+      "bytes": 4429902,
+      "aspect": "1:1",
+      "preview": "showcase/previews/templates.webp",
+      "readmes": [
+        "README.md",
+        "README.zh-CN.md",
+        "README.de.md",
+        "README.ja.md"
+      ]
+    },
+    {
+      "file": "showcase/aspects/keynote-minimal_1x1.mp4",
+      "sha256": "76f300cf714547189b39fd9e9fecd426b8d9ff7f2fb5ecd6ccbe5a485a901f5d",
+      "bytes": 3003820,
+      "aspect": "1:1",
+      "preview": "showcase/previews/templates.webp",
+      "readmes": [
+        "README.md",
+        "README.zh-CN.md",
+        "README.de.md",
+        "README.ja.md"
+      ]
+    },
+    {
+      "file": "showcase/auto/dark-devtool_16x9.mp4",
+      "sha256": "002538d4672dc33be523344f9dbe8cee5347dc4e4803594379743a8bf293bbb2",
+      "bytes": 2653468,
+      "aspect": "16:9",
+      "preview": null,
+      "readmes": []
+    },
+    {
+      "file": "showcase/dark-devtool_16x9.mp4",
+      "sha256": "8b520fe61e8772515065777a3037f77cfd9943d51978ba37f5441595f1579daf",
+      "bytes": 2797651,
+      "aspect": "16:9",
+      "preview": "showcase/previews/templates.webp",
+      "readmes": [
+        "README.md",
+        "README.zh-CN.md",
+        "README.de.md",
+        "README.ja.md"
+      ]
+    },
+    {
+      "file": "showcase/editorial-warm_16x9.mp4",
+      "sha256": "b757bc43148e181a7d226615dc304efeb325a1ac36afb95f1ec818e4266a7ff1",
+      "bytes": 2781940,
+      "aspect": "16:9",
+      "preview": "showcase/previews/templates.webp",
+      "readmes": [
+        "README.md",
+        "README.zh-CN.md",
+        "README.de.md",
+        "README.ja.md"
+      ]
+    },
+    {
+      "file": "showcase/gradient-launch_16x9.mp4",
+      "sha256": "d0aae1855d6470dbfc4b0b570d89da16a54f184643585958cb08c11f2750349f",
+      "bytes": 6258381,
+      "aspect": "16:9",
+      "preview": "showcase/previews/templates.webp",
+      "readmes": [
+        "README.md",
+        "README.zh-CN.md",
+        "README.de.md",
+        "README.ja.md"
+      ]
+    },
+    {
+      "file": "showcase/keynote-minimal_16x9.mp4",
+      "sha256": "d9585b9fc777b779f553732d35169bf678d1ca5c285701143ca15c2e518e9596",
+      "bytes": 2579454,
+      "aspect": "16:9",
+      "preview": "showcase/previews/templates.webp",
+      "readmes": [
+        "README.md",
+        "README.zh-CN.md",
+        "README.de.md",
+        "README.ja.md"
+      ]
+    },
+    {
+      "file": "showcase/material-light_16x9.mp4",
+      "sha256": "4ed20391c9f85f399feb645662a385af4528b7f0137ce30e41cb699c81d065ad",
+      "bytes": 4347716,
+      "aspect": "16:9",
+      "preview": "showcase/previews/templates.webp",
+      "readmes": [
+        "README.md",
+        "README.zh-CN.md",
+        "README.de.md",
+        "README.ja.md"
+      ]
+    },
+    {
+      "file": "showcase/saas/01-plausible-analytics.mp4",
+      "sha256": "1110dadf1b8bd106ba618cc85ec95301dcdfe5572c8edf4784807fcb6f4161ad",
+      "bytes": 2917986,
+      "aspect": "16:9",
+      "preview": "showcase/saas/previews/01-plausible-analytics.webp",
+      "readmes": [
+        "README.md",
+        "README.zh-CN.md",
+        "README.de.md",
+        "README.ja.md"
+      ]
+    },
+    {
+      "file": "showcase/saas/02-grafana-play.mp4",
+      "sha256": "dbec7b4883ca242067965aac23be1aa11f2b9a2bb4279d24d874db4986cfdd3b",
+      "bytes": 3671798,
+      "aspect": "16:9",
+      "preview": "showcase/saas/previews/02-grafana-play.webp",
+      "readmes": [
+        "README.md",
+        "README.zh-CN.md",
+        "README.de.md",
+        "README.ja.md"
+      ]
+    },
+    {
+      "file": "showcase/saas/03-hoppscotch-api.mp4",
+      "sha256": "c23428ea940540d88e79e77ccbeb09e150b0f370636e2379f8a8489121ff3731",
+      "bytes": 4374416,
+      "aspect": "16:9",
+      "preview": "showcase/saas/previews/03-hoppscotch-api.webp",
+      "readmes": [
+        "README.md",
+        "README.zh-CN.md",
+        "README.de.md",
+        "README.ja.md"
+      ]
+    },
+    {
+      "file": "showcase/saas/04-excalidraw-whiteboard.mp4",
+      "sha256": "a919e43f53745d8f21124c193266ec47a38df3b41d50652f49f0c027d55f2ca8",
+      "bytes": 2058416,
+      "aspect": "16:9",
+      "preview": "showcase/saas/previews/04-excalidraw-whiteboard.webp",
+      "readmes": [
+        "README.md",
+        "README.zh-CN.md",
+        "README.de.md",
+        "README.ja.md"
+      ]
+    },
+    {
+      "file": "showcase/saas/05-github-issues.mp4",
+      "sha256": "35268626e5085391fbbb4208c49abc0c3fdefb6e5d92b1cb815edaea6bbfc0bf",
+      "bytes": 5442374,
+      "aspect": "16:9",
+      "preview": "showcase/saas/previews/05-github-issues.webp",
+      "readmes": [
+        "README.md",
+        "README.zh-CN.md",
+        "README.de.md",
+        "README.ja.md"
+      ]
+    },
+    {
+      "file": "showcase/saas/06-tailwind-play.mp4",
+      "sha256": "7615f48efb408893f226ea921ff609f818cfe8986680345261f5049d6c05ab45",
+      "bytes": 4970945,
+      "aspect": "16:9",
+      "preview": "showcase/saas/previews/06-tailwind-play.webp",
+      "readmes": [
+        "README.md",
+        "README.zh-CN.md",
+        "README.de.md",
+        "README.ja.md"
+      ]
+    },
+    {
+      "file": "showcase/social-vertical_9x16.mp4",
+      "sha256": "74b0cecfe1ba94ef000360d61ee626816c3119e38e2e69fdc2be0a70c82cf28f",
+      "bytes": 3721322,
+      "aspect": "9:16",
+      "preview": "showcase/previews/templates.webp",
+      "readmes": [
+        "README.md",
+        "README.zh-CN.md",
+        "README.de.md",
+        "README.ja.md"
+      ]
+    },
+    {
+      "file": "showcase/v2/lumo-16x9.mp4",
+      "sha256": "d0d1d28e70d6c17c2c209504c1493935ddf208cfe17cda85c12f30dfb1d7c919",
+      "bytes": 3315062,
+      "aspect": "16:9",
+      "preview": "showcase/v2/lumo.webp",
+      "readmes": [
+        "README.md",
+        "README.zh-CN.md",
+        "README.de.md",
+        "README.ja.md"
+      ]
+    },
+    {
+      "file": "showcase/v2/lumo-9x16.mp4",
+      "sha256": "bae8e64cc3380417fde1a29ca0fc18c06d1081b4e038714ea69f5df111a5de8e",
+      "bytes": 3371796,
+      "aspect": "9:16",
+      "preview": "showcase/v2/lumo.webp",
+      "readmes": [
+        "README.md",
+        "README.zh-CN.md",
+        "README.de.md",
+        "README.ja.md"
+      ]
+    }
+  ]
+}

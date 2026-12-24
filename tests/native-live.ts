@@ -8,6 +8,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { PNG } from 'pngjs';
 import { withBrowserPool } from '../packages/cli/src/browser.ts';
+import { main } from '../packages/cli/src/main.ts';
 import { record } from '../packages/cli/src/record.ts';
 import { native, pickMode, status } from '../packages/cli/src/native.ts';
 import { root, type Options, type Timeline } from '../packages/cli/src/common.ts';
@@ -35,7 +36,7 @@ document.querySelector('#start').addEventListener('pointerdown',()=>{
 </script>`;
 
 function checkTiming(dir: string, tl: Timeline) {
-  const click = tl.events.find(e => e.type === 'click')!;
+  const click = tl.events.find((e) => e.type === 'click')!;
   const samples: { t: number; id: number }[] = [];
   const seen = new Set<string>();
   for (const frame of tl.frames) {
@@ -48,13 +49,13 @@ function checkTiming(dir: string, tl: Timeline) {
       const start = 4 * (Math.floor(y * image.height) * image.width + Math.floor(x * image.width));
       return image.data.subarray(start, start + 3);
     };
-    const a = rgb(0.04, 0.05), b = rgb(0.96, 0.95);
+    const a = rgb(0.04, 0.05),
+      b = rgb(0.96, 0.95);
     const red = (pixel: Buffer) => pixel[0] > 160 && pixel[1] < 90;
     const green = (pixel: Buffer) => pixel[1] > 160 && pixel[0] < 90;
     assert.ok((red(a) && red(b)) || (green(a) && green(b)), 'Unexpected viewport or calibration slate');
     let id = 0;
-    for (let bit = 0; bit < 8; ++bit)
-      if (rgb((bit + 0.5) / 8, 0.3)[0] > 128) id |= 1 << bit;
+    for (let bit = 0; bit < 8; ++bit) if (rgb((bit + 0.5) / 8, 0.3)[0] > 128) id |= 1 << bit;
     if (samples.length) assert.ok(id >= samples.at(-1)!.id, 'Native frame order reversed');
     if (id) assert.ok(green(a));
     if (id !== samples.at(-1)?.id) samples.push({ t: frame.t, id });
@@ -65,8 +66,12 @@ function checkTiming(dir: string, tl: Timeline) {
   const latency = samples[1].t - click.t;
   assert.ok(latency >= -0.025 && latency <= 0.25, 'Action/PTS clock mismatch: ' + latency);
   const hz = (samples.length - 2) / (samples.at(-1)!.t - samples[1].t);
-  return { counterUpdates: samples.length - 1, maxCounter: samples.at(-1)!.id,
-    clickToChangeMs: Math.round(latency * 1000), measuredUpdatesPerSecond: Number(hz.toFixed(2)) };
+  return {
+    counterUpdates: samples.length - 1,
+    maxCounter: samples.at(-1)!.id,
+    clickToChangeMs: Math.round(latency * 1000),
+    measuredUpdatesPerSecond: Number(hz.toFixed(2)),
+  };
 }
 
 const info = status();
@@ -80,30 +85,71 @@ if (process.argv.includes('--if-available') && pickMode('auto', info) !== 'nativ
   try {
     const file = path.join(dir, 'fixture.html');
     fs.writeFileSync(file, fixture);
-    const board: Options = lumo ? {
-      url: pathToFileURL(path.join(root, 'examples/lumo-tasks/index.html')).href,
-      steps: [
-        { action: 'click', target: '#newBtn', afterMs: 240 },
-        { action: 'type', target: '#fTitle', text: 'Local demo', delay: 60, afterMs: 250 },
-      ],
-    } : {
-      url: pathToFileURL(file).href,
-      viewport: { width: 720, height: 480 },
-      steps: [{ action: 'click', target: '#start', afterMs: 3100 }],
-    };
+    const board: Options = lumo
+      ? {
+          url: pathToFileURL(path.join(root, 'examples/lumo-tasks/index.html')).href,
+          steps: [
+            { action: 'click', target: '#newBtn', afterMs: 240 },
+            { action: 'type', target: '#fTitle', text: 'Local demo', delay: 60, afterMs: 250 },
+          ],
+        }
+      : {
+          url: pathToFileURL(file).href,
+          viewport: { width: 720, height: 480 },
+          steps: [{ action: 'click', target: '#start', afterMs: 3100 }],
+        };
     board.endHoldMs = 320;
-    const { tl } = await withBrowserPool(() => record(board, dir, root, {mode: 'native', aspect: '16:9'}));
+    const { tl } = await withBrowserPool(() =>
+      record(board, dir, root, { mode: 'native', aspect: '16:9' }),
+    );
     assert.equal(tl.mode, 'native');
     assert.equal(tl.steps.length, board.steps.length);
-    assert.ok(tl.steps.every(step => step.ok));
+    assert.ok(tl.steps.every((step) => step.ok));
     assert.ok(tl.privacy.enabled && tl.privacy.samples.length > 1);
     assert.ok(tl.frames.length > 2 && tl.calibration.distinctFiles > 1);
-    assert.ok(tl.frames.every(f => fs.existsSync(path.join(dir, 'safe', f.file))));
-    validateNativeIndex(tl.frames.map(f => f.t), tl.frames.length);
-    console.log(JSON.stringify({ source: tl.calibration.source, steps: tl.steps.length, width: tl.capture.width,
-      height: tl.capture.height, frames: tl.frames.length, distinct: tl.calibration.distinctFiles,
-      duration: tl.duration, mode: tl.mode, windowChecks: tl.calibration.windowChecks,
-      timing: tl.calibration.timing, ...(lumo ? {} : checkTiming(dir, tl)) }));
+    assert.ok(tl.frames.every((f) => fs.existsSync(path.join(dir, 'safe', f.file))));
+    validateNativeIndex(
+      tl.frames.map((f) => f.t),
+      tl.frames.length,
+    );
+    if (process.argv.includes('--export')) {
+      const output = path.join(dir, 'export');
+      await main([
+        'render',
+        '--capture',
+        dir,
+        '--out',
+        output,
+        '--sfx',
+        '--no-preview',
+        '--no-cards',
+        '--no-timeline',
+      ]);
+      const report = JSON.parse(fs.readFileSync(path.join(output, 'render-report.json'), 'utf8'));
+      const item = report.renders[0];
+      assert.equal(item.mode, 'native');
+      assert.equal(item.captureId, tl.captureId);
+      assert.equal(item.output.avg_frame_rate, '60/1');
+      assert.equal(item.output.decodedFrames, item.qa.frames);
+      assert.equal(item.output.width, 1920);
+      assert.equal(item.output.height, 1080);
+      assert.ok(item.output.audio.peak > 0);
+    }
+    console.log(
+      JSON.stringify({
+        source: tl.calibration.source,
+        steps: tl.steps.length,
+        width: tl.capture.width,
+        height: tl.capture.height,
+        frames: tl.frames.length,
+        distinct: tl.calibration.distinctFiles,
+        duration: tl.duration,
+        mode: tl.mode,
+        windowChecks: tl.calibration.windowChecks,
+        timing: tl.calibration.timing,
+        ...(lumo ? {} : checkTiming(dir, tl)),
+      }),
+    );
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
