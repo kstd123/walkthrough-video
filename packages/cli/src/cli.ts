@@ -29,6 +29,7 @@ async function start(args:string[]){
   if(cmd==='mcp')return mcp(version);
   if(cmd==='templates'){console.log(fs.readdirSync(path.join(root,'templates')).filter(n=>n.endsWith('.json')).map(n=>n.slice(0,-5)).join('\n'));return}
   if(cmd==='doctor'||cmd==='setup'){
+    if(cmd==='doctor')process.env.WV_OFFLINE='1';
     const info=browserInfo(),helper=status();
     const capabilities=cmd==='setup'||info.browsers.length?await withBrowserPool(probeBrowser):undefined;
     console.log(JSON.stringify({...browserInfo(),version,standard:!!(capabilities?.mp4||capabilities?.webm),native:helper,capabilities},null,2));

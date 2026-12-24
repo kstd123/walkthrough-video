@@ -611,7 +611,7 @@ export async function buildLaunchStoryboard(summary, opts = {}, log = console.er
       outro: { headline: feature, cta: String(opts.cta && opts.cta !== true ? opts.cta : '') },
       steps,
       _launch: {
-        note: 'Auto-generated from the git diff. Review and adjust captions, then re-run: node scripts/cli.mjs run <this file> --template ...',
+        note: 'Auto-generated from the git diff. Review and adjust captions, then re-run: walkthrough run <this file> --template ...',
         range: summary.range, feature,
         hero: hero ? { kind: hero.kind, text: hero.text, selector: hero.live.selector, danger: hero.danger, ...(hero.live.viaNav ? { viaNav: hero.live.viaNav.selector } : {}) } : null,
         route: routePlan ? { route: routePlan.route, via: routePlan.via } : null,

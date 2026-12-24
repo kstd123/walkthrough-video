@@ -1,121 +1,51 @@
-name: Refresh demo video
-
-# Docs-as-code for demo videos: whenever the UI (or the storyboard) changes,
-# CI drives the app again and publishes a fresh demo video as a build artifact.
-# Download the artifact and drop it into your README / docs / release page.
-#
-# Use your own project: change STORYBOARD (and add a step that installs/builds
-# your app if storyboard.serve needs it). The storyboard's serve.command is
-# started automatically when storyboard.url is not reachable.
-
+name: Walkthrough demo
 on:
   push:
-    branches: [main, v2]
-  pull_request:
+    branches: [feature/webcodecs-v3, main]
   workflow_dispatch:
-    inputs:
-      storyboard:
-        description: Storyboard to record
-        required: false
-        default: examples/lumo-tasks/storyboard.json
-      template:
-        description: Template id(s), comma separated
-        required: false
-        default: keynote-minimal
-
 permissions:
   contents: read
-
 concurrency:
   group: demo-video-${{ github.ref }}
   cancel-in-progress: true
-
-env:
-  STORYBOARD: ${{ github.event.inputs.storyboard || 'examples/lumo-tasks/storyboard.json' }}
-  TEMPLATE: ${{ github.event.inputs.template || 'keynote-minimal' }}
-
 jobs:
-  demo-video:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          node-version: 20
-          cache: npm
-
-      - uses: actions/setup-python@v5
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          python-version: '3.12'
-
-      - name: Install Node dependencies and Chromium
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
-
-      - name: Install Python and ffmpeg dependencies
-        run: |
-          python3 -m pip install --upgrade pip
-          python3 -m pip install numpy pillow
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fontconfig fonts-dejavu-core fonts-noto-cjk
-
-      # V1 templates can refer to fonts installed only on the author's machine.
-      # Resolve missing files in this ephemeral checkout, before brand overrides.
-      - name: Validate template fonts on the Ubuntu runner
-        run: |
-          python3 - <<'PY'
-          import json, subprocess
-          from pathlib import Path
-          from PIL import ImageFont
-          for path in Path("templates").glob("*.json"):
-              template = json.loads(path.read_text())
-              fonts = template["font"]
-              for key in ("display", "body", "cjk"):
-                  if not Path(fonts[key]).is_file():
-                      name = fonts[key].lower()
-                      family = "monospace" if "mono" in name else "serif" if "serif" in name else "sans-serif"
-                      if key == "cjk":
-                          family += ":lang=zh-cn"
-                      if key == "display" and fonts.get("displayWeight", 400) >= 600:
-                          family += ":style=Bold"
-                      fonts[key] = subprocess.check_output(["fc-match", "-f", "%{file}", family], text=True)
-                  ImageFont.truetype(fonts[key], 24)
-              path.write_text(json.dumps(template))
-          PY
-
-      # Optional: commit demo-out/timeline.edit.json (caption / zoom tweaks) and
-      # re-apply those edits after the fresh recording. rerun keeps them by step index.
-      - name: Record the app and render the demo video
-        run: |
-          node scripts/cli.mjs run "$STORYBOARD" \
-            --template "$TEMPLATE" --aspect 16:9 \
-            --out demo-out --frames
-          # With a brand kit:
-          # node scripts/cli.mjs run "$STORYBOARD" --template "$TEMPLATE" --brand examples/brand/brand-kit.json --out demo-out
-
-      - name: Check every storyboard step succeeded
-        run: |
-          python3 - <<'PY'
-          import json, sys
-          tl = json.load(open("demo-out/capture/timeline.json"))
-          failed = [s for s in tl["steps"] if not s.get("ok")]
-          for s in failed:
-              print(f"::error::step {s['i']} ({s['action']}) failed: {s.get('error')}")
-          sys.exit(1 if failed else 0)
-          PY
-
-      - name: Upload demo video
-        uses: actions/upload-artifact@v4
+          node-version: '24'
+          package-manager-cache: false
+      - uses: ./action
+        id: demo
         with:
-          name: demo-video
-          path: |
-            demo-out/*.mp4
-            demo-out/*.poster.png
-            demo-out/frames/
-            demo-out/timeline.edit.json
-            demo-out/render-report.json
-          if-no-files-found: error
-          retention-days: 30
+          demo: 'true'
+      - name: Require a checked Lumo artifact
+        if: steps.demo.outputs.ready != 'true' || steps.demo.outputs.artifact-url == ''
+        run: exit 1
+      - name: Check preview policies without calling GitHub
+        run: node --test tests/action.test.ts
+  docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build from the restricted context
+        run: docker build -f docker/Dockerfile -t walkthrough-local .
+      - name: Record Lumo without external network access
+        run: |
+          docker run --name wv-demo --network=none --shm-size=1g walkthrough-local
+          docker cp wv-demo:/work/out/render-report.json "$RUNNER_TEMP/render-report.json"
+          node -e '
+            const report = require(process.env.RUNNER_TEMP + "/render-report.json");
+            const item = report.renders[0];
+            if (report.engine !== "canvas-webcodecs" || report.mode !== "standard" ||
+                item.format !== "webm" || !(item.output.decodedFrames > 0) ||
+                item.qa.status !== "checked") throw Error("Offline demo failed checks");
+          '

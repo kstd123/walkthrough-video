@@ -1,0 +1,47 @@
+name: Walkthrough video
+description: Record a visible UI addition on a trusted local preview and upload a checked WebM plus poster.
+author: kstd123
+branding:
+  icon: video
+  color: purple
+inputs:
+  url:
+    description: Fixed HTTP preview on 127.0.0.1 with an explicit port. Defaults to a script-free preview of the committed index.html.
+    required: false
+    default: ''
+  trusted-js:
+    description: Allow scripts from this trusted local preview. Never enable for code from the PR.
+    required: false
+    default: 'false'
+  demo:
+    description: Use the built-in Lumo example. Only for pushes and manual runs.
+    required: false
+    default: 'false'
+outputs:
+  ready:
+    description: True when the recording passed checks and was staged.
+    value: ${{ steps.capture.outputs.ready }}
+  artifact-url:
+    description: GitHub artifact URL, empty when skipped.
+    value: ${{ steps.upload.outputs.artifact-url }}
+runs:
+  using: composite
+  steps:
+    - name: Check the PR and record using the pinned action source
+      id: capture
+      shell: bash
+      env:
+        WV_URL: ${{ inputs.url }}
+        WV_TRUSTED_JS: ${{ inputs.trusted-js }}
+        WV_DEMO: ${{ inputs.demo }}
+      run: node "$GITHUB_ACTION_PATH/run.mjs"
+    - name: Upload only the checked video and poster
+      if: steps.capture.outputs.ready == 'true'
+      id: upload
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      with:
+        name: ${{ steps.capture.outputs.name }}
+        path: ${{ steps.capture.outputs.directory }}
+        if-no-files-found: error
+        retention-days: 7
+        compression-level: 0

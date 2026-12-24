@@ -1,0 +1,15 @@
+**
+!package.json
+!package-lock.json
+!scripts/build.mjs
+!packages/cli/package.json
+!packages/cli/LICENSE
+!packages/cli/src/*.mjs
+!packages/cli/src/*.ts
+!packages/cli/examples/lumo-tasks/index.html
+!packages/cli/examples/lumo-tasks/storyboard.json
+!packages/cli/templates/*.json
+!packages/cli/assets/Inter-OFL.txt
+!packages/cli/assets/sfx/NOTICE
+!packages/cli/assets/sfx/key-0[0-8].wav
+!packages/cli/assets/sfx/mouse-00.wav

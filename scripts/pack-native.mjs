@@ -40,9 +40,14 @@ function npm(args, cwd) {
 }
 function signature(file) {
   if (win) {
-    const state = run('powershell.exe', ['-NonInteractive', '-NoProfile', '-Command',
-      '(Get-AuthenticodeSignature -LiteralPath $env:WV_BINARY).Status.ToString()'], scratch,
-      { ...env, WV_BINARY: file });
+    // A pwsh parent can set PSModulePath to PowerShell 7 modules that Windows
+    // PowerShell 5.1 cannot load. Use the system copy and its own module path.
+    const childEnv = { ...env, WV_BINARY: file };
+    for (const key of Object.keys(childEnv))
+      if (key.toLowerCase() === 'psmodulepath') delete childEnv[key];
+    const powershell = path.join(env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    const state = run(powershell, ['-NonInteractive', '-NoProfile', '-Command',
+      '$ErrorActionPreference="Stop"; $env:PSModulePath="$PSHOME\\Modules"; (Get-AuthenticodeSignature -LiteralPath $env:WV_BINARY).Status.ToString()'], scratch, childEnv);
     return state === 'Valid' ? 'Authenticode signature verified' : 'developer build (' + state + ')';
   }
   run('/usr/bin/codesign', ['--verify', '--strict', file], scratch);
@@ -117,7 +122,7 @@ try {
     const meta = json(path.join(dir, 'package.json'));
     assert.equal(meta.name, '@walkthrough-video/capture-' + platform);
     assert.equal(meta.os[0] + '-' + meta.cpu[0], platform);
-    if (!win) run('/usr/bin/lipo', ['-verify_arch', meta.cpu[0] === 'x64' ? 'x86_64' : 'arm64', file], scratch);
+    if (!win) run('/usr/bin/lipo', [file, '-verify_arch', meta.cpu[0] === 'x64' ? 'x86_64' : 'arm64'], scratch);
     const item = pack(dir, executable, signature(file));
     if (platform === target) localNative = item;
   }

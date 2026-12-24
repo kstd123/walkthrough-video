@@ -78,7 +78,7 @@ export function buildEditTimeline({ timeline, storyboard, storyboardPath, outDir
   return {
     kind: 'walkthrough-video/timeline',
     version: 1,
-    about: 'Editable description of the finished video. Change captions, zoom, scene or card text and run: node scripts/cli.mjs edit <this file>. Changing action/target/typed text needs a re-record: node scripts/cli.mjs rerun <this file>. See references/timeline.md.',
+    about: 'Editable description of the finished video. Change captions, zoom, scene or card text and run: walkthrough edit <this file>. Changing action/target/typed text needs a re-record: walkthrough rerun <this file>.',
     source: {
       storyboard: storyboardPath ? rel(outDir, storyboardPath) : null,
       storyboardDir: storyboardPath ? rel(outDir, path.dirname(storyboardPath)) : null,

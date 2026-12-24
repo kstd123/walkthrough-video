@@ -431,7 +431,7 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
         clauses,
         uncertainSteps: uncertain,
         notes,
-        rerun: 'After the UI changes, run: node scripts/cli.mjs run <this storyboard> --out <dir>. Selectors are resolved again at record time.',
+        rerun: 'After the UI changes, run: walkthrough run <this storyboard> --out <dir>. Selectors are resolved again at record time.',
       },
     };
   } finally {
