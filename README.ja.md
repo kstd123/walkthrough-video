@@ -13,9 +13,9 @@
 **[作例](#showcase)**　·　[インストール](#インストール)　·　[ドキュメント](#ドキュメント)<br>
 <sub>[English](README.md) · [简体中文](README.zh-CN.md) · **日本語** · [Deutsch](README.de.md)</sub>
 
-[![Lumo でタスクを作成して検索する様子を、横長と縦長の動画で同時に再生。どちらも操作に合わせてカメラが移動します。](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/lumo.webp)](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/lumo-16x9.mp4)
+[![Lumo でタスクを作成して検索する様子を、横長と縦長の動画で同時に再生。どちらも操作に合わせてカメラが移動します。](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/ja/lumo.webp)](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/ja/lumo-16x9.mp4)
 
-**[▶ 横長 16:9](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/lumo-16x9.mp4)**　·　**[▶ 縦長 9:16](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/lumo-9x16.mp4)**<br>
+**[▶ 横長 16:9](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/ja/lumo-16x9.mp4)**　·　**[▶ 縦長 9:16](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/ja/lumo-9x16.mp4)**<br>
 <sub>V2 · Lumo Tasks · 18 秒 · 1080p60 MP4（音声付き）</sub>
 
 </div>

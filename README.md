@@ -13,9 +13,9 @@ Turn iOS or Android source into a walkthrough without a device, or record a live
 **[Demos](#showcase)**　·　[Install](#install)　·　[Docs](#docs)<br>
 <sub>**English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Deutsch](README.de.md)</sub>
 
-[![A task is created and found in Lumo. The landscape and portrait edits follow the same clicks side by side.](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/lumo.webp)](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/lumo-16x9.mp4)
+[![A task is created and found in Lumo. The landscape and portrait edits follow the same clicks side by side.](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/en/lumo.webp)](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/en/lumo-16x9.mp4)
 
-**[▶ Landscape 16:9](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/lumo-16x9.mp4)**　·　**[▶ Portrait 9:16](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/lumo-9x16.mp4)**<br>
+**[▶ Landscape 16:9](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/en/lumo-16x9.mp4)**　·　**[▶ Portrait 9:16](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/en/lumo-9x16.mp4)**<br>
 <sub>V2 · Lumo Tasks · One take · 18 s · 1080p60 with sound</sub>
 
 </div>

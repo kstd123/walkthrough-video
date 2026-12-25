@@ -13,9 +13,9 @@
 **[看样片](#showcase)**　·　[立即安装](#安装)　·　[文档](#文档)<br>
 <sub>[English](README.md) · **简体中文** · [日本語](README.ja.md) · [Deutsch](README.de.md)</sub>
 
-[![在 Lumo 里新建并搜索任务，横屏和竖屏镜头同步跟随点击、输入和搜索结果。](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/lumo.webp)](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/lumo-16x9.mp4)
+[![在 Lumo 里新建并搜索任务，横屏和竖屏镜头同步跟随点击、输入和搜索结果。](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/zh-CN/lumo.webp)](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/zh-CN/lumo-16x9.mp4)
 
-**[▶ 横屏 16:9](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/lumo-16x9.mp4)**　·　**[▶ 竖屏 9:16](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/lumo-9x16.mp4)**<br>
+**[▶ 横屏 16:9](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/zh-CN/lumo-16x9.mp4)**　·　**[▶ 竖屏 9:16](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/zh-CN/lumo-9x16.mp4)**<br>
 <sub>V2 · Lumo Tasks · 同一次录制 · 18 秒 · 1080p60 有声版</sub>
 
 </div>

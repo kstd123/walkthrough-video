@@ -13,9 +13,9 @@ Erstelle eine Anleitung aus iOS- oder Android-Code ohne Testgerät oder nimm ein
 **[Demos](#showcase)**　·　[Installieren](#installation)　·　[Dokumentation](#dokumentation)<br>
 <sub>[English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · **Deutsch**</sub>
 
-[![Eine Aufgabe in Lumo anlegen und finden. Die Kamera folgt denselben Klicks im Quer- und Hochformat.](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/lumo.webp)](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/lumo-16x9.mp4)
+[![Eine Aufgabe in Lumo anlegen und finden. Die Kamera folgt denselben Klicks im Quer- und Hochformat.](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/de/lumo.webp)](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/de/lumo-16x9.mp4)
 
-**[▶ Querformat 16:9](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/lumo-16x9.mp4)**　·　**[▶ Hochformat 9:16](https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/lumo-9x16.mp4)**<br>
+**[▶ Querformat 16:9](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/de/lumo-16x9.mp4)**　·　**[▶ Hochformat 9:16](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/de/lumo-9x16.mp4)**<br>
 <sub>V2 · Lumo Tasks · Eine Aufnahme · 18 s · 1080p60 mit Ton</sub>
 
 </div>
