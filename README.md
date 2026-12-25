@@ -4,7 +4,7 @@
 # <img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/mark.svg" alt="" width="34" align="absmiddle"> walkthrough-video
 
 **One sentence. A cinematic product walkthrough.**<br>
-Record a live web app, or try the local Studio preview to turn mobile source into a film.
+Turn iOS or Android source into a walkthrough without a device, or record a live web or mobile app.
 
 [![V4.0.0 · WebCodecs](https://img.shields.io/badge/V4.0.0-WebCodecs-6554EF)](#install)
 [![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)

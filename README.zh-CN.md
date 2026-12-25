@@ -4,7 +4,7 @@
 # <img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/mark.svg" alt="" width="34" align="absmiddle"> walkthrough-video
 
 **一句话，生成一条电影感产品演示视频。**<br>
-实录真实网页，或用本地 Studio 预览版从移动端源码生成演示。
+从 iOS 或 Android 源码生成操作教程，无需真机或模拟器。也支持网页和手机 App 实录。
 
 [![V4.0.0 · WebCodecs](https://img.shields.io/badge/V4.0.0-WebCodecs-6554EF)](#install)
 [![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)

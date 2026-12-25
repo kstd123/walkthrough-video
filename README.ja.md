@@ -3,8 +3,8 @@
 
 # <img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/mark.svg" alt="" width="34" align="absmiddle"> walkthrough-video
 
-**ひと言で、Web アプリの操作をデモ動画に。**<br>
-URL と操作を AI に伝えると、実際の Web アプリを録画し、横長と縦長の動画に仕上げます。
+**ひと言で、アプリの操作をデモ動画に。**<br>
+実機やエミュレーターを使わずに iOS・Android のソースコードから操作ガイドを作成。Web アプリやモバイルアプリの録画にも対応します。
 
 [![V4.0.0 · WebCodecs](https://img.shields.io/badge/V4.0.0-WebCodecs-6554EF)](#install)
 [![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)

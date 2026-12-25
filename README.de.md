@@ -4,7 +4,7 @@
 # <img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/mark.svg" alt="" width="34" align="absmiddle"> walkthrough-video
 
 **Mit einem Satz zur Produktdemo.**<br>
-Nenne URL und Aufgabe. Dein KI-Agent filmt die Web-App im Quer- und Hochformat.
+Erstelle eine Anleitung aus iOS- oder Android-Code ohne Testgerät oder nimm eine laufende Web- oder Smartphone-App auf.
 
 [![V4.0.0 · WebCodecs](https://img.shields.io/badge/V4.0.0-WebCodecs-6554EF)](#install)
 [![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
