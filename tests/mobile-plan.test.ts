@@ -38,7 +38,7 @@ function repo(t: TestContext) {
     execFileSync('git', ['-C', root, ...args], {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: '1' },
+      env: { ...process.env, GIT_CONFIG_GLOBAL: path.join(root, '.empty-gitconfig'), GIT_CONFIG_NOSYSTEM: '1' },
     }).trim();
   const write = (name: string, value: string) => {
     const file = path.join(root, name);
