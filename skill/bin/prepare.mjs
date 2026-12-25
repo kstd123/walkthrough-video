@@ -20,6 +20,7 @@ export async function releaseBytes(version) {
   if (distribution && fs.existsSync(bundled)) return fs.readFileSync(bundled);
   if (process.env.WV_OFFLINE === '1')
     throw Error('CLI is not cached. Run setup once with network access.');
+  if (version.includes('-dev.')) throw Error('This development build needs its bundled CLI. Reinstall from the local ZIP or run npm run link:skill.');
   const url = 'https://github.com/kstd123/walkthrough-video/releases/download/v' + version + '/' + name;
   let response;
   try {

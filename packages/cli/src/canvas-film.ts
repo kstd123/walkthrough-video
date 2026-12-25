@@ -1,5 +1,6 @@
+import { drawStudio } from "./studio/film.ts";
 import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2';
-import type { Plan, Frame } from './plan.ts';
+import { phoneWindow, type Plan, type Frame } from './plan.ts';
 
 export type LoadedAssets = { image?: CanvasImageSource; logo?: CanvasImageSource };
 type Context = CanvasRenderingContext2D;
@@ -300,7 +301,11 @@ function product(
     other.camera.x === frame.camera.x &&
     other.camera.y === frame.camera.y &&
     other.camera.z === frame.camera.z;
-  if (!(image instanceof ImageBitmap) || (!matches(frames[n - 1]) && !matches(frames[n + 1]))) {
+  if (
+    p.wholeDevice ||
+    !(image instanceof ImageBitmap) ||
+    (!matches(frames[n - 1]) && !matches(frames[n + 1]))
+  ) {
     ctx.drawImage(image, tx, ty, w, h);
     return;
   }
@@ -352,9 +357,9 @@ function application(
     ctx.rect(0, 0, win.w, win.h);
     ctx.clip();
   }
-  const s = Math.max(win.w / vw, win.h / vh) * f.camera.z;
-  const tx = win.w / 2 - f.camera.x * s,
-    ty = win.h / 2 - f.camera.y * s;
+  const s = Math.max(win.w / vw, win.h / vh) * (p.wholeDevice ? 1 : f.camera.z);
+  const tx = win.w / 2 - (p.wholeDevice ? vw / 2 : f.camera.x) * s,
+    ty = win.h / 2 - (p.wholeDevice ? vh / 2 : f.camera.y) * s;
   product(ctx, p, n, image, tx, ty, vw * s, vh * s);
   if (f.cursor) {
     ctx.translate(tx + f.cursor.x * s, ty + f.cursor.y * s);
@@ -370,6 +375,22 @@ function application(
       ctx.globalAlpha *= 0.21;
       ctx.fill();
       ctx.restore();
+    }
+    if (t.frame.style === 'phone') {
+      // A touch is visible only while a finger is on the display. Keep the
+      // center translucent so it doesn't hide the control underneath it.
+      ctx.globalAlpha = 0.88 * (1 - (f.pulse ?? 0));
+      ctx.beginPath();
+      ctx.arc(0, 0, 15, 0, Math.PI * 2);
+      ctx.fillStyle = accent;
+      ctx.strokeStyle = '#ffffff';
+      ctx.shadowColor = '#11182766';
+      ctx.shadowBlur = 8;
+      ctx.lineWidth = 3;
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      return;
     }
     pointer ??= new Path2D('M0 0 L0 29 L7 22 L13 34 L19 31 L13 19 L24 19 Z');
     ctx.lineWidth = 2.5;
@@ -392,7 +413,7 @@ function caption(ctx: Context, p: Plan, n: number, u: number, accent: string) {
   let count = 1;
   while (count < 6 && p.frames[n - count]?.caption === text) count++;
   const fade = count / 6;
-  const gap = h - win.y - win.h;
+  const gap = h - win.y - win.h - (p.wholeDevice ? 30 * u : 0);
   const anchor = h - gap + Math.max(20 * u, gap * 0.1);
   const top = anchor + (1 - fade) * 10 * u;
   const block = fit(
@@ -443,6 +464,7 @@ function logo(ctx: Context, p: Plan, src: CanvasImageSource, n: number, u: numbe
 export function drawFrame(ctx: Context, p: Plan, assets: LoadedAssets, n: number): void {
   const f = p.frames[n];
   if (!f) throw RangeError('Frame outside plan');
+  if (p.studio) return drawStudio(ctx,p,n,p.studio);
   if (!f.card && !assets.image) throw Error('Missing source image at frame ' + n);
   const u = Math.min(p.width, p.height) / 1080;
   const accent = p.brand.primaryColor || p.template.colors.accent;
@@ -453,7 +475,7 @@ export function drawFrame(ctx: Context, p: Plan, assets: LoadedAssets, n: number
   // Do not resample a moving background underneath the opaque app window.
   // An integer inset keeps every subpixel of the rounded corners and shadow.
   if (!f.card) {
-    const box = p.win,
+    const box = p.wholeDevice ? phoneWindow(p, f.camera) : p.win,
       padding = Math.ceil(p.template.frame.radius * u) + 2;
     ctx.save();
     ctx.beginPath();
@@ -470,7 +492,7 @@ export function drawFrame(ctx: Context, p: Plan, assets: LoadedAssets, n: number
   } else background(ctx, p, n / p.fps);
   if (f.card) card(ctx, p, f, u, alpha);
   else {
-    if (p.height > p.width) {
+    if (p.height > p.width && p.template.frame.style !== 'phone') {
       const name = fit(
         ctx,
         p,
@@ -483,7 +505,15 @@ export function drawFrame(ctx: Context, p: Plan, assets: LoadedAssets, n: number
       );
       textBlock(ctx, name, p.width / 2, p.height * 0.08, p.template.colors.text);
     }
+    if (p.wholeDevice) {
+      const box = phoneWindow(p, f.camera);
+      ctx.save();
+      ctx.translate(box.x, box.y);
+      ctx.scale(f.camera.z, f.camera.z);
+      ctx.translate(-p.win.x, -p.win.y);
+    }
     application(ctx, p, assets.image!, n, u, accent);
+    if (p.wholeDevice) ctx.restore();
     caption(ctx, p, n, u, accent);
   }
   if (assets.logo) logo(ctx, p, assets.logo, n, u, alpha);

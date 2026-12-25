@@ -9,6 +9,14 @@ import { splitClauses, detectIntent } from './auto.mjs';
 import { mergePrivacy } from './privacy.mjs';
 import { checkPreviewFlags } from './safety.mjs';
 import { record } from './record.ts';
+import {
+  validateMobileFlags,
+  mobileDoctor,
+  planMobileJob,
+  recordMobile,
+  writeProposal,
+} from './mobile/run.ts';
+import { studio } from './studio/run.ts';
 import { render } from './render.ts';
 import { compile } from './plan.ts';
 import { changeSteps, localModel } from './editor.ts';
@@ -23,6 +31,7 @@ import { rate, selectDelivery, sizeBudget } from './codec-policy.ts';
 export function parse(args: string[]) {
   const opts: Options = { _: [] };
   const flags = [
+    'physical',
     'sfx',
     'credit',
     'no-sfx',
@@ -52,6 +61,11 @@ export function parse(args: string[]) {
       continue;
     }
     const [key, ...rest] = s.slice(2).split('=');
+    if (
+      (args[0] === 'mobile' || args[0] === 'studio') &&
+      (Object.hasOwn(opts, key) || key === '__proto__' || (flags.includes(key) && rest.length))
+    )
+      throw Error('Use each ' + args[0] + ' option once and pass boolean flags without a value');
     if (flags.includes(key)) opts[key] = true;
     else if (rest.length) opts[key] = rest.join('=');
     else if (args[i + 1] && !args[i + 1].startsWith('--')) opts[key] = args[++i];
@@ -149,6 +163,11 @@ function acquireLock(dir: string, id: string): string {
   return lock;
 }
 
+function checkFreshMobileOutput(dir: string) {
+  if (fs.readdirSync(dir).some((name) => name !== '.wv.lock'))
+    throw Error('Review the previous mobile job and use a fresh output directory. No action was repeated.');
+}
+
 export async function main(args: string[]) {
   return withBrowserPool(() => run(args));
 }
@@ -157,7 +176,46 @@ async function run(args: string[]) {
   const opts = parse(args);
   if (opts.sfx && !opts['no-sfx']) opts['no-sfx'] = false;
   let [cmd, file] = opts._ as string[];
-  if (!['auto', 'run', 'demo', 'rerun', 'launch', 'record', 'render', 'edit', 'preview'].includes(cmd))
+  if (cmd === 'studio') {
+    if (args[0] !== 'studio') throw Error('Put studio before its options');
+    console.log(JSON.stringify(await studio(opts), null, 2));
+    return;
+  }
+  const mobile = cmd === 'mobile';
+  if (mobile) {
+    if (args[0] !== 'mobile') throw Error('Put mobile before its options');
+    validateMobileFlags(opts);
+    if (file === 'doctor') {
+      console.log(JSON.stringify(await mobileDoctor(opts), null, 2));
+      return;
+    }
+    if (file === 'plan') {
+      const proposal = planMobileJob(opts);
+      if (opts.out) {
+        const out = mkdir(path.resolve(opts.out));
+        const job = randomUUID();
+        const lock = acquireLock(out, job);
+        try {
+          checkFreshMobileOutput(out);
+          writeProposal(out, proposal);
+        } finally {
+          if (read(lock).id === job) fs.unlinkSync(lock);
+        }
+      }
+      console.log(JSON.stringify(proposal, null, 2));
+      return;
+    }
+    opts.aspect ??= '9:16';
+    opts.template ??= 'gradient-launch';
+    opts.fps ??= '30';
+    opts.sfx ??= !opts['no-sfx'];
+    file = '';
+  }
+  if (
+    !['mobile', 'auto', 'run', 'demo', 'rerun', 'launch', 'record', 'render', 'edit', 'preview'].includes(
+      cmd,
+    )
+  )
     throw Error('Unknown command. Run walkthrough help');
   if (cmd === 'demo') {
     cmd = 'auto';
@@ -194,6 +252,10 @@ async function run(args: string[]) {
   if (['edit', 'preview'].includes(cmd) && !old) throw Error('Expected timeline.edit.json');
   if (cmd === 'rerun' && old && !old.source?.storyboard) throw Error('Original storyboard unavailable');
   const source = old ? resolveFromTimeline(input, old) : null;
+  if (cmd === 'rerun' && old?.source?.mode === 'mobile')
+    throw Error(
+      'Review device state and start a fresh mobile run. Never replay device actions with rerun.',
+    );
   const prevDir = source?.dir || (opts.capture ? path.dirname(path.resolve(opts.capture)) : '');
   const explicitMovie = /\.(mp4|webm)$/i.test(opts.out || '') ? path.resolve(opts.out) : '';
   if (explicitMovie) opts.format = path.extname(explicitMovie).slice(1).toLowerCase();
@@ -217,6 +279,7 @@ async function run(args: string[]) {
     save(state, { job, stage, capture: directory, elapsedMs: Date.now() - start, ...extra });
   };
   try {
+    if (mobile) checkFreshMobileOutput(out);
     mark('preflight');
     let tl: Timeline, doc: Options, story, summary;
     let tlFile = path.join(out, 'timeline.edit.json');
@@ -239,10 +302,22 @@ async function run(args: string[]) {
       const loaded = loadSource(origin);
       tl = loaded.tl;
       directory = loaded.dir;
+      if (tl.mode === 'mobile') opts.aspect ??= '9:16';
     } else {
       let storyPath = source?.storyboard || input || path.join(out, 'storyboard.json'),
         board: Options;
-      if (cmd === 'auto') {
+      const proposal = mobile ? planMobileJob(opts) : undefined;
+      if (proposal) {
+        if (!proposal.story || proposal.needsReview) {
+          save(path.join(out, 'mobile-plan.json'), proposal);
+          mark('review');
+          console.log(JSON.stringify(proposal, null, 2));
+          process.exitCode = 2;
+          return;
+        }
+        board = proposal.story;
+        storyPath = path.join(out, 'mobile-story.json');
+      } else if (cmd === 'auto') {
         board = { url: opts.url, title: opts.title };
         if (opts.serve) board.serve = { command: opts.serve, cwd: path.resolve(opts.cwd || '.') };
         if (opts['plan-only']) {
@@ -306,17 +381,19 @@ async function run(args: string[]) {
       if ('privacy-rules' in opts) board.privacy = mergePrivacy(board.privacy, read(opts['privacy-rules']));
       const prior = path.join(out, 'timeline.edit.json');
       if (cmd === 'rerun' && !old && fs.existsSync(prior)) old = readEditTimeline(prior);
-      if (!board.url) throw Error('Missing product URL');
+      if (!mobile && !board.url) throw Error('Missing product URL');
       if (cmd !== 'auto' && (!Array.isArray(board.steps) || !board.steps.length))
         throw Error('No storyboard actions');
       if (cmd !== 'auto' && board.steps.some((s: Options) => s.uncertain))
         throw Error('Resolve uncertain steps before recording');
-      if (cmd !== 'auto' && opts.task) throw Error('Use auto for one-sentence tasks');
+      if (!mobile && cmd !== 'auto' && opts.task) throw Error('Use auto for one-sentence tasks');
       directory = mkdir(
         path.join(out, fs.existsSync(path.join(out, 'capture')) ? 'capture-' + job : 'capture'),
       );
       mark('recording');
-      const result = await record(board, directory, path.dirname(storyPath), opts);
+      const result = proposal
+        ? await recordMobile(opts, proposal, directory, out)
+        : await record(board, directory, path.dirname(storyPath), opts);
       tl = result.tl;
       if (cmd === 'auto') {
         if (fs.existsSync(storyPath)) storyPath = path.join(out, 'storyboard-' + job + '.json');
@@ -330,6 +407,11 @@ async function run(args: string[]) {
         outDir: out,
         captureDir: directory,
       });
+      if (mobile) {
+        doc.source.mode = 'mobile';
+        doc.about =
+          'Edit captions and framing with walkthrough edit. For new actions, review the device state and start a fresh mobile run.';
+      }
       doc.version = 2;
       doc.source.captureId = tl.captureId;
       if (old) {
@@ -471,7 +553,7 @@ async function run(args: string[]) {
     mark('complete', { review: renders.some((r) => r.qa.status === 'review') });
     console.log(JSON.stringify(report, null, 2));
   } catch (e) {
-    mark('failed', { failedStage: stage, reason: (e as Error).message.split('\n')[0] });
+    if (stage) mark('failed', { failedStage: stage, reason: (e as Error).message.split('\n')[0] });
     throw e;
   } finally {
     if (read(lock).id === job) fs.unlinkSync(lock);

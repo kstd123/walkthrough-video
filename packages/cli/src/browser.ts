@@ -222,5 +222,7 @@ export async function withBrowserPool<T>(fn: () => Promise<T>): Promise<T> {
 export function sessionBrowser(config?: LaunchOptions) {
   const pool = scope.getStore();
   if (!pool) throw Error('Browser call outside job scope');
-  return (pool.browser ??= launchIsolated(config));
+  // The pool owns shutdown. Playwright's default SIGINT handler would
+  // exit the entire CLI before the recorder can finish device cleanup.
+  return (pool.browser ??= launchIsolated({ ...config, handleSIGINT: false, handleSIGTERM: false }));
 }

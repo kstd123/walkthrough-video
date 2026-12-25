@@ -47,6 +47,66 @@ async function renderer<T>(
     service?.close();
   }
 }
+export async function extractMobileMovie(
+  file: string,
+  work: string,
+  options: import('./mobile/decode.ts').MobileDecode,
+  signal?: AbortSignal,
+  initial?: string,
+) {
+  const files = new Map<string, string>();
+  if (initial) files.set('initial', initial);
+  return renderer(
+    work,
+    files,
+    async (page) => {
+      const cancel = () => void page.close().catch(() => {});
+      signal?.throwIfAborted();
+      signal?.addEventListener('abort', cancel, { once: true });
+      try {
+        return await page.evaluate((input) => window.renderer.decodeMobile(input), options);
+      } finally {
+        signal?.removeEventListener('abort', cancel);
+      }
+    },
+    file,
+  );
+}
+
+// Source decoding is independent of the delivery codec. A VP9 encoder
+// alone cannot ingest Android screenrecord or an AVC XCTest attachment.
+export async function probeMobile(opts: Options) {
+  const scale = opts.quality === '4k' ? 2 : 1;
+  const requests = String(opts.aspect || '9:16')
+    .split(',')
+    .map((aspect: string) => ({
+      width: (aspect === '16:9' ? 1920 : 1080) * scale,
+      height: (aspect === '9:16' ? 1920 : 1080) * scale,
+      fps: Number(opts.fps || 30),
+      audio: !!(opts.sfx && !opts['no-sfx']),
+      hardware: opts.hardware,
+      bitrate: opts.bitrate,
+    }));
+  return renderer(
+    '',
+    new Map(),
+    (page) =>
+      page.evaluate(async (formats: typeof requests) => {
+        if (
+          !globalThis.VideoDecoder ||
+          !(await VideoDecoder.isConfigSupported({ codec: 'avc1.640032' })).supported
+        )
+          throw Error('Mobile recording requires a browser with H.264 source decoding.');
+        return Promise.all(
+          formats.map((o: (typeof formats)[number]) =>
+            window.renderer.probe(o.width, o.height, o.fps, o.audio, o.hardware, o.bitrate),
+          ),
+        );
+      }, requests),
+    'probe',
+  );
+}
+
 export async function probeBrowser() {
   return renderer(
     '',
@@ -55,8 +115,8 @@ export async function probeBrowser() {
     'probe',
   );
 }
-async function check(page: Page, plan: Plan, tl: Timeline, opts: Options, exportImages: boolean) {
-  const scroll = plan.stats.segments
+async function check(page: Page, plan: Plan, tl: Timeline | undefined, opts: Options, exportImages: boolean) {
+  const scroll = !tl ? [] : plan.stats.segments
     .filter((s: Options) => tl.steps[s.step]?.action === 'scroll')
     .map((s: Options) => ({
       first: s.first,
@@ -92,7 +152,8 @@ export async function verify(file: string, plan: Plan, tl: Timeline, audio?: boo
   return renderer('', new Map(), (page) => check(page, plan, tl, { audio }, false), file);
 }
 
-export async function render(plan: Plan, dir: string, file: string, opts: Options, tl: Timeline) {
+export async function render(plan: Plan, dir: string, file: string, opts: Options, tl?: Timeline) {
+  if (!tl && !plan.studio) throw Error("Missing capture timeline");
   const stem = file.slice(0, -4);
   const start = Date.now();
   const work = fs.mkdtempSync(path.join(path.dirname(file), '.wv-'));

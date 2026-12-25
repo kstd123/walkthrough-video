@@ -24,7 +24,7 @@ export function logoBytes(file: string) {
 }
 export function loadSource(dir: string) {
   const tl = read(path.join(dir, 'timeline.json')) as Timeline;
-  if (!tl.captureId || !tl.frames?.length || !['standard', 'native'].includes(tl.mode))
+  if (!tl.captureId || !tl.frames?.length || !['standard', 'native', 'mobile'].includes(tl.mode))
     throw Error(
       'Expected a sealed capture from V2 or newer. Use the archived V2 release to migrate older footage.',
     );

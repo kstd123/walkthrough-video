@@ -9,6 +9,22 @@ walkthrough-video edit out/lumo/timeline.edit.json --aspect 1:1 --out out/square
 
 Node 22.20+ with Chrome, Edge or Chromium. Use `walkthrough-video doctor` to inspect the current environment or `walkthrough-video setup` to prepare a browser. The CLI runs in a new temporary browser profile. Use disposable test data and inspect the actual video before sharing. Local HTML previews include all source images needed for review.
 
-[Guide](https://github.com/kstd123/walkthrough-video/blob/v3.0.0/skill/references/guide.md) · [Native capture](https://github.com/kstd123/walkthrough-video/blob/v3.0.0/packages/NATIVE.md) · [Project](https://github.com/kstd123/walkthrough-video)
+## Studio · V4
+
+Use `walkthrough-video studio inspect --repo DIR --base HEAD~1` to trace UI changes without starting the app. For a unique action run `walkthrough-video studio "Show this change" --repo DIR --base HEAD~1 --out out/studio`. For staged or working changes substitute `--staged` or `--working` for the base. A host agent can prepare `--direction FILE` for project-specific layouts with source-linked labels. For tutorials, the host agent reads the snapshot and writes a temporary component graph. Run `studio inspect tutorial "TASK" --repo DIR` to get the digest and then `studio tutorial "TASK" --repo DIR --recipe FILE --out OUT`. Output defaults to 2160 × 3840 at 60 fps. Use a real capture to verify runtime behavior.
+
+## Mobile capture
+
+Use an authorized test app. A Mac with Xcode drives iOS. Android needs Platform Tools. The installed app must match the intended change. Review the planned action before recording.
+
+```sh
+walkthrough-video mobile doctor --platform android
+walkthrough-video mobile plan --platform android --working --task "Show the new filter"
+walkthrough-video mobile run --platform android --app dev.example.demo --device emulator-5554 --working --task "Show the new filter" --out out/filter
+```
+
+Replace the package and emulator IDs with your test target. Use an explicitly approved device for hardware tests. Consult the included Skill's mobile guide for signing, device approval, review and masking.
+
+[Guide](https://github.com/kstd123/walkthrough-video/blob/v4.0.0/skill/references/guide.md) · [Native capture](https://github.com/kstd123/walkthrough-video/blob/v4.0.0/packages/NATIVE.md) · [Project](https://github.com/kstd123/walkthrough-video)
 
 The CLI is MIT licensed. See dist/THIRD-PARTY.txt, assets/Inter-OFL.txt and assets/sfx/NOTICE for included software, fonts and audio samples.

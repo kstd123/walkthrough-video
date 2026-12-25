@@ -67,11 +67,15 @@ try {
     'bin/bootstrap.mjs',
     'bin/prepare.mjs',
   ]) {
-    assert.deepEqual(
-      fs.readFileSync(path.join(installed, name)),
-      fs.readFileSync(path.join(root, 'skill', name)),
-      name,
-    );
+    let expected = fs.readFileSync(path.join(root, 'skill', name), 'utf8');
+    if (name === 'bin/bootstrap.mjs') {
+      const { version } = JSON.parse(fs.readFileSync('packages/cli/package.json'));
+      const stamp = path.join(env.WV_HOME, 'engines', version, process.platform + '-' + process.arch, 'current.json');
+      const { integrity } = JSON.parse(fs.readFileSync(stamp));
+      assert.match(integrity, /^sha512-[a-zA-Z0-9+/]{86}==$/);
+      expected = expected.replace(/^const integrity = '[^']*';$/m, "const integrity = '" + integrity + "';");
+    }
+    assert.equal(fs.readFileSync(path.join(installed, name), 'utf8'), expected, name);
   }
   const project = path.join(dir, 'demo');
   fs.mkdirSync(project);

@@ -11,7 +11,22 @@ import { mcp } from './mcp.ts';
 
 process.umask(0o077);
 const version = read(path.join(root, 'package.json')).version;
-const help = `walkthrough-video — local web demos
+const help = `walkthrough-video — local web and mobile demos
+  For mobile tutorials, the host agent turns the request into a source-bound component graph.
+  walkthrough studio inspect tutorial "TASK" --repo DIR --platform ios|android
+  walkthrough studio [inspect|plan] tutorial "TASK" (--repo DIR [--head REF] | --source PATH)
+       [--base REF | --staged | --working] [--platform ios|android] [--recipe FILE] [--out DIR]
+  walkthrough studio [inspect|plan] --repo DIR (--base REF [--head REF] | --staged | --working)
+    [--entry FILE] [--platform ios|android|both] [--task TEXT] [--diff-hash HASH]
+    [--pick CANDIDATE | --direction JSON] [--out DIR]
+  walkthrough studio [plan] --source FILE|--scene JSON [--platform ios|android|both] [--out DIR]
+    Build iOS or Android UI scenes from source. No app launch or device capture.
+    Use inspect to find actions and source references. Use plan to check the selected flow.
+  walkthrough mobile doctor [--platform ios|android] [--physical]
+  walkthrough mobile plan --platform ios|android [--repo DIR --base REF] [--task TEXT] [--out DIR]
+  walkthrough mobile run --platform ios|android --app ID --device ID --out DIR
+    [--plan FILE | --target id:NAME --expect text:RESULT | --task TEXT | --repo DIR --working]
+    [--diff-hash HASH] [--confirm-device ID [--team TEAM --runner BUNDLE_ID]]
   walkthrough demo [--mode standard] [--sfx] [--aspect 16:9,9:16] [--out DIR]
   walkthrough auto --url URL --task "Create a task, then search for it" [--plan-only]
   walkthrough run FILE | record FILE | rerun FILE | launch --url URL --repo DIR

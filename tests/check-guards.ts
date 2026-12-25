@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { PNG } from 'pngjs';
 import { read, root, save, type Box } from '../packages/cli/src/common.ts';
 import { main } from '../packages/cli/src/main.ts';
+import { withBrowserPool, sessionBrowser } from '../packages/cli/src/browser.ts';
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wv-lumo-'));
 const source = path.join(root, 'examples/lumo-tasks/index.html');
@@ -52,6 +53,17 @@ try {
     assert.deepEqual([...pixel], [37, 43, 54]);
   }
   console.log('Both selectors and both names are opaque in the sealed frame');
+  // A real Ctrl+C can race Playwright's own process.exit(130). Exercise the
+  // same JS handlers without signaling a terminal or any device.
+  await withBrowserPool(async () => {
+    const browser = await sessionBrowser();
+    const disconnected = new Promise(resolve => browser.once('disconnected', resolve));
+    process.emit('SIGINT');
+    await disconnected;
+    await new Promise(resolve => setTimeout(resolve, 200));
+    assert.equal(browser.isConnected(), false);
+  });
+  console.log('Browser closed on interruption without preempting job cleanup');
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
 }

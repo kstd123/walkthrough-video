@@ -5,6 +5,7 @@ COPY package.json package-lock.json ./
 COPY packages/cli/package.json packages/cli/
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY scripts/build.mjs scripts/
+COPY examples/mobile/ examples/mobile/
 COPY packages/cli/src/ packages/cli/src/
 RUN npm run build && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
 

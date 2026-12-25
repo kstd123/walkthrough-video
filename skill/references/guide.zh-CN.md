@@ -1,4 +1,6 @@
-# Walkthrough Video V3 使用指南
+# Walkthrough Video V4 使用指南
+
+免设备重建见 [Studio 指南](studio.md)，手机 App 实录见[移动端指南](mobile.md)。
 
 ## 首次准备
 

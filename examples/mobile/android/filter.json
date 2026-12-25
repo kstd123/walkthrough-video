@@ -1,0 +1,18 @@
+{
+  "title": "Lumo Inbox",
+  "steps": [
+    {
+      "action": "tap",
+      "target": "text:Filter",
+      "expect": "text:Unread only",
+      "caption": "Focus on unread messages"
+    },
+    {
+      "action": "tap",
+      "target": "text:Filter",
+      "expect": "text:All messages",
+      "caption": "Return to the full inbox"
+    }
+  ],
+  "masks": [{ "x": 0, "y": 0, "w": 1, "h": 0.045 }]
+}

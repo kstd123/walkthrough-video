@@ -1,4 +1,6 @@
-# Walkthrough Video · V3 guide
+# Walkthrough Video · V4 guide
+
+Use [Studio](studio.md) for a reconstruction or [Mobile capture](mobile.md) for a live recording.
 
 ## First run
 

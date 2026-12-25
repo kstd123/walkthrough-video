@@ -81,8 +81,15 @@ async function capabilities(width: number, height: number, fps: number, hardware
   return { h264: !!h264, hevc: !!hevc, vp9: !!vp9, av1: !!av1, aac, opus, hints: { h264, hevc, vp9, av1 } };
 }
 
-export async function probe(width: number, height: number, fps: number, withAudio: boolean) {
-  const caps = await capabilities(width, height, fps);
+export async function probe(
+  width: number,
+  height: number,
+  fps: number,
+  withAudio: boolean,
+  hardware?: string,
+  bitrate?: string,
+) {
+  const caps = await capabilities(width, height, fps, hardware, bitrate);
   return {
     width,
     height,

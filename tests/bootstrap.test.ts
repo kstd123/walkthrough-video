@@ -34,6 +34,14 @@ test('standalone launcher verifies its cached engine before starting, even offli
   fs.writeFileSync(stamp, JSON.stringify({ dir: 'test', hash, integrity: 'sha512-wrong' }));
   assert.match(run().stderr, /not cached/);
   fs.writeFileSync(stamp, JSON.stringify({ dir: 'test', hash, local: true }));
+  const launcher = fs.readFileSync(path.join(skill, 'bootstrap.mjs'), 'utf8');
+  const pin = launcher.match(/^const integrity = '([^']*)';$/m);
+  assert.ok(pin);
+  if (!version.includes('-dev.')) {
+    assert.match(pin[1], /^sha512-[a-zA-Z0-9+/]{86}==$/);
+    assert.match(run().stderr, /not cached/, 'release rejects an unpinned local cache');
+    fs.writeFileSync(stamp, JSON.stringify({ dir: 'test', hash, integrity: pin[1] }));
+  }
   assert.equal(run().stdout.trim(), 'verified cache');
   fs.appendFileSync(entry, '\nthrow Error("unverified entry ran")');
   const damaged = run();

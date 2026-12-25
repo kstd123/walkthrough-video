@@ -85,6 +85,8 @@ async function start() {
   document.body.className =
     plan.height > plan.width ? 'portrait' : plan.height === plan.width ? 'square' : '';
   button('mute').hidden = !audio;
+  // Studio paints from scene data at export resolution on every seek.
+  hdButton.hidden = !!plan.studio;
   await configureFilmFonts();
   const logo = source.logo ? await createImageBitmap(bytes('logo')) : undefined;
 

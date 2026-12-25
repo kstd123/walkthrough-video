@@ -1,3 +1,5 @@
+import { studioMeter } from './studio/meter.ts';
+import { decodeMobile } from './mobile/decode.ts';
 import { configureFilmFonts } from './canvas-film.ts';
 import { encode, probe } from './encode.ts';
 import { decode } from './verify.ts';
@@ -26,6 +28,7 @@ async function get(file: string) {
 const bitmap = async (file: string) => createImageBitmap(await (await get(file)).blob());
 export const renderer = {
   probe,
+  decodeMobile,
   async encode(plan: Plan, opts: Delivery) {
     await configureFilmFonts();
     return encode(plan, opts, {
@@ -51,6 +54,7 @@ export const renderer = {
   }) {
     const { width, height, fps, frames } = plan;
     const motion = motionMeter(plan, scroll);
+    const studio = studioMeter(plan);
     const anim = animator(plan, opts, send);
     const wanted = new Set(shots);
     const output = await decode(
@@ -60,11 +64,12 @@ export const renderer = {
         if (n === poster) await png('poster.png', canvas);
         if (wanted.has(n)) await png(String(n).padStart(6, '0') + '.png', canvas);
         motion?.frame(canvas, n);
+        studio?.frame(canvas, n);
         await anim.frame(canvas, n);
       },
     );
     await anim.finish();
-    return { output, decodedMotion: motion?.result() };
+    return { output, decodedMotion: motion?.result(), studioChecks: studio?.result() };
   },
 };
 Object.assign(window, { renderer });

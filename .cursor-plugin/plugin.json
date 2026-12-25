@@ -1,7 +1,7 @@
 {
   "name": "walkthrough-video",
-  "version": "3.0.0",
-  "description": "Record a web workflow, edit camera moves and export landscape and portrait video locally. The first launch verifies the CLI from GitHub Releases and caches it locally.",
+  "version": "4.0.0",
+  "description": "Create a product walkthrough from one sentence. Render a mobile UI from source or record a real web, iOS or Android app locally.",
   "author": {
     "name": "kstd123"
   },

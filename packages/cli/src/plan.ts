@@ -25,12 +25,14 @@ type Hint = {
   step: number;
 };
 export type Plan = {
+  studio?: import("./studio/director.ts").Studio;
   width: number;
   height: number;
   fps: number;
   vw: number;
   vh: number;
   win: Box;
+  wholeDevice?: boolean;
   frames: Frame[];
   template: Options;
   cuts: number[];
@@ -133,6 +135,19 @@ function direct(plan: Plan, hints: Hint[], limit: number) {
         add(prev);
         continue;
       }
+      if (plan.wholeDevice) {
+        // Follow the control gently with the entire display. The renderer
+        // moves the bezel and touch marker together, never cropping the UI.
+        const z = Math.min(
+          limit,
+          h.subject === 'result' ? 1.05 : 1.035,
+          (plan.width - 0.03 * Math.min(plan.width, plan.height)) / win.w,
+        );
+        const bias = ((z - 1) / z) * 0.45;
+        const point = { x: mix(vw / 2, b.x + b.w / 2, bias), y: mix(vh / 2, b.y + b.h / 2, bias), z };
+        add(h.subject === 'drag' ? prev : point);
+        continue;
+      }
       const center = { x: b.x + b.w / 2, y: b.y + b.h / 2, z: zoom };
       // Include the top context when a result in the upper half would leave
       // a thin slice of the title area just outside the frame.
@@ -220,7 +235,7 @@ function direct(plan: Plan, hints: Hint[], limit: number) {
       );
       const available = deadline - start;
       if (!h.reset && (fixed || needed > 1.2 * fps || available < needed)) {
-        if (b && visible(prev, b, 0.485) && readable(h, prev) && !h.zoom) {
+        if (plan.wholeDevice || (b && visible(prev, b, 0.485) && readable(h, prev) && !h.zoom)) {
           next = prev;
           reason = '停留太短，保留稳定镜头';
         } else {
@@ -286,6 +301,18 @@ function direct(plan: Plan, hints: Hint[], limit: number) {
   }
 }
 
+// One transform shared by the interactive preview and final movie. Keep a
+// small border on all sides and a fixed subtitle band below the display.
+export function phoneWindow(p: Plan, camera: Camera): Box {
+  const { win, vw, vh, width, height } = p;
+  const u = Math.min(width, height) / 1080;
+  const w = win.w * camera.z,
+    h = win.h * camera.z;
+  const x = clamp(win.x + win.w / 2 - (w * camera.x) / vw, 12 * u, width - w - 12 * u);
+  const y = clamp(win.y + win.h / 2 - (h * camera.y) / vh, 12 * u, win.y + win.h + 30 * u - h);
+  return { x, y, w, h };
+}
+
 export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options): Plan {
   if (!tl.frames.length || tl.steps.some((s) => !s.ok)) throw Error('Cannot render unverified source');
   const { width: vw, height: vh } = tl.viewport;
@@ -296,21 +323,27 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
     height = (tall ? 1920 : 1080) * unit;
   const fps = Number(opts.fps || (tl.mode === 'native' ? 60 : 30));
   if (![30, 60].includes(fps)) throw Error('Expected 30 or 60 fps');
+  const mobile = tl.mode === 'mobile';
   const layout = tpl.layout[opts.aspect],
-    ratio = tall ? 0.88 : square ? 1.22 : vw / vh;
+    ratio = mobile ? vw / vh : tall ? 0.88 : square ? 1.22 : vw / vh;
   // A portrait edit uses a movable window into the desktop instead of letterboxing the entire page.
   const sourceDensity = Math.min(tl.capture.width / vw, tl.capture.height / vh);
   // Reserve enough horizontal space for a 480 CSS px dialog on a phone.
   const widthFraction = tall ? Math.max(layout.width, 0.96) : layout.width;
-  const idealWidth = Math.round(Math.min(width * widthFraction, height * 0.775 * ratio));
+  const idealWidth = Math.round(
+    Math.min(width * widthFraction, height * (mobile ? (tall ? 0.86 : 0.746) : 0.775) * ratio),
+  );
   // Some streams may be only 1x. A 2x still must not authorize
   // magnifying the intervening low-resolution frames.
   const sampleWidth = Math.floor(sourceDensity * Math.min(vw, vh * ratio));
-  const ww = unit === 1 && sampleWidth >= idealWidth * 0.8
-      ? Math.min(idealWidth, sampleWidth)
-      : idealWidth,
+  const ww = unit === 1 && sampleWidth >= idealWidth * 0.8 ? Math.min(idealWidth, sampleWidth) : idealWidth,
     wh = Math.round(ww / ratio);
-  const win = { x: (width - ww) / 2, y: (height - wh) / 2 - (tall ? 0 : height * 0.025), w: ww, h: wh };
+  const win = {
+    x: (width - ww) / 2,
+    y: (height - wh) / 2 - (mobile ? height * 0.025 : tall ? 0 : height * 0.025),
+    w: ww,
+    h: wh,
+  };
   const pixelScale = Math.max(ww / vw, wh / vh);
   const nativeLimit = sourceDensity / pixelScale;
   const limit = Math.min(edit.camera?.maxScale ?? tpl.zoom.maxScale, Math.max(1, nativeLimit));
@@ -328,7 +361,7 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
     cuts: [],
     warnings,
     decisions: [],
-    template: tpl,
+    template: mobile ? { ...tpl, frame: { ...tpl.frame, style: 'phone', radius: 30 } } : tpl,
     brand: opts.brandData || {},
     sounds: [],
     stats: {},
@@ -352,7 +385,8 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
         card: { title, subtitle, u: i / n },
       });
   };
-  card(opts.title || cards.title, opts.tagline || cards.tagline, tpl.intro.duration);
+  const introSeconds = mobile && tl.duration < 10 ? Math.min(1.35, tpl.intro.duration) : tpl.intro.duration;
+  card(opts.title || cards.title, opts.tagline || cards.tagline, introSeconds);
   let si = 0,
     ci = 0,
     caption = '',
@@ -372,7 +406,10 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
       file: source.file,
       id: source.idx,
       camera: empty,
-      cursor: a ? { x: round(mix(a.x!, b.x!, p)), y: round(mix(a.y!, b.y!, p)) } : undefined,
+      cursor:
+        a && (!mobile || (t >= a.t - 0.5 / fps && t - a.t <= (a.state === 'swipe' ? 0.055 : 0.35)))
+          ? { x: round(mix(a.x!, b.x!, p)), y: round(mix(a.y!, b.y!, p)) }
+          : undefined,
     });
   };
   const track = tl.steps.length
@@ -384,7 +421,12 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
   for (const [index, step] of track.entries()) {
     const e = edit.steps?.find((a: Options) => (a.id ? a.id === step.id : a.step === step.i)) || {};
     const events = tl.events.filter((a) => a.step === step.i);
-    const start = index ? step.t : 0,
+    // Skip only the initial state inspection before the first gesture.
+    // Keep the original clip intact, including assertions and transitions.
+    const firstInput = events.find((e) => e.type === 'click' || e.type === 'drag');
+    const lead = mobile && !index && !opts['no-trim'] && firstInput ? Math.max(0, firstInput.t - 1.3) : 0;
+    trimmed += lead;
+    const start = index ? step.t : lead,
       stop = track[index + 1]?.t ?? tl.duration;
     const len = stop - start;
     if (step.action === 'scene') {
@@ -406,17 +448,23 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
       caption = String(text ?? '');
       capStart.push({
         n:
+          !mobile &&
           events.some((x) => x.type === 'result') &&
           step.action === 'click' &&
           events.some((x) => x.subject === 'result')
             ? before + Math.round((events.find((x) => x.type === 'result')!.t - start) * fps)
-            : before,
+            : mobile
+              ? before +
+                Math.max(
+                  0,
+                  Math.round(((events.find((x) => x.type === 'caption')?.t ?? start) - start) * fps),
+                )
+              : before,
         s: caption,
       });
     }
     // Collapse only confirmed stationary waits. Preserve every action and response.
-    const still =
-      step.action === 'wait' && !tl.frames.some((f) => f.t > start + 0.12 && f.t < stop - 0.12);
+    const still = step.action === 'wait' && !tl.frames.some((f) => f.t > start + 0.12 && f.t < stop - 0.12);
     const samples = events.filter((e) => e.type === 'scroll-sample');
     const playbackRate = finite(
       events.find((e) => e.type === 'scroll' && e.state === 'start')?.playbackRate ?? 1,
@@ -539,6 +587,7 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
       if (hint.fontSize) last.fontSize = Math.min(last.fontSize ?? Infinity, hint.fontSize);
     } else grouped.push(hint);
   }
+  if (mobile && !grouped.some((h) => h.zoom !== undefined)) plan.wholeDevice = true;
   direct(plan, grouped, limit);
   for (const [i, c] of capStart.entries()) {
     const end = Math.min(

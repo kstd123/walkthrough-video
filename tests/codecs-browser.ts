@@ -5,13 +5,15 @@ import os from 'node:os';
 import path from 'node:path';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
+import { PNG } from 'pngjs';
 import { root, read } from '../packages/cli/src/common.ts';
 import { mix } from '../packages/cli/src/audio.ts';
 import type { Plan } from '../packages/cli/src/plan.ts';
 
 declare global {
   interface Window {
-    codecTest: typeof import('../packages/cli/src/encode.ts') &
+    codecTest: typeof import('../packages/cli/src/mobile/decode.ts') &
+      typeof import('../packages/cli/src/encode.ts') &
       typeof import('../packages/cli/src/verify.ts') &
       Pick<typeof import('../packages/cli/src/canvas-film.ts'), 'configureFilmFonts'> &
       typeof import('../packages/cli/src/animation.ts');
@@ -23,6 +25,7 @@ const bundle = await build({
     resolveDir: path.join(root, 'src'),
     contents: [
       'export { encode, probe } from "./encode.ts"',
+      'export { decodeMobile } from "./mobile/decode.ts"',
       'export { decode } from "./verify.ts"',
       'export { animator } from "./animation.ts"',
       'export { configureFilmFonts } from "./canvas-film.ts"',
@@ -46,11 +49,17 @@ try {
   const origin = 'http://127.0.0.1:61337';
   let movie: Buffer = Buffer.alloc(0);
   const wav = path.join(tmp, 'test.wav');
+  const mobileFrames: Buffer[] = [];
   await page.route('**/*', async (route) => {
     const req = route.request(),
       url = new URL(req.url());
     if (url.origin !== origin) throw Error('Unexpected external request');
     if (url.pathname === '/mix') return route.fulfill({ contentType: 'audio/wav', path: wav });
+    if (url.pathname === '/movie') return route.fulfill({ body: movie, contentType: 'video/mp4' });
+    if (/^\/\d{6}\.png$/.test(url.pathname) && req.method() === 'POST') {
+      mobileFrames.push(req.postDataBuffer()!);
+      return route.fulfill({ status: 204 });
+    }
     if (url.pathname === '/video') {
       if (req.method() === 'POST') {
         const bytes = req.postDataBuffer()!;
@@ -181,6 +190,50 @@ try {
     if (codec !== 'auto') assert.equal(report.decoded.codec_name, codec);
     if (report.encoded.format === 'mp4') {
       assert(movie.indexOf('moov') > 0 && movie.indexOf('moov') < movie.indexOf('mdat'));
+      // The synthetic movie toggles bit 3 at sample 8. Verify localization,
+      // opaque redaction before write, and refusal of a hidden/static result.
+      mobileFrames.length = 0;
+      const imported = await page.evaluate(async (fps) => {
+        const area = { x: 0.46, y: 0.49, w: 0.02, h: 0.02 };
+        const capture = {
+          width: 1920,
+          height: 1080,
+          fps,
+          offset: 0,
+          duration: 9.5 / fps,
+          masks: [{ x: 0.25, y: 0.45, w: 0.06, h: 0.1 }],
+          checks: [{ action: 6 / fps, end: 9 / fps, area }],
+        };
+        const { decodeMobile } = window.codecTest;
+        const good = await decodeMobile(capture);
+        const rejection = async (args: typeof capture) => {
+          try {
+            await decodeMobile(args);
+            return '';
+          } catch (err) {
+            return String(err);
+          }
+        };
+        const covered = await rejection({ ...capture, masks: [...capture.masks, area] });
+        const rotated = await rejection({ ...capture, width: 1080, height: 1920 });
+        const staticRegion = await rejection({
+          ...capture,
+          checks: [{ ...capture.checks[0], area: { ...area, x: 0.68 } }],
+        });
+        return { good, covered, rotated, staticRegion };
+      }, fps);
+      assert.equal(imported.good.frames.length, 10);
+      assert(Math.abs(imported.good.onsets[0]! - 8 / fps) < 0.001);
+      assert.match(imported.covered, /No visible result/);
+      assert.match(imported.staticRegion, /No visible result/);
+      assert.match(imported.rotated, /dimensions differ/);
+      assert(mobileFrames.length >= 10);
+      for (const data of [mobileFrames[0], mobileFrames[1], mobileFrames.at(-1)!]) {
+        const png = PNG.sync.read(data);
+        const at = (540 * png.width + 530) * 4;
+        assert.deepEqual([...png.data.subarray(at, at + 4)], [37, 43, 54, 255]);
+      }
+      console.log('Mobile import verified timestamps, masks, geometry and static-result rejection');
     }
     for (const kind of ['gif', 'webp']) {
       const st = report.animations[kind];

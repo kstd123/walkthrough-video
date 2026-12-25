@@ -3,10 +3,10 @@
 
 # <img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/mark.svg" alt="" width="34" align="absmiddle"> walkthrough-video
 
-**一句话，把网页操作变成产品演示视频。**<br>
-告诉 AI 助手网址和要演示的操作。它会录下真实网页，自动运镜，一次录制就能导出横竖两版。
+**一句话，生成一条电影感产品演示视频。**<br>
+实录真实网页，或用本地 Studio 预览版从移动端源码生成演示。
 
-[![V3.0.0 · WebCodecs](https://img.shields.io/badge/V3.0.0-WebCodecs-6554EF)](#install)
+[![V4.0.0 · WebCodecs](https://img.shields.io/badge/V4.0.0-WebCodecs-6554EF)](#install)
 [![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-23976A)](LICENSE)
 
@@ -75,7 +75,7 @@
 
 ## 安装
 
-已安装 Node.js 22.20+、npm 和 Git 时，一条命令即可安装。首次使用会从 [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v3.0.0) 下载 CLI，校验通过后缓存到本机。
+已安装 Node.js 22.20+、npm 和 Git 时，一条命令即可安装。首次使用会从 [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v4.0.0) 下载 CLI，校验通过后缓存到本机。
 
 ```sh
 npx --yes skills@1.12.2 add kstd123/walkthrough-video
@@ -86,10 +86,10 @@ npx --yes skills@1.12.2 add kstd123/walkthrough-video
 <details>
 <summary>从源码安装，或直接用命令行体验</summary>
 
-没有 Node 时，下载并解压 [Skill 安装包](https://github.com/kstd123/walkthrough-video/releases/download/v3.0.0/walkthrough-video-skill-3.0.0.zip)。在 macOS 或 Linux 运行 `sh install.command`，Windows 运行 `.\walkthrough.cmd --install-skill`。启动器会下载便携版 Node 并校验哈希。
+没有 Node 时，下载并解压 [Skill 安装包](https://github.com/kstd123/walkthrough-video/releases/download/v4.0.0/walkthrough-video-skill-4.0.0.zip)。在 macOS 或 Linux 运行 `sh install.command`，Windows 运行 `.\walkthrough.cmd --install-skill`。启动器会下载便携版 Node 并校验哈希。
 
 ```sh
-git clone --depth 1 --branch v3.0.0 https://github.com/kstd123/walkthrough-video.git
+git clone --depth 1 --branch v4.0.0 https://github.com/kstd123/walkthrough-video.git
 cd walkthrough-video
 npm ci --ignore-scripts
 npm run build
@@ -104,6 +104,32 @@ npm run link:skill
 
 只想体验出片效果，执行到 `npm run build` 即可，再运行[终端示例](#more-commands)。
 
+## Studio · V4
+
+> 用 `$walkthrough-video` 把这个项目最近一次 Git 变更做成 4K 60 帧的竖屏演示，不启动 App。
+
+Studio 从 iOS 或 Android 源码定位操作与结果，Agent 可根据源码补齐跨页面交互。无需手机、模拟器或移动 SDK。需要验证实际行为时，请使用下方实录流程。
+
+用一句话让 Agent 生成[分步教程](skill/references/tutorial.md)。Agent 读取源码，追踪控件和状态变化，为当前请求重建界面。CLI 校验源码引用、生成镜头并导出模拟视频。
+
+```sh
+npm ci --ignore-scripts
+npm run build
+./walkthrough studio "演示这次变更，4K 60帧" --repo 项目路径 --base HEAD~1 --out out/studio
+```
+
+[一句话出片指南](skill/references/studio.md) · [通用教程与验证](docs/v4-tutorial.zh-CN.md) · [Lumo 双端实录对比](docs/v4-studio.zh-CN.md)
+
+## 手机 App 实录
+
+> 用 `$walkthrough-video` 在 iPhone 模拟器录下这次 Git 改动新增的筛选功能，展示筛选前后，导出竖屏视频。
+
+Agent 从 Diff 找到入口和预期结果，用已安装的测试 App 实录。结果没出现、功能对不上或找不到唯一控件时会停下来。默认保留完整手机画面，导出 1080×1920 视频，字幕和画幅可在录制后修改。
+
+在解压后的安装包目录运行 `./walkthrough mobile doctor` 检查环境。iOS 需要 Mac 和完整 Xcode，Android 需要 ADB。两端模拟器已实录，真机适配已实现，仍待授权后上机验收。
+
+[移动端方案](docs/v3.1-mobile.zh-CN.md) · [验证记录](docs/v3.1-validation.zh-CN.md) · [iOS 示例](examples/mobile/ios) · [Android 示例](examples/mobile/android)
+
 ## 功能
 
 <table>
@@ -117,7 +143,7 @@ npm run link:skill
   </tr>
 </table>
 
-## 录制模式
+## 网页录制模式
 
 两种模式都使用隔离的浏览器配置。`auto` 可在首次操作前切换到标准模式。
 

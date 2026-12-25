@@ -3,10 +3,10 @@
 
 # <img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/mark.svg" alt="" width="34" align="absmiddle"> walkthrough-video
 
-**Turn one sentence into a product demo.**<br>
-Give your agent a URL and a task. It records your web app in landscape and portrait.
+**One sentence. A cinematic product walkthrough.**<br>
+Record a live web app, or try the local Studio preview to turn mobile source into a film.
 
-[![V3.0.0 · WebCodecs](https://img.shields.io/badge/V3.0.0-WebCodecs-6554EF)](#install)
+[![V4.0.0 · WebCodecs](https://img.shields.io/badge/V4.0.0-WebCodecs-6554EF)](#install)
 [![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-23976A)](LICENSE)
 
@@ -75,7 +75,7 @@ Six real web apps recorded in V2 native mode at 1080p60. Select a preview to wat
 
 ## Install
 
-With Node.js 22.20+, npm and Git, install the Skill in one command. On first use it verifies the CLI from [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v3.0.0) and caches it locally.
+With Node.js 22.20+, npm and Git, install the Skill in one command. On first use it verifies the CLI from [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v4.0.0) and caches it locally.
 
 ```sh
 npx --yes skills@1.12.2 add kstd123/walkthrough-video
@@ -86,10 +86,10 @@ Choose Codex, Claude Code or Cursor. Pick **Global** for use across projects. St
 <details>
 <summary>Install from source or try without an agent</summary>
 
-If Node is missing, unpack the [Skill ZIP](https://github.com/kstd123/walkthrough-video/releases/download/v3.0.0/walkthrough-video-skill-3.0.0.zip) and run `sh install.command` on macOS or Linux. On Windows run `.\walkthrough.cmd --install-skill`. The launcher verifies a portable Node download before use.
+If Node is missing, unpack the [Skill ZIP](https://github.com/kstd123/walkthrough-video/releases/download/v4.0.0/walkthrough-video-skill-4.0.0.zip) and run `sh install.command` on macOS or Linux. On Windows run `.\walkthrough.cmd --install-skill`. The launcher verifies a portable Node download before use.
 
 ```sh
-git clone --depth 1 --branch v3.0.0 https://github.com/kstd123/walkthrough-video.git
+git clone --depth 1 --branch v4.0.0 https://github.com/kstd123/walkthrough-video.git
 cd walkthrough-video
 npm ci --ignore-scripts
 npm run build
@@ -104,6 +104,26 @@ npm run link:skill
 
 To try the CLI alone, stop after `npm run build` and run the [terminal demo](#more-commands).
 
+## Studio · V4
+
+> Use `$walkthrough-video` to turn the latest mobile feature in this Git diff into a vertical 4K walkthrough. Keep the app closed.
+
+Studio reads the change, follows the control to its visible result and renders at 60 fps. The agent can [direct a scene from source](skill/references/studio.md) when a flow spans components. No phone, emulator or mobile SDK required. Use a running app to verify behavior.
+
+Ask the agent for a [mobile tutorial](skill/references/tutorial.md) in one sentence. It traces handlers and visible states, builds the UI for this request and checks the rendered simulation. The CLI handles source validation and rendering. The host agent supplies the interpretation.
+
+Build this checkout with `npm ci --ignore-scripts` and `npm run build`. Try a local native project with `./walkthrough studio "Show this change" --repo PATH --base HEAD~1 --out out/studio`.
+
+## Record a mobile app
+
+> Use `$walkthrough-video` to show the new filter in this Git diff on an iPhone simulator. Export a vertical video.
+
+The agent checks changed controls against a running test build. Capture stops if the requested feature is ambiguous or the result cannot be verified. Export a full-screen phone view at 1080×1920, then adjust captions or aspect ratio without another device session.
+
+Run `./walkthrough mobile doctor` from the unpacked ZIP to check your setup. The iOS simulator requires a Mac with Xcode. Android needs ADB. Both emulators have been tested. The physical device adapters still need hardware validation.
+
+[Mobile guide](skill/references/mobile.md) · [iOS sample](examples/mobile/ios) · [Android sample](examples/mobile/android)
+
 ## Features
 
 <table>
@@ -117,7 +137,7 @@ To try the CLI alone, stop after `npm run build` and run the [terminal demo](#mo
   </tr>
 </table>
 
-## Capture modes
+## Web capture modes
 
 Both modes start a separate browser profile. `auto` can switch to standard before the first action.
 

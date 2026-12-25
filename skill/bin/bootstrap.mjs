@@ -9,8 +9,8 @@ import { spawnSync, spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
-const version = '3.0.0';
-const integrity = 'sha512-pO3ewJYJCTN3oB0M7qNLZ1JSD3y2BnHWq0X7QVQBGYbTD3RHSr57jG29izM2CsceHQ/v6k99fSms5/PNVyNLmQ==';
+const version = '4.0.0';
+const integrity = 'sha512-sHP1ps0S/YEpOmcMf+l9KYEnMQwZz0Jdgcsp9tHByfZ41pdCL6pLa4riXnwLZLMXbWNKFaN9Voqwsa2oSC48Xw==';
 const base = process.env.LOCALAPPDATA || process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache');
 const home = path.resolve(process.env.WV_HOME || path.join(base, 'walkthrough-video'));
 const prefix = path.join(home, 'engines', version, process.platform + '-' + process.arch);
@@ -23,7 +23,7 @@ function installed(wanted) {
   try {
     const meta = json(path.join(prefix, 'current.json'));
     if (!/^[a-z0-9-]+$/.test(meta.dir)) return;
-    if (wanted !== meta.integrity && (local || meta.local !== true)) return;
+    if (!wanted ? meta.local !== true : wanted !== meta.integrity) return;
     const file = path.join(prefix, meta.dir, entry);
     if (digest(fs.readFileSync(file)) === meta.hash) return file;
   } catch {
@@ -96,6 +96,8 @@ async function engine() {
   const wanted = bytes ? digest(bytes) : integrity;
   const ready = installed(wanted);
   if (ready) return ready;
+  if (!wanted && process.env.WV_OFFLINE !== '1')
+    throw Error('Local development build. In your trusted checkout run npm ci --ignore-scripts, npm run build and npm run link:skill.');
   fs.mkdirSync(prefix, { recursive: true, mode: 0o700 });
   const release = await lock();
   try {

@@ -6,7 +6,7 @@
 **Mit einem Satz zur Produktdemo.**<br>
 Nenne URL und Aufgabe. Dein KI-Agent filmt die Web-App im Quer- und Hochformat.
 
-[![V3.0.0 · WebCodecs](https://img.shields.io/badge/V3.0.0-WebCodecs-6554EF)](#install)
+[![V4.0.0 · WebCodecs](https://img.shields.io/badge/V4.0.0-WebCodecs-6554EF)](#install)
 [![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-23976A)](LICENSE)
 
@@ -75,7 +75,7 @@ Sechs Web-Apps, mit V2 im nativen Modus in 1080p60 aufgenommen. Klicke auf eine 
 
 ## Installation
 
-Mit Node.js 22.20+, npm und Git genügt ein Befehl. Beim ersten Start lädt der Skill die CLI von [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v3.0.0), prüft sie und speichert sie lokal.
+Mit Node.js 22.20+, npm und Git genügt ein Befehl. Beim ersten Start lädt der Skill die CLI von [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v4.0.0), prüft sie und speichert sie lokal.
 
 ```sh
 npx --yes skills@1.12.2 add kstd123/walkthrough-video
@@ -86,10 +86,10 @@ Wähle Codex, Claude Code oder Cursor. **Global** aktiviert den Skill projektüb
 <details>
 <summary>Aus dem Quellcode installieren oder ohne Agent testen</summary>
 
-Ohne Node entpacke das [Skill-ZIP](https://github.com/kstd123/walkthrough-video/releases/download/v3.0.0/walkthrough-video-skill-3.0.0.zip) und führe unter macOS oder Linux `sh install.command` aus, unter Windows `.\walkthrough.cmd --install-skill`. Der Starter lädt eine portable Node-Version und prüft ihren Hash.
+Ohne Node entpacke das [Skill-ZIP](https://github.com/kstd123/walkthrough-video/releases/download/v4.0.0/walkthrough-video-skill-4.0.0.zip) und führe unter macOS oder Linux `sh install.command` aus, unter Windows `.\walkthrough.cmd --install-skill`. Der Starter lädt eine portable Node-Version und prüft ihren Hash.
 
 ```sh
-git clone --depth 1 --branch v3.0.0 https://github.com/kstd123/walkthrough-video.git
+git clone --depth 1 --branch v4.0.0 https://github.com/kstd123/walkthrough-video.git
 cd walkthrough-video
 npm ci --ignore-scripts
 npm run build
@@ -103,6 +103,18 @@ npm run link:skill
 **Mit deiner eigenen App** · „Öffne mit `$walkthrough-video` die Seite `http://localhost:3000`, lege die Aufgabe ‚Produktstart‘ an und suche sie anschließend.“
 
 Um nur die CLI auszuprobieren, führe die Befehle bis einschließlich `npm run build` aus und starte die [Demo im Terminal](#more-commands).
+
+## Studio · V4
+
+> Erstelle mit `$walkthrough-video` aus der letzten Änderung an der mobilen App ein vertikales 4K-Video. Lass die App geschlossen.
+
+[Studio](skill/references/studio.md) rekonstruiert die Bedienung aus dem Git-Diff und dem iOS- oder Android-Code. Nach dem lokalen Build erzeugt `./walkthrough studio "Show this change" --repo PFAD --base HEAD~1 --out out/studio` ein Video mit 60 Bildern pro Sekunde. Dafür brauchst du weder ein Gerät noch einen Emulator. Prüfe das tatsächliche Verhalten in der laufenden App.
+
+Bitte den Agenten in einem Satz um eine [Schritt-für-Schritt-Anleitung](skill/references/tutorial.md). Er rekonstruiert die Ansichten und Aktionen aus dem Quellcode. Die CLI prüft die Verweise und rendert die Simulation.
+
+## Mobile Apps
+
+Prüfe die Testumgebung im entpackten ZIP mit `./walkthrough mobile doctor`. Der Agent erkennt Änderungen im Git-Diff und prüft das Ergebnis in der Test-App. Der iOS-Simulator mit Xcode und der Android-Emulator mit ADB wurden getestet. Die Prüfung auf physischen Geräten steht noch aus. [Anleitung auf Englisch](skill/references/mobile.md)
 
 ## Funktionen
 

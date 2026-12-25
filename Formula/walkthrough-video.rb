@@ -2,8 +2,8 @@ class WalkthroughVideo < Formula
   desc "Record and edit local web product demonstrations with WebCodecs"
   homepage "https://github.com/kstd123/walkthrough-video"
   url "https://github.com/kstd123/walkthrough-video.git",
-      tag: "v3.0.0"
-  version "3.0.0"
+      tag: "v4.0.0"
+  version "4.0.0"
   license "MIT"
 
   depends_on "node"

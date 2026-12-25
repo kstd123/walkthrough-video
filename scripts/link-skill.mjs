@@ -38,7 +38,17 @@ try {
       WV_INSTALL_ONLY: '1',
     },
   });
-  if (!process.argv.includes('--cache-only'))
+  if (!process.argv.includes('--cache-only')) {
+    // Platform line endings and local edits may change the packed bytes.
+    // Pin only this explicit source install, leaving the public Skill untouched.
+    const skill = path.join(temp, 'skill');
+    fs.cpSync(path.join(cwd, 'skill'), skill, { recursive: true });
+    const file = path.join(skill, 'bin/bootstrap.mjs');
+    const launcher = fs.readFileSync(file, 'utf8');
+    const pin = /^const integrity = '[^']*';$/m;
+    if (!pin.test(launcher) || !artifact.integrity.startsWith('sha512-'))
+      throw Error('Cannot pin the local CLI to the installed Skill.');
+    fs.writeFileSync(file, launcher.replace(pin, "const integrity = '" + artifact.integrity + "';"));
     run([
       npm,
       'exec',
@@ -46,9 +56,10 @@ try {
       '--',
       'skills',
       'add',
-      './skill',
+      skill,
       ...process.argv.slice(2),
     ]);
+  }
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
 }

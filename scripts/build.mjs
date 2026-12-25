@@ -43,6 +43,12 @@ const result = await build({
   ],
 });
 fs.mkdirSync(out, { recursive: true });
+// Native capture examples are separate assets. Studio only reads user-selected inputs.
+for (const name of ['ios/Lumo.swift', 'android/LumoActivity.java']) {
+  const file = path.join(out, 'mobile', name);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.copyFileSync(path.join('examples/mobile', name), file);
+}
 const target = path.join(out, 'cli.mjs');
 fs.writeFileSync(target + '.tmp', result.outputFiles[0].contents, { mode: 0o755 });
 fs.renameSync(target + '.tmp', target);

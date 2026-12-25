@@ -6,7 +6,7 @@
 **ひと言で、Web アプリの操作をデモ動画に。**<br>
 URL と操作を AI に伝えると、実際の Web アプリを録画し、横長と縦長の動画に仕上げます。
 
-[![V3.0.0 · WebCodecs](https://img.shields.io/badge/V3.0.0-WebCodecs-6554EF)](#install)
+[![V4.0.0 · WebCodecs](https://img.shields.io/badge/V4.0.0-WebCodecs-6554EF)](#install)
 [![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-23976A)](LICENSE)
 
@@ -75,7 +75,7 @@ URL と操作を AI に伝えると、実際の Web アプリを録画し、横�
 
 ## インストール
 
-Node.js 22.20 以降、npm、Git があれば、次のコマンドでインストールできます。初回起動時に [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v3.0.0) から CLI を取得し、検証後にキャッシュします。
+Node.js 22.20 以降、npm、Git があれば、次のコマンドでインストールできます。初回起動時に [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v4.0.0) から CLI を取得し、検証後にキャッシュします。
 
 ```sh
 npx --yes skills@1.12.2 add kstd123/walkthrough-video
@@ -86,10 +86,10 @@ Codex、Claude Code、Cursor から選んでください。複数のプロジェ
 <details>
 <summary>ソースからインストール、または CLI だけを試す</summary>
 
-Node がない場合は[Skill ZIP](https://github.com/kstd123/walkthrough-video/releases/download/v3.0.0/walkthrough-video-skill-3.0.0.zip) をダウンロードして展開し、macOS と Linux では `sh install.command`、Windows では `.\walkthrough.cmd --install-skill` を実行します。起動時にポータブル版 Node を取得し、検証します。
+Node がない場合は[Skill ZIP](https://github.com/kstd123/walkthrough-video/releases/download/v4.0.0/walkthrough-video-skill-4.0.0.zip) をダウンロードして展開し、macOS と Linux では `sh install.command`、Windows では `.\walkthrough.cmd --install-skill` を実行します。起動時にポータブル版 Node を取得し、検証します。
 
 ```sh
-git clone --depth 1 --branch v3.0.0 https://github.com/kstd123/walkthrough-video.git
+git clone --depth 1 --branch v4.0.0 https://github.com/kstd123/walkthrough-video.git
 cd walkthrough-video
 npm ci --ignore-scripts
 npm run build
@@ -103,6 +103,18 @@ npm run link:skill
 **自分のアプリで試す** · 「`$walkthrough-video` で `http://localhost:3000` を開いて、『リリース準備』というタスクを作成してから検索する様子を録画して。」
 
 CLI だけを試す場合は `npm run build` まで実行し、[ターミナルの使用例](#more-commands)へ進んでください。
+
+## Studio · V4
+
+> `$walkthrough-video` で、直近の Git 差分から新機能を紹介する縦型の 4K 動画を作成して。アプリは起動しないでください。
+
+[Studio](skill/references/studio.md) は iOS と Android のソースコードから操作と結果を再構成します。ローカルビルド後に `./walkthrough studio "Show this change" --repo PATH --base HEAD~1 --out out/studio` を実行すると、実機やエミュレーターなしで 60 fps の動画を生成できます。実際の挙動は動作中のアプリで確認してください。
+
+[操作ガイド](skill/references/tutorial.md)をエージェントに一文で依頼できます。エージェントがソースから画面と操作を再構成し、CLI が参照を確認してシミュレーション動画を生成します。
+
+## モバイルアプリの録画
+
+ZIP を展開して `./walkthrough mobile doctor` で環境を確認してください。Git の差分から新機能を特定し、テストアプリで操作結果を確認して録画します。Xcode の iOS シミュレータと ADB の Android エミュレータで動作を確認しました。実機での検証は未実施です。[英語ガイド](skill/references/mobile.md)
 
 ## 機能
 

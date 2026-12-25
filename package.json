@@ -1,7 +1,7 @@
 {
   "name": "walkthrough-video-development",
   "private": true,
-  "version": "3.0.0",
+  "version": "4.0.0",
   "type": "module",
   "license": "MIT",
   "workspaces": [
@@ -18,7 +18,10 @@
     "demo": "node packages/cli/dist/cli.mjs demo",
     "setup": "node packages/cli/dist/cli.mjs setup",
     "test:media": "node tests/codecs-browser.ts && node tests/studio-check.ts",
+    "test:studio": "node tests/studio-browser.ts",
     "test:guards": "node tests/check-guards.ts",
+    "pack:release": "npm run build && node scripts/pack-preview.mjs --release",
+    "pack:preview": "npm run build && node scripts/pack-preview.mjs",
     "pack:cli": "npm pack --workspace packages/cli --ignore-scripts"
   },
   "devDependencies": {

@@ -53,7 +53,7 @@ export type Timeline = {
   viewport: { width: number; height: number };
   capture: { width: number; height: number };
   captureId: string;
-  mode: Mode | 'legacy';
+  mode: Mode | 'legacy' | 'mobile';
   warnings: string[];
   duration: number;
   frames: Sample[];

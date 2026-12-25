@@ -6,6 +6,10 @@
 !packages/cli/LICENSE
 !packages/cli/src/*.mjs
 !packages/cli/src/*.ts
+!packages/cli/src/mobile/*.ts
+!packages/cli/src/studio/*.ts
+!examples/mobile/ios/Lumo.swift
+!examples/mobile/android/LumoActivity.java
 !packages/cli/examples/lumo-tasks/index.html
 !packages/cli/examples/lumo-tasks/storyboard.json
 !packages/cli/templates/*.json
