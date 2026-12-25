@@ -446,6 +446,21 @@ test('scope and task are respected even with only one changed action in the enti
   assert.equal(child.candidates[0].file, 'ios/App.swift');
 });
 
+test('nested literal paths isolate staged and untracked changes from sibling projects', (t) => {
+  const { root, git, write } = repo(t);
+  const dir = 'apps/My [app] 项目';
+  write(dir + '/Screen.swift', swift);
+  write('apps/Other/Screen.swift', swift.replace('Preview', 'Other'));
+  const opts = { platform: 'ios', repo: path.join(root, dir) };
+  const working = mobilePlan({ ...opts, working: true });
+  assert.equal(working.story?.steps[0].target, 'text:Preview');
+  assert.equal(working.candidates[0].file, dir + '/Screen.swift');
+  git('add', 'apps');
+  const staged = mobilePlan({ ...opts, staged: true });
+  assert.equal(staged.story?.steps[0].target, 'text:Preview');
+  assert.equal(staged.candidates[0].file, dir + '/Screen.swift');
+});
+
 test('working-tree planning ignores repo hooks, filters and untracked symlinks', (t) => {
   const { root, git, write, commit } = repo(t);
   write('.gitattributes', '*.swift filter=demo diff=demo\n');

@@ -129,8 +129,7 @@ function eligible(file: string, platform: Platform) {
 
 // Freeze both ends before reading a diff. Never quietly fall back to the entire codebase.
 function collect(opts: Options, platform: Platform) {
-  const selected = fs.realpathSync(path.resolve(opts.repo || '.'));
-  let cwd = selected;
+  let cwd = fs.realpathSync(path.resolve(opts.repo || '.'));
   const filters: string[] = [];
   const git = (...args: string[]) =>
     execFileSync(
@@ -154,8 +153,15 @@ function collect(opts: Options, platform: Platform) {
         env: { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' },
       },
     );
-  cwd = fs.realpathSync(git('rev-parse', '--show-toplevel').trimEnd());
-  const prefix = path.relative(cwd, selected);
+  // Git knows the worktree-relative scope even when Windows exposes the
+  // same directory under both an 8.3 alias and a long path.
+  const location = git('rev-parse', '--show-toplevel', '--show-prefix');
+  const match = /^([^\r\n]+)\r?\n([^\r\n]*)\r?\n$/.exec(location);
+  if (!match || !path.isAbsolute(match[1])) throw Error('Invalid Git worktree path');
+  const prefix = match[2];
+  if (path.isAbsolute(prefix) || prefix.split('/').includes('..'))
+    throw Error('Invalid Git worktree prefix');
+  cwd = fs.realpathSync(match[1]);
   const paths = prefix ? [prefix] : [];
   if (opts.working) {
     // A worktree comparison can ask a configured clean filter to run. Read
