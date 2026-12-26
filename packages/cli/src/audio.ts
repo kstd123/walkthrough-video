@@ -50,6 +50,10 @@ export function prepareSpeech(p: Plan, doc: Options, opts: Options) {
 
 // Mix on the presentation clock. Build one track for both Player and final export.
 export function mix(p: Plan, opts: Options, file: string) {
+  fs.writeFileSync(file, mixBytes(p, opts));
+}
+
+export function mixBytes(p: Plan, opts: Options) {
   const rate = 48000,
     count = Math.ceil((p.frames.length / p.fps) * rate);
   const wav = Buffer.alloc(44 + 2 * count),
@@ -87,5 +91,5 @@ export function mix(p: Plan, opts: Options, file: string) {
   wav.writeUInt32LE(count * 2, 40);
   for (let i = 0; i < count; i++)
     wav.writeInt16LE(Math.round(30000 * clamp(a[i], -1, 1) * Math.min(1, (count - i) / 14000)), 44 + i * 2);
-  fs.writeFileSync(file, wav);
+  return wav;
 }

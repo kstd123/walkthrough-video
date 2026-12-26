@@ -2,7 +2,7 @@ import { hash, type Options } from '../common.ts';
 import type { Platform } from '../mobile/plan.ts';
 import { extractAndroid } from './android-ui.ts';
 import { extractIOS } from './ios-ui.ts';
-import { type Snapshot } from './snapshot.ts';
+import { uncomment, type Snapshot } from './snapshot.ts';
 import { navigation } from './navigation.ts';
 import { directed } from './direction.ts';
 import { compose, type Group, type Screen } from './layout.ts';
@@ -55,15 +55,26 @@ function plainSite(u: UI) {
   };
 }
 function terms(task: string, brand?: string) {
-  let text = task.normalize('NFKC').toLowerCase();
-  if (brand) text = text.replaceAll(brand.toLowerCase(), ' ');
-  return text
+  const quoted: string[] = [];
+  let text = task.normalize('NFKC').toLowerCase().replace(
+    /"[^"]+"|“[^”]+”|„[^“]+“|「[^」]+」|『[^』]+』|‘[^’]+’|(?<![\p{L}\p{N}])'[^']+'(?![\p{L}\p{N}])/gu,
+    label => { quoted.push(label.slice(1, -1).trim()); return ' '; },
+  );
+  if (brand) text = text.replaceAll(brand.normalize('NFKC').toLowerCase(), ' ');
+  const words = text
+    .replace(/(?:60|30)\s*(?:フレーム|bildern?(?: pro sekunde)?)/gu, ' ')
+    .replace(
+      /(?<![\p{L}\p{N}])(?:how|me|tutorial|record|demonstrate|zeige?|mir|bitte|erstelle?|ein(?:e[nrms]?)?|anleitung|videoanleitung|für|der|die|das|dem|den|im|mit|von|aus|und|hochformat|querformat|quadratisch|änderungen?|funktion|neue[nrms]?|beide|quellcode|diese[nrms]?)(?![\p{L}\p{N}])/gu,
+      ' ',
+    )
+    .replace(/チュートリアル|操作手順|使い方|操作|(?:タップ|クリック)(?:する|して)?|見せて|紹介して|作成して|ください|今回の変更|新機能|縦長|縦向き|横長|横向き|正方形|動画|両方|両端末/gu, ' ')
     .replace(
       /4k|1080p|(?:60|30)\s*(?:fps|帧)|9:16|16:9|1:1|\b(?:app|git|diff|this|ios|iphone|android|both|from|new|change[s]?|a|an|to|of|feature|create|build|switch|source|code|demo|video|render|make|show|the|and|for|in|portrait|landscape|square|using|walkthrough|on|latest|please|turn|into|product)\b|给我|本次|这次|到|这次的|这个|当前|最新|新增|生成|制作|展示|演示|请|把|为|从|用|的|源码|功能|变更|一条|两条|一键|和|双端|两端|安卓|视频|竖屏|横屏|方形|出片|点击|切换到|进入|修改|改动|根据|直接|项目|录制|电影级|无设备|手机端|移动端/gu,
       ' ',
     )
     .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean);
+    .filter(word => word && !/^(?:の|を|で|に|から)$/.test(word));
+  return { words, quoted };
 }
 function select(
   task: string,
@@ -78,10 +89,11 @@ function select(
     if (matches.length !== 1) throw Error('Unknown or stale candidate.' + hint);
     return matches[0];
   }
-  const words = terms(task, brand);
+  const { words, quoted } = terms(task, brand);
   const rank = candidates
     .map((t) => {
-      const target = [t.action.text, t.result.text].map((v) => v.toLowerCase());
+      const target = [t.action.text, t.result.text].map((v) => v.normalize('NFKC').toLowerCase());
+      if (quoted.some(label => !target.includes(label))) return { t, score: -1 };
       const fields = [t.action.id, t.result.id, t.action.container, t.destination].join(' ').toLowerCase();
       let score = 0;
       for (const word of words) {
@@ -264,6 +276,39 @@ function automatic(
     assumptions: ['Visible labels and interaction are source-derived. Layout and timing are approximations.'],
   };
 }
+// A paired control and result establish a transition, not a complete screen.
+// Flag missing surrounding content without exporting source literals or bodies.
+function staticReview(step: Transition, visible: Set<string>, files: NativeFile[]) {
+  const relevant = files.filter(f => [step.action.file, step.result.file].includes(f.file));
+  let collections = false;
+  const groups = new Map<string, Set<string>>();
+  for (const { file, text } of relevant) {
+    for (const line of uncomment(file, text).split('\n')) {
+      if (/^\s*(?:\/\/|\/\*|\*|<!--)/.test(line)) continue;
+      if (
+        /\b(?:ForEach|LazyColumn|LazyRow|LazyVerticalGrid|LazyHorizontalGrid|RecyclerView|ListView|UITableView|UICollectionView)\s*[(<{]/.test(line) ||
+        (/\.swift$/i.test(file) && /\bList\s*[({]/.test(line)) ||
+        /<(?:[\w.]+\.)?(?:RecyclerView|ListView|FlatList|SectionList)\b/.test(line)
+      )
+        collections = true;
+      // Repeated calls with multiple string arguments often represent
+      // authored rows. A single isolated string is too weak a signal.
+      const call = /^\s*([\w.]+)\s*\(/.exec(line);
+      if (!call) continue;
+      const literals = [...line.matchAll(/"([^"\\\n]{2,120})"/g)];
+      if (literals.length < 2) continue;
+      const group = groups.get(call[1]) ?? new Set<string>();
+      if (group.size < 80) group.add(literals[0][1]);
+      groups.set(call[1], group);
+    }
+  }
+  const missing = [...groups.values()].some(labels =>
+    labels.size >= 3 && [...labels].filter(label => !visible.has(label)).length >= Math.max(3, labels.size * 0.6));
+  if (missing || (collections && visible.size < 4))
+    return ['The static scene may omit repeated content. Trace the layout and supply a source-bound tutorial recipe.'];
+  return [];
+}
+
 export function reconstruct(snap: Snapshot, p: Platform, o: Options, task: string, inspect: boolean) {
   const files = snap.collect(p);
   const brand = product(files);
@@ -310,6 +355,7 @@ export function reconstruct(snap: Snapshot, p: Platform, o: Options, task: strin
     evidence: {
       ...evidence,
       adapter: 'static',
+      review: staticReview(step, new Set(scene.layers.flatMap(layer => layer.text ? [layer.text] : [])), files),
       pick: token(step, snap),
       assumptions,
       steps: [{ ...step, changed: change(step, snap) }],

@@ -9,6 +9,9 @@ import { compile, duration, smooth } from '../packages/cli/src/plan.ts';
 import { pickMode, read, root, mkdir, type Timeline } from '../packages/cli/src/common.ts';
 import { captureLayout, stepId } from '../packages/cli/src/record.ts';
 import { indexStandardFrames, masksAt, seal } from '../packages/cli/src/source.ts';
+import { copyEdits } from '../packages/cli/src/main.ts';
+import { buildEditTimeline } from '../packages/cli/src/timeline.mjs';
+import { publicCopy } from '../packages/cli/src/privacy.mjs';
 import { quality } from '../packages/cli/src/quality.ts';
 import { safeMedia } from '../packages/cli/src/render.ts';
 
@@ -311,4 +314,58 @@ test('typing follows paired recorded intervals, independently of holds, locks an
       [{ kind: 'typing', n: 5 * fps, duration: 0.371 }],
     );
   }
+});
+
+test('reading holds survive an edit but never duplicate elapsed time on rerun', () => {
+  const make = (hold: number) => {
+    const timeline = t();
+    timeline.steps[0].readHoldMs = hold;
+    return buildEditTimeline({ timeline, storyboard: { steps: [] }, storyboardPath: null, outDir: '.', captureDir: 'capture' });
+  };
+  const old = make(1200);
+  assert.equal(old.steps[0].holdMs, 1200);
+  const realtime = make(0);
+  copyEdits(realtime, old);
+  assert.equal(realtime.steps[0].holdMs, 0);
+  old.steps[0].holdMs += 500;
+  const rerun = make(0);
+  copyEdits(rerun, old);
+  assert.equal(rerun.steps[0].holdMs, 500);
+  const trimmed = make(700);
+  copyEdits(trimmed, old);
+  assert.equal(trimmed.steps[0].holdMs, 1200);
+  const legacy = make(0);
+  legacy.steps[0].holdMs = 400;
+  copyEdits(trimmed, legacy);
+  assert.equal(trimmed.steps[0].holdMs, 1100);
+});
+
+test('camera and auto copy cannot disclose private controls in a portable plan', () => {
+  const data = t();
+  const secret = 'demo@example.org';
+  data.events[1].subject = 'button:has-text("' + secret + '")';
+  data.events[1].context = undefined;
+  const p = compile(data, {}, tpl, opts);
+  assert.ok(!JSON.stringify(p).includes(secret));
+  for (const label of [secret, 'account · Jane', '+1 202-555-0162', 'token=demo1234567890']) {
+    assert.equal(publicCopy(label, { usernames: ['Jane'] }, 'Demo'), 'Demo');
+  }
+  assert.equal(publicCopy('Launch 2026-12-27', {}, 'Demo'), 'Launch 2026-12-27');
+});
+
+test('portrait reveal follows the actual dialog after a pressed-button frame', () => {
+  const data = t();
+  data.frames = [
+    { idx: 0, t: 0, file: 'old.jpg' }, { idx: 1, t: 1.02, file: 'press.jpg' },
+    { idx: 2, t: 1.34, file: 'dialog.jpg' },
+  ];
+  data.events = [
+    { type: 'focus', t: 0.1, step: 0, box: { x: 1120, y: 50, w: 88, h: 35 } },
+    { type: 'click', t: 1, step: 0, x: 1164, y: 68 },
+    { type: 'result', t: 1.34, step: 0, subject: 'panel', box: panel },
+  ];
+  const p = compile(data, {}, tpl, { ...opts, aspect: '9:16', fps: 30 });
+  const frame = p.decisions.find(d => d.subject === 'panel')!.frame;
+  assert.equal(frame, 41);
+  assert.equal(p.frames[frame].file, 'dialog.jpg');
 });

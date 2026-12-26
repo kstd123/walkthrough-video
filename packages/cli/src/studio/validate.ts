@@ -1,4 +1,4 @@
-import { sensitive, platformOf } from '../mobile/plan.ts';
+import { sensitive, protectedCopy, platformOf } from '../mobile/plan.ts';
 import { graphics, type Scene, type Layer, type Rect } from './scene.ts';
 
 function expect(ok: unknown, message: string): asserts ok {
@@ -20,10 +20,6 @@ function range(n: unknown, min: number, max: number): asserts n is number {
     'number outside ' + min + '…' + max,
   );
 }
-// Live workflows also prohibit action verbs. In a passive rendering only
-// sensitive data and risky requests are filtered, independently of UI wording.
-const protectedCopy =
-  /pass ?(?:word|code)|secret|authorization|token|card ?number|pin ?code|one.time|验证码|密码|口令|银行卡|支付|充值|下单|购买|清除|转账|sign.?in|log.?in|register|allow permission|place.?order|confirm.?order|transfer.?money|登录|注册|api.?key|\botp\b|e.?mail:|[\w.+-]+@[\w.-]+\.\w{2,}|(?:\d[ -]?){9}/i;
 function safeCopy(v: unknown, limit: number, deny: RegExp): asserts v is string {
   expect(typeof v === 'string' && v.trim() && v.length <= limit, 'invalid label');
   const normalized = v.normalize('NFKC');
@@ -239,7 +235,7 @@ function validate(v: unknown): asserts v is Scene {
     const g = v.guide;
     fields(g, ['hint', 'motion', 'note', 'ending', 'summary', 'intro', 'lead']);
     expect(
-      ['crossfade', 'push', 'pop', 'sheet', 'popup'].includes(String(g.motion)) &&
+      ['crossfade', 'reflow', 'push', 'pop', 'sheet', 'popup'].includes(String(g.motion)) &&
         typeof g.motion === 'string',
       'unsupported movement',
     );

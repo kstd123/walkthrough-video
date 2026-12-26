@@ -1,3 +1,6 @@
+import { fallbackFonts, typographyIssue, wrapText } from './typography.ts';
+export { wrapText } from './typography.ts';
+import { transform } from './visual.ts';
 import { drawStudio } from "./studio/film.ts";
 import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2';
 import { phoneWindow, type Plan, type Frame } from './plan.ts';
@@ -22,7 +25,7 @@ function family(p: Plan) {
         ? 'Menlo, Consolas, "Liberation Mono"'
         : '"Walkthrough Inter"';
   const prefix = p.brand.family ? JSON.stringify(p.brand.family) + ', ' : '';
-  return prefix + face + ', "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif';
+  return prefix + face + ', ' + fallbackFonts(p.locale);
 }
 
 const bounded = (n: number) => Math.max(0, Math.min(1, n));
@@ -113,33 +116,6 @@ function background(ctx: Context, p: Plan, t: number) {
 }
 
 // Wrap western words and individual CJK glyphs using actual font metrics.
-// Break a single overlong word only if it cannot fit even on a fresh line.
-export function wrapText(ctx: Context, text: string, max: number): string[] {
-  const lines: string[] = [];
-  for (const part of text.split(/\r?\n/)) {
-    let line = '';
-    const words = part.match(/\s+|[\p{Script=Latin}\p{M}\d’'-]+|./gu) || [];
-    for (const word of words) {
-      if (ctx.measureText(line + word).width > max && line.trim()) {
-        lines.push(line.trimEnd());
-        line = '';
-      }
-      if (!line && !word.trim()) continue;
-      if (ctx.measureText(word).width > max) {
-        for (const letter of word) {
-          if (line && ctx.measureText(line + letter).width > max) {
-            lines.push(line);
-            line = '';
-          }
-          line += letter;
-        }
-      } else line += word;
-    }
-    lines.push(line.trimEnd());
-  }
-  return lines;
-}
-
 type Block = {
   lines: string[];
   size: number;
@@ -357,11 +333,10 @@ function application(
     ctx.rect(0, 0, win.w, win.h);
     ctx.clip();
   }
-  const s = Math.max(win.w / vw, win.h / vh) * (p.wholeDevice ? 1 : f.camera.z);
-  const tx = win.w / 2 - (p.wholeDevice ? vw / 2 : f.camera.x) * s,
-    ty = win.h / 2 - (p.wholeDevice ? vh / 2 : f.camera.y) * s;
+  const { scale: s, x: tx, y: ty } = transform(p, f);
   product(ctx, p, n, image, tx, ty, vw * s, vh * s);
   if (f.cursor) {
+    ctx.globalAlpha *= f.cursorOpacity ?? 1;
     ctx.translate(tx + f.cursor.x * s, ty + f.cursor.y * s);
     ctx.scale(u, u);
     if (f.pulse != null) {
@@ -421,12 +396,14 @@ function caption(ctx: Context, p: Plan, n: number, u: number, accent: string) {
     p,
     text,
     w * 0.9,
-    h - anchor - 22 * u,
+    h - anchor - (p.brand.credit ? 52 : 22) * u,
     (h > w ? 50 : 39) * u,
     650,
     -0.018,
     0.68,
   );
+  if (block.size / u < (h > w ? 33 : 24) || block.lines.length > 3)
+    typographyIssue(p, 'Step ' + (p.frames[n].step + 1) + ' — shorten the caption or split the shot');
   const bw = block.width + block.size * 1.36,
     bh = block.height + block.size * 0.68;
   const social = t.id === 'social-vertical';
@@ -522,7 +499,7 @@ export function drawFrame(ctx: Context, p: Plan, assets: LoadedAssets, n: number
     const label = fit(
       ctx,
       p,
-      'Made with walkthrough-video',
+      ({ en: 'Made with', 'zh-CN': '制作工具', ja: '制作ツール', de: 'Erstellt mit' }[p.locale ?? 'en'] || 'Made with') + ' walkthrough-video',
       p.width * 0.75,
       26 * u,
       18 * u,

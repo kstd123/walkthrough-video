@@ -1,12 +1,12 @@
-# Walkthrough Video V3
+# Walkthrough Video architecture
 
-A recording produces one sealed capture. An edit can change its timing and framing as many times as needed without repeating a click. The [previous release tree](https://github.com/kstd123/walkthrough-video/tree/59c6c065c8ea80f52a659c5046027d655c3bdef4) remains available for V2 projects.
+A recording produces one sealed capture. An edit can change its timing and framing as many times as needed without repeating a click. This page covers the recording path introduced in V3. [Studio](../skill/references/studio.md) explains V4 source reconstruction. [V4.1 development checks](v4.1-validation.md) cover the new installer, evidence, pacing and verification paths. The [V2 release tree](https://github.com/kstd123/walkthrough-video/tree/59c6c065c8ea80f52a659c5046027d655c3bdef4) remains available for older projects.
 
 ## Ownership and recovery
 
 | Owner | Authoritative state | Who reads it and what can recover |
 | --- | --- | --- |
-| Skill launcher | Verified Node and CLI archives, per-platform engine cache and an atomically replaced current.json | Readers verify the cached CLI before starting. One installer holds the lock. Interrupted installs leave the previous pointer intact. |
+| Skill launcher | Verified Node and CLI archives, per-platform engine cache and an atomically replaced current.json | Readers check the installed CLI and its bundled dependency files. One installer holds the lock. Interrupted installs leave the previous pointer intact. |
 | CLI | Exclusive job lock and job.json in the output folder | The CLI persists progress and failure. An abandoned PID allows a fresh job. Never resume a submit from a log. |
 | Recording context | Observed DOM events, monotonic source times and per-frame privacy samples | Only the capture step can seal a completed timeline and its numbered images. A failed or interrupted recording stays incomplete. |
 | Editor | timeline.edit.json, captureId and step IDs | Edit instructions must match this recording. Editing old footage reuses its original pixels. Changed actions require a new, explicit recording. |
@@ -17,7 +17,7 @@ A recording produces one sealed capture. An edit can change its timing and frami
 ```mermaid
 stateDiagram-v2
   [*] --> Launcher
-  Launcher --> Ready: verified checkout or cache
+  Launcher --> Ready: trusted built checkout or verified cache
   Launcher --> Install: cache absent or damaged
   Install --> Waiting: writer holds lock
   Waiting --> Install: writer exits or stale lock recovered
@@ -54,6 +54,12 @@ stateDiagram-v2
   Review --> Plan: change framing on sealed footage
 ```
 
+## Engine preparation
+
+V4.1 builds the engine in an isolated directory after checking the four reviewed packages. The Skill pins the SHA-512 digest of the resulting tarball. A ZIP includes the tarball, and a standalone release Skill retrieves the matching GitHub Release asset on a cache miss. Agent registration and missing host tools may still require network access.
+
+The installer takes a per-version and per-platform lock and rechecks the cache before extracting anything. npm installs the verified archive offline with lifecycle scripts disabled. The installer verifies the CLI version and bundled package versions and records a digest over the installed files before swapping `current.json`. A failed install discards its staging directory. A damaged cache needs a matching archive for recovery. A development checkout can run its own built CLI directly. See [build and release checks](validation.md#local-v41-builds).
+
 ## Browser and media boundary
 
 The capture runs in a fresh Chromium profile. A new renderer context in the same browser blocks service workers and requests outside its temporary loopback origin. The server checks host, token, method, byte range and allowed file names. It does not serve a project directory. Raw frames, credentials and the original page never belong in the offline review file. A preview still contains all its masked assets. Keep it private and review the visible pixels before sharing.
@@ -62,7 +68,7 @@ Standard capture uses CDP and high-density stills. Native capture uses a single 
 
 The compositor uses Canvas 2D, Inter and system fallback fonts. CJK fonts may differ across hosts. Encoders receive rational timestamps and apply backpressure. MP4 prefers H.264 with AAC when needed. Automatic mode keeps an audible VP9 or AV1 WebM with Opus if the MP4 pair is absent. When available, a trusted local FFmpeg may convert a verified WebM. Set `WV_NO_TRANSCODE=1` to use WebCodecs exclusively. No transcoder is installed or shipped by the CLI. Explicit codec and container choices are respected.
 
-The validator decodes every frame, checks the independent presentation clock, audio continuity and dimensions, and measures motion on scroll intervals. MP4 allows a 200 µs timing error. Millisecond WebM timestamps allow 501 µs. Thumbnails and animations come from the decoded result. Review files embed source data, so their size scales with the recording.
+The validator decodes every frame and checks the independent presentation clock, audio continuity and dimensions. It reads pixels for requested images, result checks and motion measurements. MP4 allows a 200 µs timing error. Millisecond WebM timestamps allow 501 µs. Thumbnails and animations come from the decoded result. Review files embed source data, so their size scales with the recording.
 
 ## MCP over stdio
 

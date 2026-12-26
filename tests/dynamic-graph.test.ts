@@ -14,7 +14,16 @@ test('agent graph supports semantic controls, nested layout, state-only feedback
     recipe = path.join(dir, 'graph.json');
   fs.writeFileSync(
     file,
-    'Text("Overview")\nButton("Animate") { current.toggle() }\nImage(systemName: current ? "sun" : "moon")\n// current.toggle()',
+    [
+      'Text("Overview")',
+      'Button("Animate") { current.toggle() } // "Not rendered"',
+      'Image(systemName: current ? "sun" : "moon")',
+      '// current.toggle()',
+      '/* old code',
+      '/* nested comment */',
+      'current.toggle()',
+      '*/',
+    ].join('\n'),
   );
   const base = ['tutorial', '演示状态切换', '--source', file, '--platform', 'ios'];
   const digest = prepareStudio(parse(['studio', 'inspect', ...base])).jobs[0].evidence.digest;
@@ -95,6 +104,22 @@ test('agent graph supports semantic controls, nested layout, state-only feedback
   };
   reject((x) => (x.anchors.toggle[2] = 'wrong'), /Wrong source/);
   reject((x) => (x.anchors.toggle[1] = 4), /Missing source/);
+  reject((x) => (x.anchors.toggle[1] = 7), /Missing source/);
+  reject((x) => (x.pages.day[1].children[0].text = 'Not rendered'), /Unverified/);
+  reject((x) => (x.steps[0].durationMs = 99), /duration/);
+  reject((x) => (x.steps[0].durationMs = 1601), /duration/);
+  reject((x) => (x.steps[0].durationMs = 300.5), /duration/);
+  reject((x) => {
+    x.steps[0].feedback = 'switch';
+    Object.assign(x.pages.night[1].children[0], { alpha: 1, ink: '#FFFFFF' });
+  }, /did not change/);
+  reject((x) => {
+    const square = { box: [10, 80, 10, 10], fill: '#FFFFFF' };
+    x.pages.day = [
+      ...Array(127).fill(square),
+      { ...square, graphic: 'more' },
+    ];
+  }, /Too many component layers/);
   reject((x) => (x.steps[0].feedback = 'switch'), /did not change/);
   reject((x) => (x.parts.top = [{ use: 'top' }]), /Cyclic/);
   reject((x) => (x.pages.day[1].children[0].disabled = true), /disabled/);
@@ -105,5 +130,6 @@ test('agent graph supports semantic controls, nested layout, state-only feedback
   reject((x) => (x.pages.day[1].children[0].src = 'absent'), /Unknown anchor/);
   reject((x) => (x.pages.day[1].children[0].onclick = 'run()'), /unknown field/);
   reject((x) => x.pages.day.push({ box: [40, 50, 100, 20], image: 'outside.png' }), /Unknown snapshot/);
+  reject((x) => x.pages.day.push({ box: [161, 160, 80, 42], fill: '#ffffff' }), /covered/);
   reject((x) => (x.digest = 'old'), /digest/);
 });

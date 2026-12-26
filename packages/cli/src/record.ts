@@ -3,12 +3,15 @@ import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { localOptions, guardContext, assertLocalTarget } from './local-guard.ts';
+import { copy, resolveLocale, detectLocale } from './locale.ts';
+import { visibility } from './visibility.ts';
+import { autoPacing } from './pacing.ts';
 import { sessionBrowser } from './browser.ts';
 import { type Page, type Locator } from 'playwright-core';
 import { ensureServer, stopServer } from './serve.mjs';
 import { planFromTask } from './auto.mjs';
 import { assertTaskSafe, controlSignals, unsafeAction } from './safety.mjs';
-import { scanPrivacyInPage } from './privacy.mjs';
+import { publicCopy, scanPrivacyInPage } from './privacy.mjs';
 import { acquire, extractNative, seal, suppressBrowserTranslation } from './source.ts';
 import {
   hash,
@@ -37,27 +40,43 @@ const rect = (b: { x: number; y: number; width: number; height: number }) => ({
   w: b.width,
   h: b.height,
 });
-async function visiblePanel(page: Page) {
-  return page.evaluate(() => {
-    const panels = [
-      ...document.querySelectorAll(
+// Apply the same eligibility rule before waiting, preferring exact matches,
+// and checking freshness. A search widget or navigation label is never the
+// result of a filter. An authored result selector still controls the target.
+export function textResults(page: Page, text: string, exact: boolean, automated: boolean) {
+  const visible = page.getByText(text, { exact }).filter({ visible: true });
+  if (!automated) return visible;
+  const outside = (controls: string) => `:not(:is(${controls}), :is(${controls}) *)`;
+  const content = outside('nav,header,input,textarea,select,[contenteditable=true],' +
+    '[role=search],[role=searchbox],[role=navigation],[role=toolbar],[role=tab]');
+  // A clickable row in a list is legitimate content. A button on its own
+  // needs an explicit result selector, including when its label is exact.
+  const rows = 'li,tr,[role=option],[role=row],[role=listitem],[role=gridcell]';
+  return visible.and(page.locator(content +
+    `:is(${outside('button,[role=button]')}, :is(${rows}), :is(${rows}) *)`));
+}
+
+// Sample while the existing wait runs. A pointer-down highlight can precede
+// the actual modal by many frames. Only a visible panel may trigger its cut.
+async function visiblePanel(page: Page, observeMs = 0) {
+  return page.evaluate(async (ms) => {
+    const stop = performance.now() + ms;
+    do {
+      const panels = document.querySelectorAll(
         'dialog[open],[role=dialog],[aria-modal=true],[role=menu],[role=listbox],.modal,.dialog,.overlay > :first-child',
-      ),
-    ];
-    const hit = panels.find((el) => {
-      const r = el.getBoundingClientRect();
-      return (
-        el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
-        r.width > 50 &&
-        r.height > 30 &&
-        r.top < innerHeight &&
-        r.bottom > 0
       );
-    });
-    if (!hit) return;
-    const b = hit.getBoundingClientRect();
-    return { x: b.x, y: b.y, w: b.width, h: b.height };
-  });
+      for (const el of panels) {
+        const b = el.getBoundingClientRect();
+        if (b.width > 50 && b.height > 30 && b.top < innerHeight && b.bottom > 0 &&
+            b.left < innerWidth && b.right > 0 &&
+            el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+          return { x: b.x, y: b.y, w: b.width, h: b.height };
+      }
+      const left = stop - performance.now();
+      if (left <= 0) return;
+      await new Promise(resolve => setTimeout(resolve, Math.min(16, left)));
+    } while (true);
+  }, observeMs);
 }
 async function stable(loc: Locator, ms = 4000) {
   const until = Date.now() + ms;
@@ -88,7 +107,9 @@ async function stable(loc: Locator, ms = 4000) {
     } else {
       old = undefined;
     }
-    await wait(55);
+    // Avoid an extra polling interval when the third sample is just short
+    // of the minimum 120 ms of stable geometry.
+    await wait(old ? Math.max(10, Math.min(55, 120 - (Date.now() - since))) : 55);
   }
   throw Error('Expected visible result did not stabilize');
 }
@@ -236,10 +257,14 @@ export async function record(input: Options, dir: string, base: string, opts: Op
       );
     });
     if (mode === 'native') await page.addInitScript(suppressBrowserTranslation);
+    const pace = !!opts.task && tl.mode === 'standard' && !opts['no-trim'] && !board.realtime;
+    const pause = autoPacing(page, tl, pace);
     await page.goto(board.startPath ? new URL(board.startPath, board.url).href : board.url, {
       waitUntil: 'load',
     });
-    await page.waitForTimeout(board.settleMs ?? 400);
+    // Auto already opens with a 1.4 s observed reading step. Start the frame
+    // stream during that interval so readiness and capture setup can overlap.
+    if (!pace || board.settleMs != null) await page.waitForTimeout(board.settleMs ?? 400);
     const offsets = await clock(page);
     const title = await page.title();
     try {
@@ -295,6 +320,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
     let pos = { x: vp.width * 0.63, y: vp.height * 0.75 };
     tl.events.push({ type: 'cursor', t: 0, step: -1, ...pos });
     let prevPanel: Box | undefined;
+    const subjects = new Map<string, number>();
     async function run(s: Options) {
       const i = tl.steps.length,
         action =
@@ -324,6 +350,13 @@ export async function record(input: Options, dir: string, base: string, opts: Op
       const log = (type: string, extra: Partial<Ev> = {}) =>
         tl.events.push({ step: i, type, t: time(), ...extra });
       const target = (sel: string) => page.locator(sel).nth(s.nth ?? 0);
+      const inspect = async (loc: Locator, region: string) => {
+        const v = await loc.evaluate(visibility);
+        const label = 'Step ' + (i + 1) + ' — ' + region;
+        if (v.covered) warnings.push(label + ' covered by the on-screen keyboard');
+        if (v.clipped) warnings.push(label + ' text or bounds are clipped');
+        if (v.obscured >= 3) warnings.push(label + ' partially or fully obscured');
+      };
       const move = async (x: number, y: number, duration?: number) => {
         const from = pos;
         const dist = Math.hypot(x - from.x, y - from.y);
@@ -351,6 +384,11 @@ export async function record(input: Options, dir: string, base: string, opts: Op
           await loc.waitFor({ state: 'visible', timeout: s.timeoutMs ?? 6000 });
           await loc.scrollIntoViewIfNeeded();
           const box = await stable(loc, 2000);
+          const inside = prevPanel && box.x >= prevPanel.x - 1 && box.y >= prevPanel.y - 1 &&
+            box.x + box.w <= prevPanel.x + prevPanel.w + 1 &&
+            box.y + box.h <= prevPanel.y + prevPanel.h + 1;
+          await inspect(loc, 'control');
+          if (!subjects.has(selection)) subjects.set(selection, subjects.size);
           const focus: Ev = {
             type: 'focus',
             step: i,
@@ -358,8 +396,8 @@ export async function record(input: Options, dir: string, base: string, opts: Op
             box,
             fontSize: await loc.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
             zoom: s.zoom,
-            context: prevPanel,
-            subject: prevPanel ? 'panel' : selection,
+            context: inside ? prevPanel : undefined,
+            subject: inside ? 'panel' : 'target-' + subjects.get(selection),
           };
           tl.events.push(focus);
           await move(box.x + box.w / 2, box.y + box.h / 2, s.moveMs);
@@ -391,6 +429,9 @@ export async function record(input: Options, dir: string, base: string, opts: Op
             if (!hit) throw Error('Pointer missed target, or target obscured or moved');
             if (automated && unsafeAction(await loc.evaluate(controlSignals)))
               throw Error('Unsafe action skipped. Review the storyboard.');
+            if (automated && s.freshResult && s.resultText &&
+                await textResults(page, s.resultText, true, automated).count())
+              throw Error('Expected a new, unique result. This label is already visible. No submit was attempted.');
             const down = time();
             await page.mouse.down();
             const event = await page.evaluate(() => (window as any).__wvClick).catch(() => null);
@@ -403,6 +444,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
               log('typing', { state: 'start' });
               await loc.pressSequentially(String(s.text ?? s.type), { delay: s.delay ?? 68 });
               log('typing', { state: 'end' });
+              if (await loc.isVisible()) await inspect(loc, 'typed value');
               if (s.enter) await loc.press('Enter');
             }
           }
@@ -447,28 +489,48 @@ export async function record(input: Options, dir: string, base: string, opts: Op
           log('key');
           await page.keyboard.press(s.key ?? s.press);
         } else if (action === 'scene') log('scene', { title: s.title ?? s.scene, subtitle: s.subtitle });
-        else if (action === 'wait' || action === 'caption')
-          await wait(finite(s.ms ?? s.wait ?? 0, 0, 120000));
+        else if (action === 'wait' || action === 'caption') {
+          const ms = finite(s.ms ?? s.wait ?? 0, 0, 120000);
+          if (action === 'wait' && !s.realtime) await pause(step, ms);
+          else await wait(ms);
+        }
         else throw Error('Unsupported action ' + action);
         if (!['scene', 'caption', 'wait'].includes(action)) {
-          const resultLocator = s.result
-            ? page.locator(s.result).first()
-            : s.resultText || s.searchText
-              ? page
-                  .getByText(s.resultText || s.searchText, { exact: !s.searchText })
-                  .filter({ visible: true })
-                  .first()
-              : undefined;
-          if (resultLocator)
-            await resultLocator.waitFor({ state: 'visible', timeout: s.timeoutMs ?? 5000 });
-          const appeared = time();
-          await wait(s.afterMs ?? 380);
+          const text = s.resultText || s.searchText;
+          const exact = text && !s.result ? textResults(page, text, true, automated) : undefined;
+          let match: Ev['match'] = s.result ? 'selector' : s.resultText ? 'exact' : 'fragment';
+          let candidates = s.result
+            ? page.locator(s.result).filter({ visible: true })
+            : s.resultText ? exact : s.searchText ? textResults(page, text, false, automated) : undefined;
+          if (candidates)
+            await candidates.first().waitFor({ state: 'visible', timeout: s.timeoutMs ?? 5000 });
+          let appeared = time();
+          // Only shorten a default wait once the requested result has appeared.
+          // Keep waiting for an unknown popup and always honor an explicit delay.
+          if (pace && candidates && s.afterMs == null && !s.realtime)
+            await pause(step, 380, 160);
+          else if (!candidates && !prevPanel && s.context !== false && (s.afterMs ?? 380) > 0) {
+            const delay = s.afterMs ?? 380;
+            const [seen] = await Promise.all([
+              visiblePanel(page, Math.min(1500, delay)).then(first => first && time())
+                .catch(() => undefined), // Navigation may replace the document.
+              wait(delay),
+            ]);
+            appeared = seen ?? time();
+          } else await wait(s.afterMs ?? 380);
+          // Measure the final box separately, after any entrance animation.
           const panel = await visiblePanel(page);
           const focus = tl.events.find((f) => f.step === i && f.type === 'focus');
           if (focus && s.context) focus.context = await stable(target(s.context));
           else if (focus && s.context === false) focus.context = undefined;
-          if (resultLocator) {
-            const locator = resultLocator;
+          if (candidates) {
+            if (match === 'fragment' && exact && await exact.count()) {
+              candidates = exact;
+              match = 'exact';
+            }
+            if (automated && await candidates.count() !== 1)
+              throw Error('Ambiguous result. Provide a unique visible label or an explicit result selector.');
+            const locator = candidates.first();
             let b = await stable(locator, s.timeoutMs ?? 5000);
             // An ellipsized title often lives in a row as wide as the viewport.
             // Prefer the real glyph bounds, never the empty flex area next to it.
@@ -487,12 +549,28 @@ export async function record(input: Options, dir: string, base: string, opts: Op
               throw Error('Expected text missing');
             await anchor();
             const fontSize = await locator.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-            log('result', { t: appeared, box: b, fontSize, confidence: 'high', subject: 'result' });
-            await wait(s.readMs ?? (s.searchText ? 450 : 1250));
+            await inspect(locator, 'result');
+            // Pair the result only with a query that is still visible. The
+            // original focus box can be stale after a submit or a layout shift.
+            let field: Box | undefined;
+            if (s.searchText && selection && action === 'type') {
+              const input = target(selection);
+              if (await input.isVisible()) {
+                const same = await input.evaluate((el, query) =>
+                  ('value' in el ? el.value : el.textContent) === query, s.searchText);
+                const bounds = same && await input.boundingBox();
+                if (bounds) field = rect(bounds);
+              }
+            }
+            log('result', { t: appeared, box: b, fontSize, match, confidence: 'high', subject: 'result',
+              ...(s.searchText ? { kind: 'filter', field } : {}) });
+            if (s.readMs != null || s.realtime) await wait(s.readMs ?? (s.searchText ? 450 : 1250));
+            else await pause(step, s.searchText ? 450 : 1250);
           } else if (panel && !prevPanel && s.context !== false) {
             await anchor();
-            log('result', { box: panel, confidence: 'high', subject: 'panel' });
-            await wait(400);
+            log('result', { t: appeared, box: panel, confidence: 'high', subject: 'panel' });
+            if (s.realtime) await wait(400);
+            else await pause(step, 400);
           }
           prevPanel = panel;
         }
@@ -518,7 +596,15 @@ export async function record(input: Options, dir: string, base: string, opts: Op
       }
     }
     if (opts.task) {
-      const initial = { action: 'caption', text: opts.hook || opts.task };
+      const locale = resolveLocale(opts.locale, opts.task);
+      const safeTitle = copy[locale].title;
+      if (opts.title) opts.title = publicCopy(opts.title, board.privacy, safeTitle);
+      if (opts.tagline) opts.tagline = publicCopy(opts.tagline, board.privacy, '');
+      const initial = {
+        action: 'caption',
+        text: publicCopy(opts.hook || (detectLocale(opts.task) === locale ? opts.task : safeTitle),
+          board.privacy, safeTitle),
+      };
       await run(initial);
       await run({ action: 'wait', ms: 1400 });
       const planned = await planFromTask({
@@ -526,6 +612,8 @@ export async function record(input: Options, dir: string, base: string, opts: Op
         viewport: vp,
         task: opts.task,
         title: opts.title,
+        locale: opts.locale,
+        privacy: board.privacy,
         live: page,
         onStep: run,
         serve: board.serve?.command,
@@ -535,7 +623,8 @@ export async function record(input: Options, dir: string, base: string, opts: Op
       board.steps[0] = initial;
       await run(board.steps.at(-1));
     } else for (const s of board.steps) await run(s);
-    await wait(board.endHoldMs ?? 1100);
+    if (board.endHoldMs != null || !pace) await wait(board.endHoldMs ?? 1100);
+    else await pause(tl.steps.at(-1)!, 1100);
     tl.calibration.endClock = await clock(page);
     if (Math.abs(tl.calibration.startClock.offset - tl.calibration.endClock.offset) > 16.7)
       throw Error('Clock calibration drift exceeds one frame');
@@ -548,7 +637,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
     if (privacyError) throw privacyError;
     await browser.close();
     tl.meta = {
-      title: board.title || title,
+      title: publicCopy(board.title || title, board.privacy, copy[resolveLocale(undefined, '', board.lang)].title),
       tagline: board.tagline || '',
       outro: board.outro,
       i18n: board.i18n,

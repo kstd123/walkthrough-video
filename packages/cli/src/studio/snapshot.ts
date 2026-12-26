@@ -14,13 +14,52 @@ const ignored =
   /(?:^|\/)(?:\.|Pods\/|node_modules\/|vendor\/|build\/|dist\/|generated\/|DerivedData\/|third[_-]?party\/)|(?:signing|credential|google-services|GoogleService-Info|\.generated\.)/i;
 const fixture =
   /(?:^|\/)(?:tests?|__tests__|androidTest\w*|testFixtures|[^/]+Tests)\/|(?:Tests?|Spec|UITests)\.(?:swift|kt|java|m|mm)$/i;
+const unsafePath = /[\x00-\x1f\x7f-\x9f\\:\u202a-\u202e\u2066-\u2069\ufffd]/;
 function eligible(file: string) {
   return (
     file.length <= 480 &&
     !ignored.test(file) &&
-    !/[\x00-\x1f\x7f\\:\ufffd]/.test(file) &&
+    !unsafePath.test(file) &&
     (platformPatterns.ios.test(file) || platformPatterns.android.test(file))
   );
+}
+// Keep Git and snapshot paths verbatim for evidence. Only the user's --entry
+// hint may arrive with Windows separators or precomposed Unicode.
+export function matchesEntry(file: string, value: string) {
+  const hint = value.replaceAll('\\', '/').normalize('NFC');
+  return hint === file.normalize('NFC') || hint === path.posix.basename(file).normalize('NFC');
+}
+// Hide comment bodies before both advisory indexing and exact line checks.
+// Preserve line numbers, quoted slashes, nested Swift/Kotlin comments and XML
+// CDATA. The digest always covers the original unmodified bytes.
+export function uncomment(file: string, text: string) {
+  const blank = (s: string) => s.replace(/[^\r\n]/g, ' ');
+  if (/\.(xml|storyboard|xib|plist)$/i.test(file))
+    return text.replace(/<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<!--[\s\S]*?(?:-->|$)/g,
+      value => value.startsWith('<!--') ? blank(value) : value);
+  if (!text.includes('//') && !text.includes('/*')) return text;
+  const token = /\/\/[^\n]*|\/\*|#{0,12}"{3}|#{0,12}"|'''|['\x60]/g;
+  const chunks: string[] = [];
+  let start = 0;
+  for (let m; (m = token.exec(text)); ) {
+    if (m[0][0] !== '/') {
+      const end = [...m[0]].reverse().join('');
+      let pos = token.lastIndex;
+      while (pos < text.length && !text.startsWith(end, pos)) pos += text[pos] === '\\' ? 2 : 1;
+      token.lastIndex = pos + end.length;
+      continue;
+    }
+    if (m[0] === '/*') {
+      const block = /\/\*|\*\//g;
+      block.lastIndex = token.lastIndex;
+      let depth = 1;
+      for (let part; depth && (part = block.exec(text)); ) depth += part[0] === '/*' ? 1 : -1;
+      token.lastIndex = depth ? text.length : block.lastIndex;
+    }
+    chunks.push(text.slice(start, m.index), blank(text.slice(m.index, token.lastIndex)));
+    start = token.lastIndex;
+  }
+  return start ? chunks.join('') + text.slice(start) : text;
 }
 function isSource(file: string, p: Platform) {
   if (!platformPatterns[p].test(file) || fixture.test(file)) return false;
@@ -55,7 +94,7 @@ export function snapshot(o: Options, tutorial = false) {
     return (
       /(?:^|\/)(?:drawable(?:-[\w-]+)?|[^/]+\.imageset)\/[\w@.-]+\.png$/i.test(f) &&
       !ignored.test(f) &&
-      !/[\x00-\x1f:\\]/.test(f)
+      !unsafePath.test(f)
     );
   }
   function raster(file: string) {
@@ -81,7 +120,7 @@ export function snapshot(o: Options, tutorial = false) {
     throw Error('Select one of --working or --staged with --repo and no revision options');
   const warnings = new Set<string>();
   const env = {
-    ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'))),
+    ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^GIT_/i.test(name))),
     GIT_NO_LAZY_FETCH: '1',
     GIT_TERMINAL_PROMPT: '0',
     GIT_OPTIONAL_LOCKS: '0',
@@ -110,7 +149,7 @@ export function snapshot(o: Options, tutorial = false) {
     });
   // Only raw object IDs go through cat-file. Never ask Git for filtered or
   // text-converted data, or use a checkout to materialize a historical file.
-  function read(items: Map<string, string>, remaining: number) {
+  function read(items: Map<string, string>, remaining: number, advisory = false) {
     const texts = new Map<string, string>();
     if (!items.size) return texts;
     const batch = (format: string, ids: string[]) =>
@@ -126,36 +165,45 @@ export function snapshot(o: Options, tutorial = false) {
       .trim()
       .split('\n')
       .map(Number);
-    const readable = [...items].filter(([file], i) => {
-      if (!(sizes[i] >= 0 && sizes[i] <= limit)) {
+    // Check many small files in one Git process. Split the blob responses by
+    // byte count so a batch of large files still fits the pipe buffer.
+    const groups: [string, string][][] = [];
+    let weight = 0, index = 0;
+    for (const [file, id] of items) {
+      const size = sizes[index++];
+      if (!(size >= 0 && size <= limit)) {
         warnings.add('Skipped unavailable or oversized source: ' + file);
-        return false;
+        continue;
       }
-      remaining -= sizes[i];
+      if (advisory && size > remaining) continue;
+      remaining -= size;
       if (remaining < 0)
         throw Error('Native context exceeds 16 MiB. Narrow the revision range or specify --entry.');
-      return true;
-    });
-    if (!readable.length) return texts;
-    const blobs = batch(
-      '--batch',
-      readable.map(([, id]) => id),
-    );
-    let offset = 0;
-    for (const [file, id] of readable) {
-      const end = blobs.indexOf(10, offset);
-      const [actual, type, size] = blobs.toString('ascii', offset, end).split(' ');
-      if (end < 0 || actual !== id || type !== 'blob' || Number(size) > limit)
-        throw Error('Missing Git blob. Use a complete local checkout.');
-      const text = sourceText(blobs.subarray(end + 1, end + 1 + Number(size)));
-      offset = end + Number(size) + 2;
-      if (text !== undefined) texts.set(file, text);
-      else warnings.add('Skipped non-text source: ' + file);
+      if (!groups.length || weight + size > contextLimit) {
+        groups.push([]);
+        weight = 0;
+      }
+      groups.at(-1)!.push([file, id]);
+      weight += size;
+    }
+    for (const group of groups) {
+      const blobs = batch('--batch', group.map(([, id]) => id));
+      let offset = 0;
+      for (const [file, id] of group) {
+        const end = blobs.indexOf(10, offset);
+        const [actual, type, size] = blobs.toString('ascii', offset, end).split(' ');
+        if (end < 0 || actual !== id || type !== 'blob' || Number(size) > limit)
+          throw Error('Missing Git blob. Use a complete local checkout.');
+        const text = sourceText(blobs.subarray(end + 1, end + 1 + Number(size)));
+        offset = end + Number(size) + 2;
+        if (text !== undefined) texts.set(file, text);
+        else warnings.add('Skipped non-text source: ' + file);
+      }
     }
     return texts;
   }
   const resolve = (ref: string) => {
-    if (typeof ref !== 'string' || !/^[\w][\w./~^-]{0,199}$/.test(ref) || ref.includes('..'))
+    if (typeof ref !== 'string' || !/^[\p{L}\p{N}_][\p{L}\p{M}\p{N}_./~^-]{0,199}$/u.test(ref) || ref.includes('..'))
       throw Error('Invalid Git revision');
     return git('rev-parse', '--verify', '--end-of-options', ref + '^{commit}').trim();
   };
@@ -182,13 +230,16 @@ export function snapshot(o: Options, tutorial = false) {
     '--no-color',
   ];
   if (o.repo) {
+    // The digest identifies a complete repository tree. A subdirectory would
+    // return relative ls-tree paths but root-relative names from git diff.
+    if (git('rev-parse', '--show-prefix').trim()) throw Error('Use the Git repository root for --repo.');
     if (whole) {
       revision = resolve(o.head ?? 'HEAD');
       files = tree(revision);
       diffHash = hash('tree:' + revision);
       for (const f of files.keys()) changed.add(f);
     } else if (scope) {
-      if (!fs.lstatSync(o.repo).isDirectory() || git('rev-parse', '--show-prefix') !== '\n')
+      if (!fs.lstatSync(o.repo).isDirectory())
         throw Error('Use the Git repository root for a local comparison.');
       baseRevision = resolve('HEAD');
       const result = localSelection({
@@ -260,7 +311,9 @@ export function snapshot(o: Options, tutorial = false) {
         if (text === undefined) continue;
         files.set(file, hash(b));
         changed.add(file);
-        data.set(file, { file, text, added: [] });
+        // A local snapshot can be larger than the independently bounded
+        // evidence set. Admit it to that set through load(), just like Git.
+        local.set(file, { file, text, added: [] });
       }
     }
     walk('');
@@ -271,7 +324,7 @@ export function snapshot(o: Options, tutorial = false) {
     const text = readLocal(o.source);
     files.set(file, hash(text));
     changed.add(file);
-    data.set(file, { file, text, added: [] });
+    local.set(file, { file, text, added: [] });
   }
   const names = [...files.keys()].sort();
   const platforms = (['ios', 'android'] as const).filter((p) =>
@@ -303,6 +356,34 @@ export function snapshot(o: Options, tutorial = false) {
       data.set(file, { file, text, added });
     }
   }
+  // Advisory indexing has its own byte budget. It cannot evict or populate the
+  // verified 240-file reconstruction context. Only immutable snapshot IDs are read.
+  function scan(paths: string[], visit: (file: string, text: string) => void) {
+    const maxBytes = 48 * 1024 * 1024;
+    let count = 0, bytes = 0;
+    const wanted = paths.slice(0, 12000);
+    const consume = (file: string, text: string) => {
+      const size = Buffer.byteLength(text);
+      if (bytes + size > maxBytes) return;
+      bytes += size;
+      count++;
+      visit(file, uncomment(file, text));
+    };
+    const batchSize = 512;
+    for (let i = 0; i < wanted.length && bytes < maxBytes; i += batchSize) {
+      const chunk = wanted.slice(i, i + batchSize).filter(file => files.has(file) && !fixture.test(file));
+      const pending = new Map<string, string>();
+      for (const file of chunk)
+        if (!data.has(file) && !local.has(file)) pending.set(file, files.get(file)!);
+      const fetched = read(pending, maxBytes - bytes, true);
+      for (const file of chunk) {
+        const text = data.get(file)?.text ?? local.get(file)?.text ?? fetched.get(file);
+        if (text !== undefined) consume(file, text);
+      }
+    }
+    return { scanned: count, bytes, eligible: paths.length, partial: count < paths.length };
+  }
+  const rows = new Map<string, string[]>();
   function at(site: Site, p: Platform, allowTest = false) {
     if (
       !site ||
@@ -314,7 +395,8 @@ export function snapshot(o: Options, tutorial = false) {
       throw Error('Unknown source reference');
     load([site.file]);
     const item = data.get(site.file);
-    const row = item?.text.split(/\r?\n/)[site.line - 1];
+    if (item && !rows.has(site.file)) rows.set(site.file, uncomment(site.file, item.text).split(/\r?\n/));
+    const row = rows.get(site.file)?.[site.line - 1];
     if (!row?.trim() || /^\s*(?:\/\/|\/\*|\*|<!--)/.test(row))
       throw Error('Missing source evidence at ' + site.file + ':' + site.line);
     return row;
@@ -323,7 +405,7 @@ export function snapshot(o: Options, tutorial = false) {
     const all = names.filter((f) => isSource(f, p));
     let focus = all.filter((f) => changed.has(f) && !/(?:^|\/)values-[^/]+\/|\.lproj\//.test(f));
     if (o.entry) {
-      focus = focus.filter((f) => f === o.entry || path.basename(f) === o.entry);
+      focus = focus.filter((f) => matchesEntry(f, o.entry));
       if (focus.length !== 1) throw Error('Choose one changed --entry file from this comparison');
     }
     if (!focus.length) throw Error('Studio platform mismatch or no changed production sources for ' + p);
@@ -397,6 +479,8 @@ export function snapshot(o: Options, tutorial = false) {
     },
     images: [...pngs.keys()],
     raster,
+    scan,
+    production: isSource,
     collect,
     at,
     evidence,

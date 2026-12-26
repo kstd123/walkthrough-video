@@ -39,6 +39,8 @@ export type Ev = {
   subtitle?: string;
   playbackRate?: number;
   confidence?: string;
+  match?: 'exact' | 'fragment' | 'selector';
+  field?: Box;
 };
 export type Step = {
   i: number;
@@ -48,6 +50,7 @@ export type Step = {
   end: number;
   ok: boolean;
   error?: string;
+  readHoldMs?: number;
 };
 export type Timeline = {
   viewport: { width: number; height: number };

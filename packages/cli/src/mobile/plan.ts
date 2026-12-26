@@ -39,8 +39,11 @@ export type Proposal = {
 const extensions = /\.(swift|m|mm|kt|java|xml|dart|jsx|tsx|js)$/i;
 const excluded =
   /(?:^|\/)(?:\.git|tests?|__tests__|androidTest|testFixtures|build|Pods|node_modules|vendor|generated|dist|DerivedData|[^/]+Tests)\/|(?:Tests?|Spec|UITests|\.generated)\.(?:swift|kt|java|tsx?|jsx?|m|mm|dart)$/i;
-export const sensitive =
-  /pass ?(?:word|code)|secret|authorization|token|card ?number|pin ?code|one.time|验证码|密码|口令|银行卡|支付|充值|下单|购买|清除|转账|sign.?in|log.?in|register|allow permission|submit|place.?order|confirm.?order|transfer.?money|提交|登录|注册|api.?key|\botp\b|e.?mail:|[\w.+-]+@[\w.-]+\.\w{2,}|(?:\d[ -]?){9}/i;
+// Passive Studio captions can describe a submission. A live action must
+// never submit a form, even if that verb appears only in an accessible label.
+export const protectedCopy =
+  /pass ?(?:word|code|wort)|kennwort|geheimnis|anmelden|einloggen|registrieren|bestätigungscode|kartennummer|überweisung|パスワード|暗証番号|認証コード|確認コード|カード番号|ログイン|サインイン|会員登録|振込|決済|secret|authorization|token|card ?number|pin ?code|one.time|验证码|密码|口令|银行卡|支付|充值|下单|购买|清除|转账|sign.?in|log.?in|register|allow permission|place.?order|confirm.?order|transfer.?money|登录|注册|api.?key|\botp\b|e.?mail:|[\w.+-]+@[\w.-]+\.\w{2,}|(?:\d[ -]?){9}/i;
+export const sensitive = new RegExp(protectedCopy.source + '|submit|提交|absenden|abschicken|送信', 'i');
 const hidden = /[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/u;
 export function risky(...args: string[]) {
   const normalized = args
@@ -552,10 +555,38 @@ export function propose(
 }
 
 const actionStart =
-  /^(?:(?:tap|click|open|select|swipe|type)\s+|点击|点按|打开|选择|向[上下左右]滑动|在.+输入)/i;
+  /^(?:(?:tap|click|open|select|swipe|type|tippe|klicke|öffne|wähle|wische|gib)\s+|点击|点按|打开|选择|向[上下左右]滑动|在.+输入|[^,，、;；]+(?:を(?:タップ|開く|選択|[左右上下]にスワイプ)|に.+を入力))/iu;
+const literal = /"[^"]+"|'[^']+'|“[^”]+”|„[^“]+“|「[^」]+」|『[^』]+』/gu;
+function unquote(value: string) {
+  const text = value.trim();
+  return text.match(literal)?.[0] === text ? text.slice(1, -1) : text;
+}
 function named(value: string) {
-  const clean = value.trim().replace(/^["'“「](.+?)["'”」]$/u, '$1');
+  const clean = unquote(value);
   return selector(/^(id|text):/.test(clean) ? clean : 'text:' + clean);
+}
+
+const directions: Record<string, Instruction['direction']> = {
+  上: 'up', 下: 'down', 左: 'left', 右: 'right',
+  oben: 'up', unten: 'down', links: 'left', rechts: 'right',
+  up: 'up', down: 'down', left: 'left', right: 'right',
+};
+
+// Restrict each clause to one literal navigation command. Bind its target
+// by exact text or ID and preserve the displayed language of the app.
+function gesture(action: string) {
+  const tap = /^(?:(?:tap|click|open|select|öffne|wähle)\s+|(?:tippe|klicke)\s+auf\s+|点击|点按|打开|选择)\s*(.+)$/iu.exec(action)
+    || /^(.+?)を(?:タップ|開く|選択)(?:する|して)?$/u.exec(action);
+  if (tap) return { target: tap[1] };
+  const swipe = /^(?:swipe\s+(left|right|up|down)\s+on\s+|向([上下左右])滑动\s*|wische\s+nach\s+(links|rechts|oben|unten)\s+auf\s+)(.+)$/iu.exec(action);
+  if (swipe) return { target: swipe[4], direction: directions[(swipe[1] || swipe[2] || swipe[3]).toLowerCase()] };
+  const slide = /^(.+?)を([上下左右])にスワイプ(?:する|して)?$/u.exec(action);
+  if (slide) return { target: slide[1], direction: directions[slide[2]] };
+  const type = /^type\s+(.+?)\s+into\s+(.+)$/i.exec(action) ||
+    /^gib\s+(.+?)\s+in\s+(.+?)\s+ein$/iu.exec(action);
+  if (type) return { target: type[2], value: type[1] };
+  const enter = /^在\s*(.+?)\s*输入\s*(.+)$/u.exec(action) || /^(.+?)に(.+?)を入力(?:する|して)?$/u.exec(action);
+  if (enter) return { target: enter[1], value: enter[2] };
 }
 
 // Literal navigation can be described directly. For a sequence like
@@ -563,41 +594,41 @@ function named(value: string) {
 // next target. A missing final predicate is never guessed.
 function sentence(task: string, title?: string): Story | undefined {
   if (!actionStart.test(task)) return;
-  const clauses = task
-    .replace(/[。.]$/, '')
-    .split(
-      /\s*(?:[;；]|(?:[,，]\s*)?(?:然后|接着|再|then\s+)\s*(?=(?:tap|click|open|swipe|select|type)\s+|点击|点按|打开|选择|向[上下左右]滑动|在.+输入)|[,，]\s*(?=(?:tap|click|open|swipe|select|type)\s+|点击|点按|打开|选择|向[上下左右]滑动|在.+输入))\s*/i,
-    );
+  // Hide quoted text during splitting, including delimiters and action words.
+  // The control character cannot occur in user input (validated by line()).
+  const labels: string[] = [];
+  const restore = (v: string) => v.replace(/\x01(\d+)\x01/g, (_, n) => labels[Number(n)]);
+  const input = task.replace(literal, (v) => '\x01' + (labels.push(v) - 1) + '\x01').replace(/[。.]$/, '');
+  const boundary = /[;；]|[,，、]\s*(?:然后|接着|再|then\s+|(?:und\s+)?dann\s+|次に|続いて)?|然后|接着|再|\bthen\s+|\b(?:und\s+)?dann\s+|次に|続いて/giu;
+  const clauses: string[] = [];
+  let start = 0;
+  for (const split of input.matchAll(boundary)) {
+    const next = split.index + split[0].length;
+    if (!/[;；]/.test(split[0]) && !actionStart.test(input.slice(next).trimStart())) continue;
+    clauses.push(input.slice(start, split.index).trim());
+    start = next;
+  }
+  clauses.push(input.slice(start).trim());
   if (clauses.length > 12) return;
   const steps: Instruction[] = [];
   for (const clause of clauses) {
-    const parts = clause.split(/\s*[,，]\s*(?:then\s+|然后)?(?:(?:show|see|expect)\s+|显示|看到|出现)\s*/i);
-    if (parts.length > 2 || !actionStart.test(parts[0])) return;
-    const swipe = /^(?:swipe\s+(left|right|up|down)\s+on\s+|向([上下左右])滑动\s*)(.+)$/i.exec(parts[0]);
-    const match = /^(?:(?:tap|click|open|select)\s+|点击|点按|打开|选择)\s*(.+)$/i.exec(parts[0]);
-    const typing = /^(?:type\s+(.+?)\s+into\s+(.+)|在\s*(.+?)\s*输入\s*(.+))$/i.exec(parts[0]);
-    if (!swipe && !match && !typing) return;
-    const target = named(swipe?.[3] ?? typing?.[2] ?? typing?.[3] ?? match![1]);
-    const expect = parts[1] ? named(parts[1]) : '';
+    const parts = clause.split(/\s*[,，、]\s*(?:then\s+|dann\s+|然后)?(?:(?:show|see|expect|erwarte|sieh|zeige)\s+|显示|看到|出现)\s*/iu);
+    if (parts.length === 1) {
+      const result = /^(.+?)\s*[,，、]\s*(.+?)(?:が表示される|を確認(?:する)?|が見える)$/u.exec(clause);
+      if (result) parts.splice(0, 1, result[1], result[2]);
+    }
+    if (parts.length > 2) return;
+    const parsed = gesture(parts[0]);
+    if (!parsed) return;
+    const target = named(restore(parsed.target));
     const step: Instruction = {
-      action: swipe ? 'swipe' : 'tap',
+      action: parsed.direction ? 'swipe' : parsed.value ? 'type' : 'tap',
       target,
-      expect,
+      expect: parts[1] ? named(restore(parts[1])) : '',
       caption: target.slice(target.indexOf(':') + 1),
     };
-    if (typing) {
-      step.action = 'type';
-      step.text = (typing[1] || typing[4]).trim().replace(/^["'“「](.+?)["'”」]$/u, '$1');
-    }
-    if (swipe) {
-      const dirs: Record<string, Instruction['direction']> = {
-        上: 'up',
-        下: 'down',
-        左: 'left',
-        右: 'right',
-      };
-      step.direction = (swipe[1]?.toLowerCase() as Instruction['direction']) || dirs[swipe[2]];
-    }
+    if (parsed.direction) step.direction = parsed.direction;
+    if (parsed.value) step.text = unquote(restore(parsed.value));
     const prev = steps.at(-1);
     if (prev && !prev.expect) prev.expect = target;
     steps.push(step);
@@ -723,10 +754,10 @@ export function mobilePlan(opts: Options): Proposal {
         !exact(single.target, request.steps[0].target) ||
         !exact(single.expect, request.steps[0].expect)
       : actionStart.test(task) || !describesFeature(task, candidates, single);
-    const quoted = [...task.matchAll(/["“「]([^"”」]+)["”」]/g)];
+    const quoted = task.match(literal) || [];
     if (
       mismatch ||
-      quoted.some(([, name]) => ![single.target, single.expect].some((key) => exact(key, named(name))))
+      quoted.some((name) => ![single.target, single.expect].some((key) => exact(key, named(name))))
     ) {
       return {
         platform,

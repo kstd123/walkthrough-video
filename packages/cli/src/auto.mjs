@@ -9,6 +9,8 @@
 // fields) and only writes steps whose selectors resolved. Destructive controls
 // (delete, pay, log out ...) are never chosen. Clauses that cannot be matched
 // confidently become caption-only steps marked "uncertain": true.
+import { copy, detectLocale, literalPattern, quoted, resolveLocale } from './locale.ts';
+import { publicCopy } from './privacy.mjs';
 import { launchIsolated } from './browser.ts';
 import path from 'node:path';
 import { ensureServer, stopServer } from './serve.mjs';
@@ -16,63 +18,50 @@ import { ensureServer, stopServer } from './serve.mjs';
 import { assertTaskSafe, unsafeAction } from './safety.mjs';
 export { DANGER } from './safety.mjs';
 
-const CJK = /[\u3400-\u9fff]/;
+const CJK = /[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}]/u;
 
 const INTENTS = [
-  ['delete', ['delete', 'remove', '删除', '移除']],
-  ['export', ['export', 'download', '导出', '下载']],
-  ['share', ['share', 'invite', '分享', '邀请']],
-  ['search', ['search', 'find', 'look up', 'lookup', '搜索', '查找', '查询', '检索', '搜寻']],
-  ['complete', ['complete', 'check off', 'mark as done', 'mark done', 'finish', 'tick', '完成', '勾选', '标记完成', '打勾']],
-  ['edit', ['edit', 'rename', 'modify', 'update', '编辑', '修改', '重命名', '更新']],
-  ['create', ['create', 'new', 'add', 'make', '新建', '创建', '添加', '新增', '增加', '建立']],
-  ['filter', ['filter', 'show', 'view', 'see', 'switch', 'go to', 'open', 'navigate', 'visit', '筛选', '查看', '打开', '切换', '进入', '显示']],
-  ['sort', ['sort', 'order by', '排序']],
-  ['save', ['save', 'submit', 'confirm', '保存', '提交', '确认']],
-  ['scroll', ['scroll', '滚动', '下滑']],
+  ['delete', ['delete', 'remove', '删除', '移除', '削除', '消去', 'löschen', 'lösche', 'entferne', 'entfernen']],
+  ['export', ['export', 'download', '导出', '下载', 'エクスポート', 'ダウンロード', 'exportiere', 'exportieren', 'herunterladen']],
+  ['share', ['share', 'invite', '分享', '邀请', '共有', '招待', 'teilen', 'einladen']],
+  ['search', ['search', 'find', 'look up', 'lookup', '搜索', '查找', '查询', '检索', '搜寻', '検索', '探す', '探して', 'suchen', 'suche', 'such', 'finde', 'finden']],
+  ['complete', ['complete', 'check off', 'mark as done', 'mark done', 'finish', 'tick', '完成', '勾选', '标记完成', '打勾', '完了', 'erledigen', 'abschließen']],
+  ['edit', ['edit', 'rename', 'modify', 'update', '编辑', '修改', '重命名', '更新', '編集', '変更', 'bearbeiten', 'bearbeite', 'umbenennen', 'ändern']],
+  ['create', ['create', 'new', 'add', 'make', '新建', '创建', '添加', '新增', '增加', '建立', '作成', '追加', '新規', 'erstellen', 'erstell', 'erstelle', 'anlegen', 'hinzufügen', 'lege']],
+  ['filter', ['filter', 'show', 'view', 'see', 'switch', 'go to', 'open', 'navigate', 'visit', '筛选', '查看', '打开', '切换', '进入', '显示', '開く', '開いて', '表示', '絞り込む', 'filtern', 'filtere', 'öffne', 'öffnen', 'anzeigen']],
+  ['sort', ['sort', 'order by', '排序', '並べ替え', 'sortiere', 'sortieren']],
+  ['save', ['save', 'submit', 'confirm', '保存', '提交', '确认', '確定', 'speichern', 'speichere']],
+  ['scroll', ['scroll', '滚动', '下滑', 'スクロール', 'scrolle', 'scrollen']],
 ];
 
-const CREATE_WORDS = ['new', 'create', 'add', '+', '新建', '创建', '添加', '新增'];
-const SUBMIT_WORDS = ['create', 'save', 'add', 'submit', 'done', 'confirm', 'ok', 'apply', '创建', '保存', '添加', '提交', '确定', '确认'];
-const SEARCH_WORDS = ['search', 'find', '搜索', '查找', '查询', '检索'];
-const CANCEL_WORDS = /cancel|close|back|取消|关闭|返回/i;
+const CREATE_WORDS = ['new', 'create', 'add', '+', '新建', '创建', '添加', '新增', '追加', '新規', '作成', 'neu', 'erstellen', 'anlegen', 'hinzufügen'];
+const SUBMIT_WORDS = ['create', 'save', 'add', 'submit', 'done', 'confirm', 'ok', 'apply', '创建', '保存', '添加', '提交', '确定', '确认', '作成', '確定', '追加', 'speichern', 'erstellen', 'anlegen', 'hinzufügen', 'fertig'];
+const SEARCH_WORDS = ['search', 'find', '搜索', '查找', '查询', '检索', '検索', '探す', 'suche', 'finden'];
+const CANCEL_WORDS = /cancel|close|back|取消|关闭|返回|キャンセル|戻る|閉じる|abbrechen|schließen|zurück/i;
 
-const NOUNS = {
-  task: ['task', 'todo', 'to-do', '任务', '待办'],
-  tasks: ['task', 'todo', '任务', '待办'],
-  任务: ['任务', 'task', 'todo', '待办'],
-  待办: ['待办', '任务', 'todo', 'task'],
-  project: ['project', '项目'],
-  projects: ['project', '项目'],
-  项目: ['项目', 'project'],
-  report: ['report', '报告', '报表'],
-  报告: ['报告', '报表', 'report'],
-  today: ['today', '今天', '今日'],
-  今天: ['今天', 'today', '今日'],
-  completed: ['completed', 'done', '已完成', '完成'],
-  done: ['done', 'completed', '已完成', '完成'],
-  已完成: ['已完成', 'completed', 'done'],
-  all: ['all', '全部', '所有'],
-  全部: ['全部', 'all', '所有'],
-  settings: ['settings', 'preferences', '设置'],
-  设置: ['设置', 'settings'],
-  note: ['note', '笔记', '便签'],
-  笔记: ['笔记', 'note'],
-  dashboard: ['dashboard', '仪表盘', '看板', '概览'],
-  home: ['home', '首页', '主页'],
-  首页: ['首页', 'home'],
-  calendar: ['calendar', '日历'],
-  日历: ['日历', 'calendar'],
-  document: ['document', 'doc', '文档'],
-  文档: ['文档', 'document', 'doc'],
-};
+const NOUNS = Object.create(null);
+// Shared UI vocabulary only. Never infer an application-specific sequence.
+for (const labels of [
+  ['task', 'tasks', 'todo', 'to-do', '任务', '待办', 'タスク', 'aufgabe', 'aufgaben'],
+  ['project', 'projects', '项目', 'プロジェクト', 'projekt', 'projekte'],
+  ['report', 'reports', '报告', '报表', 'レポート', 'bericht', 'berichte'],
+  ['today', '今天', '今日', 'heute'],
+  ['done', 'completed', '已完成', '完成', '完了', 'erledigt'],
+  ['settings', 'preferences', '设置', '設定', 'einstellungen'],
+  ['all', '全部', '所有', 'すべて', 'alle'],
+  ['note', 'notes', '笔记', '便签', 'メモ', 'notiz', 'notizen'],
+  ['home', '首页', '主页', 'ホーム', 'startseite'],
+  ['document', 'doc', '文档', 'ドキュメント', 'dokument'],
+  ['dashboard', '仪表盘', '看板', '概览', 'ダッシュボード', 'übersicht'],
+  ['calendar', '日历', 'カレンダー', 'kalender'],
+]) for (const key of labels) NOUNS[key] = labels;
 
-const GENERIC_NOUNS = new Set(['task', 'tasks', 'item', 'items', 'project', 'projects', 'thing', 'things', '任务', '待办', '项目']);
+const GENERIC_NOUNS = new Set(['task', 'tasks', 'item', 'items', 'project', 'projects', 'thing', 'things', '任务', '待办', '项目', 'タスク', 'aufgabe', 'aufgaben', 'プロジェクト', 'projekt']);
 const STOP = new Set(['a', 'an', 'the', 'how', 'to', 'show', 'demo', 'demonstrate', 'please', 'me', 'my', 'your',
   'in', 'on', 'of', 'for', 'with', 'and', 'then', 'it', 'this', 'that', 'is', 'are', 'can', 'you', 'we', 'i', 'only',
-  '演示', '展示', '如何', '怎么', '怎样', '一下', '一个', '我们']);
+  '演示', '展示', '如何', '怎么', '怎样', '一下', '一个', '我们', 'ein', 'eine', 'einen', 'diese', 'das', 'der', 'die', 'sie', 'danach', 'nach', 'bitte', 'する', 'して', 'する方法', 'ください']);
 
-const norm = (s) => String(s || '').toLowerCase().replace(/['’]s\b/g, '').replace(/\s+/g, ' ').trim();
+const norm = (s) => String(s || '').normalize('NFKC').toLowerCase().replace(/['’]s\b/g, '').replace(/\s+/g, ' ').trim();
 const stem = (w) => w.replace(/(ing|ed|es|s)$/, '');
 
 export function splitClauses(task) {
@@ -80,13 +69,23 @@ export function splitClauses(task) {
   t = t.replace(/^(please\s+)?(show|demo|demonstrate|record|walk me through|explain)\s+(me\s+)?how\s+(to\s+)?/i, '');
   t = t.replace(/^(please\s+)?(demo|demonstrate|record|walk me through)\s+(me\s+)?/i, '');
   t = t.replace(/^(请)?(演示|展示|介绍|说明)?(一下)?(如何|怎么|怎样)?/, (m) => (CJK.test(m) ? '' : m));
-  const parts = t.split(/\s*(?:,|，|、|;|；|。|\band then\b|\bthen\b|\band\b|然后|接着|之后|并且|并|再)\s*/i)
-    .map((s) => s.trim()).filter(Boolean);
+  // Do not split a typed literal on punctuation or a word like “and”.
+  const parts = [];
+  const separators = /(?:,|，|、|;|；|。|\band then\b|\bthen\b|\band\b|\bund(?: dann)?\b|\bdann\b|然后|接着|之后|并且|并|再|その後|続いて|次に|そして|(?<=して)(?=それを|検索|追加|開く))/;
+  const boundary = new RegExp(literalPattern.source + '|' + separators.source, 'giu');
+  let at = 0;
+  for (const match of t.matchAll(boundary)) {
+    if (/^["“„「『‘']/.test(match[0])) continue;
+    const part = t.slice(at, match.index).trim();
+    if (part) parts.push(part);
+    at = match.index + match[0].length;
+  }
+  if (t.slice(at).trim()) parts.push(t.slice(at).trim());
   return parts.length ? parts : [t];
 }
 
 export function detectIntent(clause) {
-  const c = norm(clause);
+  const c = norm(clause.replace(literalPattern, ' '));
   let best = null;
   for (const [intent, words] of INTENTS) {
     for (const w of words) {
@@ -108,10 +107,10 @@ function clauseNouns(clause, intent) {
   const c = norm(clause).replace(/["“”'‘’「」『』]/g, ' ');
   const intentWords = new Set(INTENTS.flatMap(([, ws]) => ws));
   const words = [];
-  for (const m of c.matchAll(/[a-z0-9][a-z0-9+#.-]*/g)) words.push(m[0]);
-  let zh = c.replace(/[a-z0-9+#.-]+/g, ' ');
+  for (const m of c.matchAll(/[\p{Script=Latin}0-9][\p{Script=Latin}0-9+#.-]*/gu)) words.push(m[0]);
+  let zh = c.replace(/[\p{Script=Latin}0-9+#.-]+/gu, ' ');
   for (const w of [...intentWords].filter((w) => CJK.test(w)).sort((a, b) => b.length - a.length)) zh = zh.split(w).join(' ');
-  for (const p of zh.split(/[\s的了在把将一个如何怎么怎样为给到中里]+/)) if (p && CJK.test(p)) words.push(p);
+  for (const p of zh.split(/[\s的了在把将一个如何怎么怎样为给到中里をがでにへは]+/)) if (p && CJK.test(p)) words.push(p);
   return words.filter((w) => !STOP.has(w) && !intentWords.has(w) && !intentWords.has(stem(w)));
 }
 
@@ -119,11 +118,6 @@ function expandNoun(n) {
   const out = new Set([n, stem(n)]);
   for (const s of NOUNS[n] || NOUNS[stem(n)] || []) out.add(s);
   return [...out].filter(Boolean);
-}
-
-function quoted(clause) {
-  const m = /["“‘「『]([^"”’」』]+)["”’」』]/.exec(clause);
-  return m ? m[1].trim() : null;
 }
 
 async function inventory(page) {
@@ -232,7 +226,7 @@ function sentenceCase(s) {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
-export async function planFromTask({ url, task, serve, cwd, title, viewport, log = console.error, live = null, onStep = null }) {
+export async function planFromTask({ url, task, serve, cwd, title, viewport, locale, privacy = {}, log = console.error, live = null, onStep = null }) {
   if (!url) throw new Error('--url required');
   if (!task) throw new Error('--task "<sentence>" required');
   if (live) assertTaskSafe(task);
@@ -241,7 +235,9 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
   const stub = { url, serve: serve ? { command: String(serve), cwd: path.resolve(process.cwd(), cwd || '.') } : undefined };
   const server = live ? null : await ensureServer(stub, process.cwd(), log);
   const browser = live ? null : await launchIsolated();
-  const zh = CJK.test(task);
+  const lang = resolveLocale(locale, task);
+  const word = copy[lang];
+  const localInput = lang === detectLocale(task);
   const steps = [];
   const clauses = [];
   const notes = [];
@@ -251,8 +247,10 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
     if (!live) await page.goto(url, { waitUntil: 'load' });
     if (!live) await page.waitForTimeout(700);
     pageTitle = await page.title();
-    h1 = (await page.locator('h1').first().innerText().catch(() => '')) || '';
-    const productName = title || pageTitle || 'Product demo';
+    // A heading is optional. Waiting on a locator here can stall a whole
+    // recording on a page that uses an app bar or only has an accessible name.
+    if (!live) h1 = await page.evaluate(() => document.querySelector('h1')?.innerText || '');
+    const productName = publicCopy(title || pageTitle, privacy, word.title) || word.title;
 
     const act = async (step) => {
       try {
@@ -274,6 +272,7 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
       }
     };
     const add = async (step, doIt = true) => {
+      if (step.caption) step.caption = publicCopy(step.caption, privacy, word.select);
       steps.push(step);
       if (onStep) return onStep(step);
       if (doIt && ['click', 'type', 'press', 'hover', 'scroll'].includes(step.action)) {
@@ -289,6 +288,7 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
       const clause = parts[ci];
       const intent = detectIntent(clause);
       const nouns = clauseNouns(clause, intent);
+      const creatingTask = nouns.some(n => expandNoun(n).includes('task'));
       const info = { clause, intent: intent || 'unknown', nouns, status: 'matched', steps: [] };
       const before = steps.length;
       const inv = await inventory(page);
@@ -310,22 +310,21 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
           opener = cands[0] ? cands[0].e : null;
         }
         if (opener) {
-          await add({ action: 'click', ...stepTarget(opener), caption: zh ? (/[\u3400-\u9fff]/.test(opener.text || '') ? '一键' + opener.text.replace(/^[+\s]+/, '') : '一键新建') : cap(opener.text) });
+          await add({ action: 'click', ...stepTarget(opener), caption: creatingTask ? word.createTask : word.create });
         }
         const after = await inventory(page);
         const fields = after.filter((e) => isField(e) && !isDanger(e));
         const fresh = fields.filter((f) => f.overlay);
         const pool = fresh.length ? fresh : (opener || overlayOpen ? fields.filter((f) => !isSearchField(f)) : []);
-        const main = pool.find((f) => /title|name|标题|名称|subject/.test(allText(f))) || pool[0];
+        const named = pool.filter((f) => /title|name|标题|名称|subject|名前|タイトル|titel/.test(allText(f)));
+        if (live && (named.length > 1 || (!named.length && pool.length > 1)))
+          throw Error('Ambiguous input field. Review the storyboard.');
+        const main = named[0] || pool[0];
         const q = quoted(clause);
-        const objNoun = nouns[0];
-        let text;
-        if (q) text = q;
-        else if (zh) text = objNoun ? '新' + objNoun.replace(/^新/, '') : '新项目演示';
-        else text = 'Record the launch demo';
+        const text = q || (creatingTask ? word.task : word.example);
         if (main) {
           createdText = text;
-          await add({ action: 'type', ...stepTarget(main), text, caption: zh ? '输入内容' : 'Just type it in' });
+          await add({ action: 'type', ...stepTarget(main), text, caption: word.enter });
           const now = await inventory(page);
           const candidates = now.filter((e) => isButton(e) && (!main.overlay || e.overlay) && !isDanger(e) && !CANCEL_WORDS.test(labelText(e)))
             .map((e) => ({ e, s: (hasWord(labelText(e), SUBMIT_WORDS) ? 3 : 0) + (e.overlay ? 1.5 : 0) + (e.type === 'submit' ? 1 : 0) + nounScore(e, nouns) * 0.5 }))
@@ -333,14 +332,14 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
           const [submit, second] = candidates;
           if (live && second && second.s === submit.s)
             throw Error('Ambiguous submit control. Review the storyboard.');
-          if (submit) await add({ action: 'click', ...stepTarget(submit.e), ...(live ? { resultText: text } : {}), caption: zh ? '保存，立即生效' : 'Saved in one click' });
+          if (submit) await add({ action: 'click', ...stepTarget(submit.e), ...(live ? { resultText: text, freshResult: true } : {}), caption: word.saved });
           else {
             if (live || now.some((e) => isButton(e) && isDanger(e)))
               throw Error('No unambiguous submit button. Will not submit with Enter.');
             await add({ action: 'press', key: 'Enter' });
             notes.push('No submit button found after typing; pressed Enter instead. Review.');
           }
-          await page.waitForTimeout(300);
+          if (!live) await page.waitForTimeout(300);
           const still = (await inventory(page)).some((e) => e.overlay && isField(e));
           if (still && !live) await page.keyboard.press('Escape').catch(() => {});
           if (!opener && !fresh.length) info.status = 'partial';
@@ -352,25 +351,38 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
         const fields = inv.filter((e) => isField(e) && !isDanger(e));
         const ranked = fields.map((e) => ({ e, s: (isSearchField(e) ? 4 : 0) })).sort((a, b) => b.s - a.s);
         const field = ranked[0];
-        let query = quoted(clause);
+        if (live && field?.s && ranked[1]?.s === field.s)
+          throw Error('Ambiguous search field. Review the storyboard.');
+        const literal = quoted(clause);
+        let query = literal;
         if (!query) {
-          const m = /(?:search(?:\s+for)?|find|look\s+up|搜索|查找|查询|检索)\s*(.*)$/i.exec(clause);
-          query = m ? m[1].replace(/^(for|about)\s+/i, '').trim() : '';
+          const m = /(?:search(?:\s+for)?|find|look\s+up|搜索|查找|查询|检索|such(?:en|e)?|finde[n]?)\s*(.*)$/i.exec(clause);
+          const ja = /^(.*?)を(?:検索|探す|探して)/u.exec(clause);
+          query = ja?.[1] || (m ? m[1].replace(/^(for|about|nach)\s+/i, '').trim() : '');
         }
-        query = query.replace(/[?？!！.。]$/, '').trim();
-        if (/^(it|this|that|them|它|这个)$/i.test(query) || !query) {
-          if (createdText) query = /launch/i.test(createdText) ? 'launch' : createdText.split(/\s+/).pop();
-          else query = nouns[0] || 'demo';
+        if (!literal) query = query.replace(/[?？!！.。]$/, '').trim();
+        if (!literal && (!query || /^(it|this|that|them|它|这个|それ|これ|sie|ihn|es|danach)$/i.test(query))) {
+          query = createdText || nouns[0];
+          if (!query) throw Error('Provide a search phrase in quotes.');
         }
+        // Refer back to the exact item actually created. A toolbar button
+        // containing the same words is not evidence that a filter succeeded.
+        const expected = live
+          ? { searchText: query, ...(createdText && query === createdText ? { resultText: createdText } : {}) }
+          : {};
         if (field && (field.s >= 4 || fields.length === 1)) {
-          await add({ action: 'type', ...stepTarget(field.e), text: query, clear: true, ...(live ? {searchText:query}:{}), caption: zh ? '快速找到想要的内容' : 'Find anything in seconds' });
+          await add({ action: 'type', ...stepTarget(field.e), text: query, clear: true, ...expected, caption: word.find });
           await add({ action: 'wait', ms: 900 }, false);
         } else {
-          const btn = safeButtons.find((e) => hasWord(labelText(e), SEARCH_WORDS));
+          const buttons = safeButtons.filter((e) => hasWord(labelText(e), SEARCH_WORDS));
+          if (live && buttons.length > 1) throw Error('Ambiguous search control. Review the storyboard.');
+          const btn = buttons[0];
           if (btn) {
             await add({ action: 'click', ...stepTarget(btn) });
-            const f2 = (await inventory(page)).filter((e) => isField(e) && !isDanger(e)).find(isSearchField);
-            if (f2) await add({ action: 'type', ...stepTarget(f2), text: query, caption: zh ? '快速找到想要的内容' : 'Find anything in seconds' });
+            const opened = (await inventory(page)).filter((e) => isField(e) && !isDanger(e) && isSearchField(e));
+            if (live && opened.length !== 1) throw Error('No unambiguous search field.');
+            const f2 = opened[0];
+            if (f2) await add({ action: 'type', ...stepTarget(f2), text: query, ...expected, caption: word.find });
             else info.status = 'partial';
           } else {
             info.status = 'uncertain';
@@ -378,7 +390,7 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
           }
         }
       } else if (intent === 'scroll') {
-        await add({ action: 'scroll', y: 600, caption: clause });
+        await add({ action: 'scroll', y: 600, caption: localInput ? clause : word.scroll });
       } else {
         const intentWords = (INTENTS.find(([k]) => k === intent) || [null, []])[1];
         let pool = inv.filter((e) => !isDanger(e) && isButton(e));
@@ -392,10 +404,10 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
           return { e, s };
         }).filter((c) => c.s >= 2).sort((a, b) => b.s - a.s);
         const pick = scored[0];
-        if (pick && (scored.length === 1 || pick.s > scored[1].s || pick.s >= 3)) {
+        if (pick && (scored.length === 1 || pick.s > scored[1].s || (!live && pick.s >= 3))) {
           const e = pick.e;
           const label = e.text || e.aria || e.label || clause;
-          await add({ action: 'click', ...stepTarget(e), caption: zh ? label : cap(label), confidence: Math.min(1, +(pick.s / 5).toFixed(2)) });
+          await add({ action: 'click', ...stepTarget(e), caption: lang === 'en' ? cap(label) : word.select, confidence: Math.min(1, +(pick.s / 5).toFixed(2)) });
         } else {
           info.status = 'uncertain';
           steps.push({ action: 'caption', text: clause, uncertain: true, note: 'No element matched this clause confidently; edit or remove this step.' });
@@ -408,17 +420,19 @@ export async function planFromTask({ url, task, serve, cwd, title, viewport, log
       log((live ? '[auto] ' : '[auto] clause "' + clause + '" -> ') + (intent || 'unknown') + ' (' + info.status + ')');
     }
 
-    const hook = zh
+    const hook = !localInput ? word.title : lang === 'zh-CN'
       ? String(task).replace(/^(请)?(演示|展示|介绍|说明)?(一下)?(如何|怎么|怎样)?/, '')
       : sentenceCase(String(task).replace(/^(please\s+)?(show|demo|demonstrate)\s+(me\s+)?(how\s+(to\s+)?)?/i, ''));
     steps.unshift({ action: 'wait', ms: 1400 });
-    steps.unshift({ action: 'caption', text: hook.length <= 60 ? hook : (h1.trim().slice(0, 60) || productName) });
+    const heading = publicCopy(h1, privacy, productName).trim().slice(0, 60);
+    steps.unshift({ action: 'caption', text: publicCopy(hook.length <= 60 ? hook : heading || productName, privacy, word.title) });
     for (const c of clauses) c.steps = c.steps.map((k) => k + 2);
     steps.push({ action: 'wait', ms: 1000 });
 
     const uncertain = steps.map((s, i) => (s.uncertain ? i : -1)).filter((i) => i >= 0);
     return {
       title: productName,
+      lang,
       tagline: '',
       url,
       ...(stub.serve ? { serve: stub.serve } : {}),

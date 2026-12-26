@@ -1,0 +1,50 @@
+{
+  "en": {
+    "task": "Show how to find unread messages in Lumo",
+    "title": "Tap Filter",
+    "result": "Unread only",
+    "guide": {
+      "intro": "Find unread messages",
+      "lead": "Start in the inbox",
+      "hint": "Look beside Inbox",
+      "ending": "Three unread messages",
+      "summary": "The blue dots mark unread messages"
+    }
+  },
+  "zh-CN": {
+    "task": "演示如何在 Lumo 里只看未读消息",
+    "title": "轻点 Filter",
+    "result": "只显示未读消息",
+    "guide": {
+      "intro": "快速找到未读消息",
+      "lead": "从收件箱开始",
+      "hint": "按钮就在 Inbox 右侧",
+      "ending": "筛出了 3 条未读消息",
+      "summary": "每条消息右侧都有一个蓝点"
+    }
+  },
+  "ja": {
+    "task": "Lumo で未読メッセージだけを表示する方法を紹介して",
+    "title": "Filter をタップ",
+    "result": "未読のみに絞り込み",
+    "guide": {
+      "intro": "未読メッセージを探す",
+      "lead": "受信トレイから始めます",
+      "hint": "Inbox の右にあるボタンです",
+      "ending": "未読は 3 件です",
+      "summary": "右端の青い点が未読の目印です"
+    }
+  },
+  "de": {
+    "task": "Zeige mir in Lumo nur die ungelesenen Nachrichten",
+    "title": "Auf „Filter“ tippen",
+    "result": "Nur ungelesene Nachrichten",
+    "guide": {
+      "intro": "Ungelesene finden",
+      "lead": "Öffne den Posteingang",
+      "hint": "Rechts neben „Inbox“",
+      "ending": "Drei ungelesene Nachrichten",
+      "summary": "Der blaue Punkt steht für ungelesen"
+    }
+  }
+}

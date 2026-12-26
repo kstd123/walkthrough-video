@@ -53,13 +53,21 @@ export function studioMeter(plan: Plan) {
     feedbackPixels?: number;
   }[] = [];
   let pixels: Uint8ClampedArray | undefined;
+  const window = shots.map(({ hit, scene }) => ({
+    before: hit - Math.round((scene.guide ? 0.4 : 0.24) * plan.fps),
+    after: hit + Math.ceil((scene.durationMs / 1000 + 0.58) * plan.fps),
+  }));
+  const needsFrame = (n: number) => {
+    const { before, after } = window[plan.frames[n].step];
+    return n === before || n === after;
+  };
   return {
+    needsFrame,
     frame(canvas: HTMLCanvasElement, n: number) {
+      if (!needsFrame(n)) return;
       const { step, camera } = plan.frames[n];
-      const { hit, home, scene } = shots[step];
-      const before = hit - Math.round((scene.guide ? 0.4 : 0.24) * plan.fps);
-      const after = hit + Math.ceil((scene.durationMs / 1000 + 0.58) * plan.fps);
-      if (n !== before && n !== after) return;
+      const { home, scene } = shots[step];
+      const { before, after } = window[step];
       const u = Math.min(plan.width, plan.height) / 540;
       const scale = (home * camera.z) / scene.width;
       const top = Math.max(50, ((scene.guide ? 218 : 0) - camera.y) / scale);

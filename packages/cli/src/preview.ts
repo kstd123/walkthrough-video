@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { mkdir, type Options } from './common.ts';
 import { logoBytes, safeMedia } from './media.ts';
-import { mix } from './audio.ts';
+import { mixBytes } from './audio.ts';
 import { PLAYER_JS } from './embedded.ts';
 import type { Plan } from './plan.ts';
 import type { EditorModel } from './editor.ts';
@@ -11,7 +11,7 @@ import type { EditorModel } from './editor.ts';
 // No external resources, filesystem URLs or executable user strings. The only
 // authorised script is our bundled player. Each JPEG is an inert data block,
 // decoded on demand so a long recording doesn't turn into one huge JS string.
-export async function preview(plan: Plan, dir: string, stem: string, opts: Options) {
+export async function preview(plan: Plan, dir: string, stem: string, opts: Options, wav?: Buffer) {
   const editor: EditorModel | undefined = opts.editor;
   const names = new Set(
     [...plan.frames, ...(editor?.tl.frames || [])].map((f) => f.file).filter(Boolean),
@@ -22,7 +22,6 @@ export async function preview(plan: Plan, dir: string, stem: string, opts: Optio
     : mkdir(stem + '.preview');
   const temp = path.join(dest, 'index.html.tmp');
   const html = path.join(dest, 'index.html');
-  const audioFile = path.join(dest, 'mix.wav');
   const player = PLAYER_JS.replace(/<\/script/gi, '<\\/script').replace(/\r\n?/g, '\n');
   const hash = createHash('sha256').update(player).digest('base64');
   const policy =
@@ -55,10 +54,7 @@ export async function preview(plan: Plan, dir: string, stem: string, opts: Optio
           model +
           '</script>',
       );
-      if (audio) {
-        mix(plan, opts, audioFile);
-        asset('audio', fs.readFileSync(audioFile));
-      }
+      if (audio) asset('audio', wav ?? mixBytes(plan, opts));
       if (opts.logo) asset('logo', logoBytes(opts.logo));
       for (const { name, src } of files) asset('frame-' + name, await fs.promises.readFile(src));
       write('<script>' + player + '</script></body></html>');
@@ -72,7 +68,6 @@ export async function preview(plan: Plan, dir: string, stem: string, opts: Optio
       throw Error('Not enough space for the offline preview. Free space or use --no-preview.');
     throw error;
   } finally {
-    fs.rmSync(audioFile, { force: true });
     fs.rmSync(temp, { force: true });
   }
 }

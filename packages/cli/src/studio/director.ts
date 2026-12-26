@@ -1,8 +1,12 @@
+import { copy, type Locale } from '../locale.ts';
 import { lessonPlan } from './lesson-director.ts';
 import type { Plan, Frame } from '../plan.ts';
 import { ease, blend, unit, type Scene } from './scene.ts';
 
-export type Studio = { shots: { scene: Scene; first: number; hit: number; home: number }[] };
+export type Studio = { shots: {
+  scene: Scene; first: number; hit: number; home: number;
+  timing?: { lead: number; note: number; action: number };
+}[] };
 // A small result far from the action gets a second, gentle push-in after the
 // validation hold. The tap, UI animation and inspection use exactly one pose.
 export function beat(scene: Scene) {
@@ -13,7 +17,7 @@ export function beat(scene: Scene) {
     ? { start: 1.9, span: 1.18, focus: true }
     : { start: 1.23, span: 1.38, focus: false };
 }
-export function studioPlan(scenes: Scene[], width = 2160, height = 3840, fps = 60): Plan {
+export function studioPlan(scenes: Scene[], width = 2160, height = 3840, fps = 60, locale: Locale = 'en'): Plan {
   const [firstScene] = scenes;
   const win = { x: 0, y: 0, w: width, h: height };
   const studio: Studio = { shots: [] };
@@ -27,7 +31,9 @@ export function studioPlan(scenes: Scene[], width = 2160, height = 3840, fps = 6
     win,
     template: { id: 'studio', name: firstScene.brand },
     cuts: [],
-    warnings: ['Studio · UI reconstruction / 源码或场景重建 · 非设备实录'],
+    locale,
+    notice: copy[locale].simulation,
+    warnings: [],
     decisions: [],
     sounds: [],
     stats: { segments: [] },

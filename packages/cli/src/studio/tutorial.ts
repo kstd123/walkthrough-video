@@ -1,3 +1,5 @@
+import { sourceIndex } from './index.ts';
+import { copy, resolveLocale } from '../locale.ts';
 import { hash, type Options } from '../common.ts';
 import type { Platform } from '../mobile/plan.ts';
 import type { Snapshot } from './snapshot.ts';
@@ -33,24 +35,7 @@ export function tutorial(snap: Snapshot, platform: Platform, o: Options, task: s
 
   // Inspection is advisory. A large or custom repository still has a usable
   // pinned digest and index even if static extraction finds no matching action.
-  function hints() {
-    const terms = [...new Set(task.toLowerCase().match(/[a-z]{3,}/g) ?? [])];
-    const rank = (file: string) => terms.filter((t) => file.toLowerCase().includes(t)).length;
-    const suffix =
-      platform === 'ios'
-        ? /\.(swift|m|mm|h|storyboard|xib|strings|xcstrings|tsx|jsx|dart)$/i
-        : /\.(kt|java|xml|tsx|jsx|dart)$/i;
-    const files = snap.names.filter((file) => suffix.test(file));
-    return {
-      sources: files
-        .map((file) => ({ file, score: rank(file) }))
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 150)
-        .map((x) => x.file),
-      sourceCount: files.length,
-      next: 'Trace the requested actions and results in this snapshot. For a custom layout or multiple steps, the host agent creates --recipe FILE from production evidence.',
-    };
-  }
+  const hints = () => sourceIndex(snap, platform, task, o.terms, o.entry);
   if (o.recipe) {
     const r = recipe(o.recipe, snap, platform);
     return compile(r.scenes, r.evidence);
@@ -69,14 +54,14 @@ export function tutorial(snap: Snapshot, platform: Platform, o: Options, task: s
           assets: snap.images.slice(0, 80),
         },
       };
-    const zh = /[\u3400-\u9fff]/.test(task);
+    const lang = resolveLocale(o.locale, task);
     return compile(
       output.scenes.map((s, i) => ({
         ...s,
         guide: {
           motion: 'crossfade',
-          hint: zh ? '轻点标出的控件' : 'Tap the highlighted control',
-          ending: i === output.scenes.length - 1 ? s.result : undefined,
+          hint: copy[lang].tap,
+          ending: i === output.scenes.length - 1 ? (o.result ?? s.result) : undefined,
           summary: s.brand,
         },
       })),

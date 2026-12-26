@@ -13,6 +13,8 @@ import {
   canEncodeVideo,
   type StreamTargetChunk,
 } from 'mediabunny';
+import { typographyWarnings } from './typography.ts';
+import { sourceMeter } from './visual.ts';
 import { drawFrame } from './canvas-film.ts';
 import { pts, rate, readMix, selectDelivery, type Codec, type Delivery } from './codec-policy.ts';
 import type { Plan } from './plan.ts';
@@ -103,6 +105,7 @@ export async function probe(
 
 export async function encode(plan: Plan, opts: Delivery, io: IO) {
   const { width, height, fps, frames } = plan;
+  const changes = sourceMeter(plan);
   if (!frames.length) throw Error('Cannot export an empty plan');
   const caps = await capabilities(width, height, fps, opts.hardware, opts.bitrate);
   const selected = selectDelivery(opts, caps);
@@ -171,6 +174,7 @@ export async function encode(plan: Plan, opts: Delivery, io: IO) {
         pending = io.image(next);
         void pending.catch(() => {}); // awaited on the next iteration, even if it rejects early
       }
+      if (image) changes.frame(image, n);
       drawFrame(ctx, plan, { image, logo }, n);
       const start = pts(n, fps);
       await video.add(start, pts(n + 1, fps) - start);
@@ -195,7 +199,8 @@ export async function encode(plan: Plan, opts: Delivery, io: IO) {
       if ((n + 1) % 12 === 0 || n === frames.length - 1) io.progress((n + 1) / frames.length);
     }
     await output.finalize();
-    return { ...selected, hardwareAcceleration, bitrate, frames: frames.length, audioSamples: encodedAudio };
+    return { ...selected, hardwareAcceleration, bitrate, frames: frames.length, audioSamples: encodedAudio,
+      sourceChanges: changes.result(), typography: typographyWarnings(plan) };
   } catch (e) {
     await output.cancel().catch(() => {});
     throw e;

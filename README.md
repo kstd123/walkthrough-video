@@ -4,25 +4,43 @@
 # <img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/mark.svg" alt="" width="34" align="absmiddle"> walkthrough-video
 
 **One sentence. A cinematic product walkthrough.**<br>
-Turn iOS or Android source into a walkthrough without a device, or record a live web or mobile app.
+Automated actions, smart camera moves, precise captions, and lifelike sound effects.<br>
+From web to mobile, let AI run the demo and the camera tell the story.
 
-[![V4.0.0 · WebCodecs](https://img.shields.io/badge/V4.0.0-WebCodecs-6554EF)](#install)
+[![Stable version V4.1.0 · WebCodecs](https://img.shields.io/badge/V4.1.0-WebCodecs-6554EF)](#install)
 [![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-23976A)](LICENSE)
 
 **[Demos](#showcase)**　·　[Install](#install)　·　[Docs](#docs)<br>
 <sub>**English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Deutsch](README.de.md)</sub>
 
-[![A task is created and found in Lumo. The landscape and portrait edits follow the same clicks side by side.](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/en/lumo.webp)](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/en/lumo-16x9.mp4)
+<a href="examples/source-tutorial/README.md#en">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/previews/en-still.webp">
+    <img width="100%" src="docs/previews/en.webp" alt="Lumo creates and finds a task on the web. The iOS and Android tutorials show how to filter the inbox.">
+  </picture>
+</a>
 
-**[▶ Landscape 16:9](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/en/lumo-16x9.mp4)**　·　**[▶ Portrait 9:16](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/en/lumo-9x16.mp4)**<br>
-<sub>V2 · Lumo Tasks · One take · 18 s · 1080p60 with sound</sub>
+**V4.1 · Web recording and source-based simulations for iOS and Android**<br>
+[Make all four videos locally](examples/source-tutorial/README.md#en)
 
 </div>
 
 <a name="showcase"></a>
 
-## Product demos
+## Lumo walkthroughs
+
+The web demo follows one recording in landscape and portrait. The mobile scenes use the same Filter action in [Swift](examples/mobile/ios/Lumo.swift) and [Java](examples/mobile/android/LumoActivity.java).
+
+**Full exports** · Web 1080p60 from a variable-rate capture · Mobile 4K60 from source · The silent preview above plays at 10 fps.
+
+<details>
+<summary><b>Video archive · V2 · Lumo and six web apps</b></summary>
+
+[![A task is created and found in Lumo. The landscape and portrait edits follow the same clicks side by side.](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/en/lumo.webp)](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/en/lumo-16x9.mp4)
+
+**[▶ Landscape 16:9](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/en/lumo-16x9.mp4)**　·　**[▶ Portrait 9:16](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/en/lumo-9x16.mp4)**<br>
+<sub>V2 · Lumo Tasks · One take · 18 s · 1080p60 with sound</sub>
 
 Six real web apps recorded in V2 native mode at 1080p60. Select a preview to watch the full video with sound.
 
@@ -59,6 +77,8 @@ Six real web apps recorded in V2 native mode at 1080p60. Select a preview to wat
   </tr>
 </table>
 
+</details>
+
 <a name="six-templates-one-capture"></a>
 <details>
 <summary><b>One recording, six templates · V2 · 60 fps</b></summary>
@@ -75,7 +95,7 @@ Six real web apps recorded in V2 native mode at 1080p60. Select a preview to wat
 
 ## Install
 
-With Node.js 22.20+, npm and Git, install the Skill in one command. On first use it verifies the CLI from [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v4.0.0) and caches it locally.
+With Node.js 22.20+, npm and Git, install the Skill in one command. On first use it verifies the CLI from [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v4.1.0) and caches it locally.
 
 ```sh
 npx --yes skills@1.12.2 add kstd123/walkthrough-video
@@ -86,10 +106,10 @@ Choose Codex, Claude Code or Cursor. Pick **Global** for use across projects. St
 <details>
 <summary>Install from source or try without an agent</summary>
 
-If Node is missing, unpack the [Skill ZIP](https://github.com/kstd123/walkthrough-video/releases/download/v4.0.0/walkthrough-video-skill-4.0.0.zip) and run `sh install.command` on macOS or Linux. On Windows run `.\walkthrough.cmd --install-skill`. The launcher verifies a portable Node download before use.
+If Node is missing, unpack the [Skill ZIP](https://github.com/kstd123/walkthrough-video/releases/download/v4.1.0/walkthrough-video-skill-4.1.0.zip) and run `sh install.command` on macOS or Linux. On Windows run `.\walkthrough.cmd --install-skill`. The launcher verifies a portable Node download before use.
 
 ```sh
-git clone --depth 1 --branch v4.0.0 https://github.com/kstd123/walkthrough-video.git
+git clone --depth 1 --branch v4.1.0 https://github.com/kstd123/walkthrough-video.git
 cd walkthrough-video
 npm ci --ignore-scripts
 npm run build

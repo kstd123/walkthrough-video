@@ -8,21 +8,22 @@ type Review = { plan: Plan; editor?: EditorModel; logo: boolean; audio: boolean 
 
 // Preserve the reason stored in the capture for the report and translate only
 // the player controls. Existing timelines have the same Chinese labels.
-const shotLabels: Record<string, string> = {
-  退出到全景: 'Return to wide shot',
-  保持当前构图: 'Keep framing',
-  '结果已出现，转向反馈': 'Show the result',
-  建立弹窗构图: 'Frame the dialog',
-  跟随操作区: 'Follow the action',
-  主体仍在安全区: 'Keep subject in frame',
-  操作中固定镜头: 'Hold during action',
-  '停留太短，保留稳定镜头': 'Hold for a short step',
+const shotLabels: Record<string, () => string> = {
+  退出到全景: () => t('Return to wide shot', '退出到全景', '全体に戻る', 'Zur Gesamtansicht'),
+  保持当前构图: () => t('Keep framing', '保持当前构图', '構図を保つ', 'Ausschnitt beibehalten'),
+  '结果已出现，转向反馈': () => t('Show the result', '结果已出现，转向反馈', '結果を表示', 'Ergebnis zeigen'),
+  建立弹窗构图: () => t('Frame the dialog', '建立弹窗构图', 'ダイアログを表示', 'Dialog einrahmen'),
+  跟随操作区: () => t('Follow the action', '跟随操作区', '操作を追う', 'Aktion folgen'),
+  主体仍在安全区: () => t('Keep subject in frame', '主体仍在安全区', '対象を画面内に保つ', 'Motiv im Bild halten'),
+  操作中固定镜头: () => t('Hold during action', '操作中固定镜头', '操作中は固定', 'Während der Aktion halten'),
+  '停留太短，保留稳定镜头': () => t('Hold for a short step', '停留太短，保留稳定镜头', '短い操作では固定', 'Bei kurzem Schritt halten'),
 };
 function shotReason(reason: string) {
   const suffix = '，在语义边界切镜';
   const cut = reason.endsWith(suffix);
   const label = cut ? reason.slice(0, -suffix.length) : reason;
-  return t((shotLabels[label] ?? label) + (cut ? ' · Cut at step boundary' : ''), reason);
+  const localized = Object.hasOwn(shotLabels, label) ? shotLabels[label]() : label;
+  return localized + (cut ? t(' · Cut at step boundary', suffix, '・場面転換', ' · Schnitt beim Wechsel') : '');
 }
 
 function bytes(id: string, type = '') {
@@ -48,6 +49,7 @@ function time(seconds: number) {
 async function start() {
   const source: Review = JSON.parse(el('model').textContent!);
   el('model').remove();
+  mount(source.plan.locale);
   const { editor } = source;
   let plan = source.plan,
     doc = editor?.doc;
@@ -141,8 +143,8 @@ async function start() {
       step = currentStep();
     el('controls').hidden = !step || !!f.card;
     el('step').textContent = f.card
-      ? t('Title card', '标题卡')
-      : t('Step ', '步骤 ') + (f.step + 1);
+      ? t('Title card', '标题卡', 'タイトル', 'Titelkarte')
+      : t('Step ', '步骤 ', 'ステップ ', 'Schritt ') + (f.step + 1);
     el('card').hidden = !!step && !f.card;
     el('card').textContent = f.card?.title || f.caption || '';
     if (!step || f.card) return;
@@ -152,9 +154,9 @@ async function start() {
       '';
     if (caption.value !== value) caption.value = value;
     camera.replaceChildren(
-      new Option(t('Auto', '自动'), 'auto'),
-      new Option(t('Locked', '锁定'), 'lock'),
-      new Option(t('Wide', '全景'), 'wide'),
+      new Option(t('Auto', '自动', '自動', 'Auto'), 'auto'),
+      new Option(t('Locked', '锁定', '固定', 'Fest'), 'lock'),
+      new Option(t('Wide', '全景', '全体', 'Weit'), 'wide'),
     );
     const scales = new Set([1.2, 1.4, 1.6, ...(typeof step.zoom === 'number' ? [step.zoom] : [])]);
     for (const z of scales) camera.add(new Option(z + '×', String(z)));
@@ -170,7 +172,7 @@ async function start() {
     if (force || f.step !== previous?.step || !!f.card !== !!previous?.card) controls();
     seekBar.value = String(n);
     el('time').textContent = time(n / plan.fps) + ' / ' + time(plan.frames.length / plan.fps);
-    el('counter').textContent = t('Frame ', '第 ') + (n + 1) + t('', ' 帧');
+    el('counter').textContent = t('Frame ', '第 ', '', 'Bild ') + (n + 1) + t('', ' 帧', ' フレーム', '');
     el('zoom').textContent = f.card ? '' : f.camera.z.toFixed(2) + '×';
     const shot = plan.decisions.findLastIndex((d) => d.frame <= n);
     if (force || lastShot !== shot) {
@@ -183,7 +185,7 @@ async function start() {
   }
   function playbackButton() {
     play.dataset.playing = String(playing);
-    play.title = playing ? t('Pause', '暂停') : t('Play', '播放');
+    play.title = playing ? t('Pause', '暂停', '一時停止', 'Pause') : t('Play', '播放', '再生', 'Abspielen');
     play.setAttribute('aria-label', play.title);
   }
   function stop() {
@@ -220,10 +222,10 @@ async function start() {
   }
   function quality() {
     hdButton.setAttribute('aria-pressed', String(hd));
-    hdButton.textContent = hd ? t('Full', '原尺寸素材') : t('Proxy', '轻量预览');
+    hdButton.textContent = hd ? t('Full', '原尺寸素材', '原寸', 'Original') : t('Proxy', '轻量预览', '軽量', 'Vorschau');
     hdButton.title = hd
-      ? t('Switch to proxy', '切换轻量预览')
-      : t('Switch to full resolution', '切换原尺寸素材');
+      ? t('Switch to proxy', '切换轻量预览', '軽量プレビューに切り替え', 'Zur Vorschau wechseln')
+      : t('Switch to full resolution', '切换原尺寸素材', '原寸に切り替え', 'Zur vollen Auflösung wechseln');
   }
   function refresh(index: number) {
     seekBar.max = String(plan.frames.length - 1);
@@ -232,17 +234,11 @@ async function start() {
     button('save').disabled = !undo.length;
     button('mute').disabled = !!patch();
     el('hint').textContent = patch()
-      ? t(
-          'Edits preview silently. Send the saved changes file to your agent to render with sound.',
-          '试剪时静音。将修改文件交给助手，重新导出带声音的成片。',
-        )
+      ? t('Edits preview silently. Send the saved changes file to your agent to render with sound.', '试剪时静音。将修改文件交给助手，重新导出带声音的成片。', '編集中のプレビューは無音です。保存した変更ファイルをエージェントに渡すと音声付きで書き出せます。', 'Die Bearbeitung ist stumm. Übergib die gespeicherten Änderungen deinem Agenten für den Export mit Ton.')
       : editor
-        ? t(
-            'Jump to a camera move to edit the step. Arrow keys move one frame.',
-            '点击下方镜头可调整当前步骤。键盘左右键可逐帧检查。',
-          )
-        : t('Use the arrow keys to step through frames.', '键盘左右键可逐帧检查。');
-    el('warnings').textContent = plan.warnings.join('\n');
+        ? t('Jump to a camera move to edit the step. Arrow keys move one frame.', '点击下方镜头可调整当前步骤。键盘左右键可逐帧检查。', '下のカメラワークを選んで編集できます。左右の矢印キーで 1 フレームずつ移動します。', 'Wähle unten eine Kamerafahrt zum Bearbeiten. Die Pfeiltasten gehen ein Bild vor oder zurück.')
+        : t('Use the arrow keys to step through frames.', '键盘左右键可逐帧检查。', '左右の矢印キーで 1 フレームずつ移動します。', 'Mit den Pfeiltasten bildweise navigieren.');
+    el('warnings').textContent = [plan.notice, ...plan.warnings].filter(Boolean).join('\n');
     el('shots').parentElement!.hidden = !plan.decisions.length;
     el('shots').replaceChildren(
       ...plan.decisions.map((d) => {
@@ -365,7 +361,7 @@ async function start() {
   refresh(0);
 }
 
-mount();
 start().catch((error) => {
+  if (!el('problem')) mount();
   el('problem').textContent = String(error);
 });

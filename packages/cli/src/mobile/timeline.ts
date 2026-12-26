@@ -170,6 +170,7 @@ export async function importMobile(
   physical: boolean,
   fps: number,
   signal?: AbortSignal,
+  locale?: string,
 ) {
   const request = mobileRequest(movie, board, fps);
   if (movie.initial) {
@@ -190,6 +191,7 @@ export async function importMobile(
     const decoded = await extractMobileMovie(movie.file, raw, request, signal, movie.initial);
     signal?.throwIfAborted();
     const tl = mobileTimeline(movie, board, platform, physical, decoded);
+    if (locale) tl.meta.lang = locale;
     await seal(dir, tl);
     return tl;
   } finally {

@@ -1,3 +1,5 @@
+import { filterPair, inspections, type Check } from './visual.ts';
+export { phoneWindow } from './viewport.ts';
 import type { Box, Timeline, Options, Ev } from './common.ts';
 import { clamp, round, finite } from './math.ts';
 
@@ -10,6 +12,7 @@ export type Frame = {
   camera: Camera;
   caption?: string;
   cursor?: { x: number; y: number };
+  cursorOpacity?: number;
   pulse?: number;
   card?: { title: string; subtitle: string; u: number };
 };
@@ -25,6 +28,9 @@ type Hint = {
   step: number;
 };
 export type Plan = {
+  checks?: Check[];
+  notice?: string;
+  locale?: import('./locale.ts').Locale;
   studio?: import("./studio/director.ts").Studio;
   width: number;
   height: number;
@@ -58,7 +64,15 @@ function direct(plan: Plan, hints: Hint[], limit: number) {
   const wide = win.w / win.h;
   const baseW = Math.min(vw, vh * wide),
     baseH = baseW / wide;
-  const home = { x: plan.height > plan.width ? baseW / 2 : vw / 2, y: vh / 2, z: 1 };
+  // A narrow viewport can open on the first actual action. Avoid an immediate
+  // pan across empty space to reach the opposite edge of a desktop page.
+  const firstTarget = hints[0]?.box;
+  const narrow = plan.height > plan.width && !plan.wholeDevice && firstTarget && !hints[0].reset;
+  const home = {
+    x: narrow ? clamp(firstTarget.x + firstTarget.w / 2, baseW / 2, vw - baseW / 2)
+      : plan.height > plan.width ? baseW / 2 : vw / 2,
+    y: vh / 2, z: 1,
+  };
   const portrait = plan.height > plan.width;
   const projected = (h: Hint, z: number) =>
     ((h.fontSize || 16) * z * win.w * 390) / (baseW * plan.width);
@@ -234,7 +248,8 @@ function direct(plan: Plan, hints: Hint[], limit: number) {
         hints[i + 1]?.frame ?? frames.length,
       );
       const available = deadline - start;
-      if (!h.reset && (fixed || needed > 1.2 * fps || available < needed)) {
+      const reveal = h.subject === 'panel' && b && !visible(prev, b, 0.5);
+      if (!h.reset && (reveal || fixed || needed > 1.2 * fps || available < needed)) {
         if (plan.wholeDevice || (b && visible(prev, b, 0.485) && readable(h, prev) && !h.zoom)) {
           next = prev;
           reason = '停留太短，保留稳定镜头';
@@ -274,7 +289,10 @@ function direct(plan: Plan, hints: Hint[], limit: number) {
       step: h.step,
       frame: start,
       end,
-      subject: h.subject,
+      // Legacy captures used the selector here. Plans are also embedded
+      // in portable previews, so only expose the public subject category.
+      subject: ['panel', 'result', 'drag', 'scroll', 'exit', 'wide'].includes(h.subject)
+        ? h.subject : 'target',
       box: b,
       reason,
       camera: next,
@@ -299,18 +317,6 @@ function direct(plan: Plan, hints: Hint[], limit: number) {
       f.camera = { x: round(x), y: round(y), z: round(z) };
     } else f.camera = current;
   }
-}
-
-// One transform shared by the interactive preview and final movie. Keep a
-// small border on all sides and a fixed subtitle band below the display.
-export function phoneWindow(p: Plan, camera: Camera): Box {
-  const { win, vw, vh, width, height } = p;
-  const u = Math.min(width, height) / 1080;
-  const w = win.w * camera.z,
-    h = win.h * camera.z;
-  const x = clamp(win.x + win.w / 2 - (w * camera.x) / vw, 12 * u, width - w - 12 * u);
-  const y = clamp(win.y + win.h / 2 - (h * camera.y) / vh, 12 * u, win.y + win.h + 30 * u - h);
-  return { x, y, w, h };
 }
 
 export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options): Plan {
@@ -351,6 +357,7 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
     hints: Hint[] = [],
     warnings = tl.warnings.slice();
   const plan: Plan = {
+    locale: tl.meta.lang,
     vw,
     vh,
     win,
@@ -480,7 +487,7 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
     const outputAt = (v: number) =>
       v - clamp(v - scrollStart, 0, scrollStop - scrollStart) * (1 - 1 / playbackRate);
     trimmed += Math.max(0, len - compression - shown);
-    const hold = finite(e.holdMs ?? 0, 0, 60000) / 1000;
+    const hold = finite(e.holdMs ?? ('readHoldMs' in step ? step.readHoldMs : 0) ?? 0, 0, 60000) / 1000;
     elapsed += shown + hold;
     const count = Math.round(elapsed * fps) - emitted;
     emitted += count;
@@ -526,9 +533,12 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
       }
       if (e.lock || manual === false || !['focus', 'result'].includes(ev.type)) continue;
       const click = events.find((a) => a.type === 'click' || a.type === 'drag');
-      const box =
-        (ev.type === 'result' ? e.resultRegion : e.actionRegion) || e.region || ev.context || ev.box;
       const z = manual ?? ev.zoom ?? edit.camera?.scale;
+      const pair = ev.kind === 'filter' && ev.box && z == null
+        ? filterPair(plan, ev.box, ev.field)
+        : undefined;
+      const box =
+        (ev.type === 'result' ? e.resultRegion : e.actionRegion) || e.region || ev.context || pair || ev.box;
       const subject =
         step.action === 'drag'
           ? 'drag'
@@ -541,9 +551,21 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
         typeof z !== 'number'
       )
         continue;
+      let frame = locate(ev);
+      if (subject === 'panel' && ev.type === 'result' && click) {
+        // DOM events are on the interaction clock. A modal must not cause a
+        // camera cut onto the old page before its first composited sample.
+        const old = frames[locate(click)]?.file;
+        const stop = Math.min(frames.length, frame + Math.ceil(0.38 * fps) + 1);
+        // Never round a boundary down into the preceding press state.
+        while (frame + 1 < stop && frames[frame].t < ev.t) frame++;
+        for (let k = frame; k < stop; k++) {
+          if (frames[k].file !== old) { frame = k; break; }
+        }
+      }
       hints.push({
         step: index,
-        frame: locate(ev),
+        frame,
         box,
         fontSize: ev.fontSize,
         subject,
@@ -581,7 +603,8 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
       !hint.reset &&
       last.box &&
       hint.box &&
-      Math.abs(last.box.x - hint.box.x) + Math.abs(last.box.y - hint.box.y) < 4
+      Math.abs(last.box.x - hint.box.x) + Math.abs(last.box.y - hint.box.y) < 4 &&
+      Math.abs(last.box.w - hint.box.w) + Math.abs(last.box.h - hint.box.h) < 4
     ) {
       last.end = hint.end;
       if (hint.fontSize) last.fontSize = Math.min(last.fontSize ?? Infinity, hint.fontSize);
@@ -599,6 +622,18 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
   for (const cue of plan.sounds.filter((s) => s.kind === 'click')) {
     for (let n = cue.n; n < Math.min(contentEnd, cue.n + fps * 0.35); n++)
       frames[n].pulse = (n - cue.n) / (fps * 0.35);
+  }
+  // Keep the real pointer and all click times. Fade it only during a reading
+  // hold if it would sit directly on top of the verified result.
+  if (!mobile) for (const hint of grouped) {
+    const b = hint.box;
+    if (!b || hint.subject !== 'result') continue;
+    for (let i = hint.frame; i < Math.min(hint.end, frames.length); i++) {
+      const frame = frames[i], c = frame.cursor;
+      if (!c || frame.pulse != null || c.x < b.x - 15 || c.x > b.x + b.w ||
+          c.y < b.y - 20 || c.y > b.y + b.h) continue;
+      frame.cursorOpacity = 1 - smooth(clamp(Math.min(i - hint.frame, hint.end - i) / (0.15 * fps), 0, 1));
+    }
   }
   const maxZ = frames.reduce((z, f) => Math.max(z, f.camera.z), 1);
   const coverage = round(
@@ -666,6 +701,8 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
     captureGapP95Ms: percentile(rawGaps),
     scrollGapP95: outputGap,
     sourceSamples: tl.frames.length,
+    readingHoldsMs: tl.steps.reduce((sum, s) => sum + (s.readHoldMs ?? 0), 0),
   };
+  plan.checks = inspections(plan, tl);
   return plan;
 }

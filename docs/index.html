@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       name="description"
-      content="See six real web app walkthroughs and compare one recording in six video templates."
+      content="Preview a Web recording and two mobile simulations from source. Browse the V2 video archive."
     />
     <title>Walkthrough Video · Demo gallery</title>
     <style>
@@ -210,6 +210,21 @@
         padding-top: 22px;
         border-top: 1px solid var(--line);
       }
+      .preview {
+        margin: 0 0 24px;
+        color: var(--muted);
+      }
+      .preview summary {
+        cursor: pointer;
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .preview img {
+        display: block;
+        width: 100%;
+        border-radius: 12px;
+        margin: 16px 0 8px;
+      }
       @media (max-width: 920px) {
         body {
           max-width: 760px;
@@ -277,13 +292,23 @@
       <a
         class="cta"
         href="https://github.com/kstd123/walkthrough-video/#install"
-        >Install V4.0.0 ↗</a
+        >Install V4.1.0 ↗</a
       >
     </header>
     <main>
+      <details class="preview">
+        <summary>V4.1 · Web recording and mobile simulations</summary>
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcset="previews/en-still.webp">
+          <img src="previews/en.webp" loading="lazy" width="1220" height="414"
+            style="height:auto" alt="Create a task in Lumo on the web. Show unread messages on iOS and Android.">
+        </picture>
+        <small>Silent excerpt at 10 fps. Render the four full videos locally with
+          <code>npm run showcase -- --locale en</code> after building the V4.1 checkout.</small>
+      </details>
       <div class="meta" aria-live="polite">
         <div>
-          <span class="kicker">V2 demo gallery</span>
+          <span class="kicker">V2 video archive</span>
           <h1 id="title">Product videos</h1>
           <p id="description"></p>
         </div>
@@ -316,6 +341,7 @@
       // Archived sample media stay out of both the checkout and the installed skill.
       const base =
         'https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/';
+      const localized = 'https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/en/';
       const groups = [
         [
           'Web apps',
@@ -375,7 +401,7 @@
           const img = document.createElement('img');
           img.alt = '';
           img.loading = 'lazy';
-          img.src = base + (path.startsWith('v2/') ? 'v2/lumo.webp' : path + '.poster.png');
+          img.src = path.startsWith('v2/') ? localized + 'lumo.webp' : base + path + '.poster.png';
           const label = document.createElement('div');
           label.textContent = title;
           const details = document.createElement('small');
@@ -406,7 +432,7 @@
         document.title = title + ' · Walkthrough Video';
         video.pause();
         video.poster = poster;
-        video.src = byId('file').href = base + path + '.mp4';
+        video.src = byId('file').href = (path.startsWith('v2/') ? localized + path.slice(3) : base + path) + '.mp4';
         if (list.scrollHeight > list.clientHeight) {
           list.scrollTop = link.offsetTop - list.clientHeight / 2 + link.offsetHeight / 2;
         } else if (scrollY > 0) {

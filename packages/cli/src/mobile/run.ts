@@ -9,11 +9,13 @@ import { mobilePlan, platformOf, type Proposal, type Story } from './plan.ts';
 import { appId, chooseDevice, devices, lockDevice, type Session } from './devices.ts';
 import { androidCapture } from './android.ts';
 import { iosCapture } from './ios.ts';
+import { resolveLocale } from '../locale.ts';
 import { importMobile } from './timeline.ts';
 
 const selectors = [
   'platform',
   'task',
+  'locale',
   'title',
   'target',
   'expect',
@@ -27,6 +29,7 @@ const selectors = [
 ];
 const renderOptions = [
   'format',
+  'jobs',
   'aspect',
   'quality',
   'template',
@@ -70,6 +73,7 @@ export function validateMobileFlags(opts: Options) {
     Object.entries(opts).some(([key, value]) => key !== '_' && typeof value === 'string' && !value.trim())
   )
     throw Error('Mobile arguments cannot be empty');
+  if (opts.locale !== undefined) resolveLocale(opts.locale);
   if (sub === 'run') {
     appId(opts.app);
     if (opts['confirm-device'] && opts['confirm-device'] !== opts.device)
@@ -171,6 +175,7 @@ export async function recordMobile(opts: Options, proposal: Proposal, dir: strin
       target.physical,
       Number(opts.fps || 30),
       signal,
+      resolveLocale(opts.locale, opts.task ?? board.title),
     );
     return { tl, board };
   } catch (err) {

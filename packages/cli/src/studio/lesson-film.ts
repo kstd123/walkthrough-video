@@ -1,3 +1,5 @@
+import { fallbackFonts, heading, typographyIssue } from '../typography.ts';
+import { copy, resolveLocale } from '../locale.ts';
 import { ease, unit, type Scene } from './scene.ts';
 import { paintScreen, pill, dot, type Context } from './screen.ts';
 import type { Studio } from './director.ts';
@@ -27,6 +29,7 @@ export function transition(c: Context, s: Scene, dt: number, k: number) {
   c.imageSmoothingQuality = 'high';
   if (u <= 0) image(before);
   else if (u >= 1) image(after);
+  else if (mode === 'reflow') paintScreen(c, s, dt);
   else if (mode === 'crossfade' || mode === 'popup') {
     image(before);
     c.globalAlpha = u;
@@ -73,11 +76,11 @@ function onLight(hex: string) {
 export function captions(c: Context, p: Plan, n: number, studio: Studio) {
   const { shots } = studio,
     step = p.frames[n].step,
-    { first, scene: s, hit } = shots[step],
+    { first, scene: s, hit, timing } = shots[step],
     g = s.guide!;
   const t = (n - first) / p.fps,
     dt = (n - hit) / p.fps;
-  const zh = /[\u3400-\u9fff]/.test(s.title + g.hint);
+  const lang = p.locale ?? resolveLocale(undefined, g.hint);
   c.save();
   const mask = c.createLinearGradient(0, 0, 0, 218);
   for (const [x, v] of [
@@ -88,43 +91,18 @@ export function captions(c: Context, p: Plan, n: number, studio: Studio) {
   ] as const)
     mask.addColorStop(x, v);
   pill(c, 0, 0, 540, 218, 0, mask);
-  const text = (
-    str: string,
-    x: number,
-    y: number,
-    w: number,
-    size: number,
-    wt: number,
-    color: string,
-    al: CanvasTextAlign = 'left',
-  ) => {
-    c.font = wt + ' ' + size + 'px "Walkthrough Inter","PingFang SC","Noto Sans CJK SC",sans-serif';
-    c.textAlign = al;
-    c.fillStyle = color;
-    const measured = c.measureText(str).width;
-    if (measured > w) {
-      const fitted = Math.max(size * 0.66, Math.floor((size * w) / measured));
-      c.font = wt + ' ' + fitted + 'px "Walkthrough Inter","PingFang SC","Noto Sans CJK SC",sans-serif';
-      y -= (size - fitted) * 0.36;
-    }
-    c.fillText(str, x, y, w);
-  };
+  const font = '"Walkthrough Inter", ' + fallbackFonts(lang);
   const accent = onLight(s.accent);
   dot(c, 38, 38, 6, accent);
-  text(s.brand, 52, 45, 255, 20, 760, accent);
-  text(
-    zh ? '操作教程    /    模拟演示' : 'TUTORIAL    /    SIMULATION',
-    507,
-    44,
-    183,
-    14,
-    560,
-    '#56628a',
-    'right',
-  );
+  c.fillStyle = accent;
+  heading(c, s.brand, 52, 38, 228, 32, 20, 760, font, 'left');
+  c.fillStyle = '#56628a';
+  heading(c, copy[lang].tutorial, 507, 38, 214, 32, 14, 560, font, 'right');
   const end = step === shots.length - 1 && g.ending && dt > s.durationMs / 1000 + 0.59;
-  const intro = !step && g.intro && t < 1.32,
-    note = g.note && dt < -1.71;
+  const lead = timing?.lead ?? 1.32;
+  const action = timing?.action ?? 1.71;
+  const intro = !step && g.intro && t < lead,
+    note = g.note && dt < -action;
   const title = end ? g.ending! : intro ? g.intro! : note ? g.note! : s.title;
   const hint = end
     ? (g.summary ?? s.result)
@@ -138,16 +116,20 @@ export function captions(c: Context, p: Plan, n: number, studio: Studio) {
     : intro || note
       ? t
       : g.note
-        ? dt + 1.71
+        ? dt + action
         : !step && g.intro
-          ? t - 1.32
+          ? t - lead
           : t;
   const rise = ease(age / 0.28);
   c.save();
   c.globalAlpha = t < 0.3 && step === 0 ? 1 : 0.38 + 0.62 * rise;
   c.translate(0, 7 - 7 * rise);
-  text(title, 270, 111, 475, 40, 750, '#151f47', 'center');
-  text(hint, 270, 153, 478, 20, 500, '#43527b', 'center');
+  c.fillStyle = '#151f47';
+  const titleSize = heading(c, title, 270, 91, 475, 63, 40, 750, font);
+  c.fillStyle = '#43527b';
+  const hintSize = heading(c, hint, 270, 146, 478, 40, 20, 500, font);
+  if (titleSize < 21 || hintSize < 15)
+    typographyIssue(p, 'Step ' + (step + 1) + ' — shorten the Studio title or guidance');
   c.restore();
   const width = 476 / shots.length;
   for (const [i, q] of shots.entries()) {

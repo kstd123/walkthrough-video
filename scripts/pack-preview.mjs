@@ -2,6 +2,7 @@
 // Requires npm and zip on the packaging host. No upload or installation.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { copyTree, packCli } from './pack-cli.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -15,33 +16,12 @@ if (!expected.test(version)) throw Error('Version does not match the requested d
 const folder = 'walkthrough-video-skill-' + version;
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wv-preview-'));
 const work = path.join(temp, folder);
-fs.mkdirSync(out, { recursive: true });
-fs.mkdirSync(work);
 try {
-  const [pkg] = JSON.parse(
-    execFileSync(
-      process.execPath,
-      [
-        process.env.npm_execpath,
-        'pack',
-        '--workspace',
-        'packages/cli',
-        '--ignore-scripts',
-        '--json',
-        '--pack-destination',
-        work,
-      ],
-      { cwd: root, encoding: 'utf8' },
-    ),
-  );
-  const digest =
-    'sha512-' +
-    createHash('sha512')
-      .update(fs.readFileSync(path.join(work, pkg.filename)))
-      .digest('base64');
-  if (pkg.version !== version || digest !== pkg.integrity) throw Error('Invalid local CLI');
+  fs.mkdirSync(out, { recursive: true });
+  const pkg = packCli(work);
+  const digest = pkg.integrity;
+  if (pkg.version !== version) throw Error('Invalid local CLI');
   for (const name of [
-    'dist/cli.mjs',
     'dist/mobile/ios/Lumo.swift',
     'dist/mobile/android/LumoActivity.java',
     'ios/Walkthrough.swift',
@@ -50,12 +30,8 @@ try {
   ]) {
     if (!pkg.files.some((f) => f.path === name)) throw Error('Missing ' + name);
   }
-  for (const name of ['LICENSE', 'walkthrough', 'walkthrough.cmd', 'install.command', 'skill']) {
-    fs.cpSync(path.join(root, name), path.join(work, name), {
-      recursive: true,
-      filter: (file) => !fs.lstatSync(file).isSymbolicLink() && path.basename(file) !== '.DS_Store',
-    });
-  }
+  for (const name of ['LICENSE', 'walkthrough', 'walkthrough.cmd', 'install.command', 'skill'])
+    copyTree(path.join(root, name), path.join(work, name));
   const bootstrap = path.join(work, 'skill/bin/bootstrap.mjs');
   const source = fs.readFileSync(bootstrap, 'utf8');
   const placeholder = "const integrity = ''";
@@ -68,10 +44,11 @@ try {
     [
       '# Walkthrough Video ' + version,
       '',
-      '解压后在当前目录运行 `sh install.command`，Windows 运行 `.\\walkthrough.cmd --install-skill`。首次准备需要 npm 联网。选择要安装的 Agent，在新会话中使用。安装同名 Skill 会替换该 Agent 的原版本。',
-      '仅试用 CLI 时运行 `./walkthrough studio inspect tutorial "演示操作流程" --repo DIR`，Windows 使用 `.\\walkthrough.cmd`。Studio 无需设备或移动 SDK，移动实录仍有额外环境要求。',
+      '解压后运行 `sh install.command`，Windows 运行 `.\\walkthrough.cmd --install-skill`。选择 Agent 后开启新会话。安装会替换该 Agent 中的同名 Skill。',
+      '仅试用 CLI 时运行 `sh walkthrough --version`，Windows 使用 `.\\walkthrough.cmd --version`。本包已包含引擎及其依赖。有 Node 22.20+ 和 npm 即可离线准备引擎。注册 Agent 或补装缺失的 Node 和浏览器可能需要联网。',
       '',
-      'Unpack and run `sh install.command` or `.\\walkthrough.cmd --install-skill` on Windows. Choose the agent and start a new conversation. Installing over an existing Skill replaces its instructions. Use the included walkthrough launcher directly to try the CLI without replacing the Skill. The first install needs npm access.',
+      'Unpack and run `sh install.command` or `.\\walkthrough.cmd --install-skill` on Windows. Choose the agent and start a new conversation. Installing over an existing Skill replaces its instructions.',
+      'Try the CLI alone with `sh walkthrough --version` or `.\\walkthrough.cmd --version` on Windows. The included engine and dependencies install offline with Node 22.20+ and npm. Registering the Skill or getting a missing Node runtime or browser may require network access.',
       '',
       'See [agent tutorials](skill/references/tutorial.md) or [Studio](skill/references/studio.md) for device-free demos or [Mobile capture](skill/references/mobile.md) for live app recordings.',
     ].join('\n'),
@@ -80,7 +57,7 @@ try {
   const entries = fs.readdirSync(work, { recursive: true })
     .filter(name => fs.statSync(path.join(work, name)).isFile()).sort();
   for (const name of entries) fs.utimesSync(path.join(work, name), 946684800, 946684800);
-  execFileSync('zip', ['-Xq', file, ...entries.map(name => path.join(folder, name))], {
+  execFileSync('zip', ['-Xq', file, ...entries.map(name => folder + '/' + name.split(path.sep).join('/'))], {
     cwd: temp,
     env: { ...process.env, TZ: 'UTC', COPYFILE_DISABLE: '1' },
   });

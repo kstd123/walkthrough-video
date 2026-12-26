@@ -1,4 +1,5 @@
 import { round, type Options, type Timeline } from './common.ts';
+import { checkFraming } from './visual.ts';
 import type { Plan } from './plan.ts';
 
 export function quality(p: Plan, tl: Timeline) {
@@ -41,7 +42,8 @@ export function quality(p: Plan, tl: Timeline) {
       longest = Math.max(longest, ++run);
     } else run = 0;
   }
-  const warnings = [...p.warnings];
+  const framing = checkFraming(p);
+  const warnings = [...p.warnings, ...framing.warnings];
   if (samples && (stops / samples >= 0.05 || longest >= 3))
     warnings.push('Scroll cadence needs review');
   if (pan > 0.86 || zoom > 1.01) warnings.push('Camera velocity outside preferred limits');
@@ -49,6 +51,7 @@ export function quality(p: Plan, tl: Timeline) {
   return {
     status: warnings.length ? 'review' : 'checked',
     warnings,
+    framing: framing.items,
     maxPan: round(pan),
     maxLogZoom: round(zoom),
     cuts: p.cuts,

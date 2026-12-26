@@ -19,15 +19,16 @@ type Expected = {
 async function checkAudio(track: InputAudioTrack, target: number) {
   const codec = await track.getCodec();
   const rate = await track.getSampleRate();
-  if (rate !== 48000 || !(await track.canDecode()))
-    throw Error('Audio track requires a working 48 kHz decoder');
+  if (rate !== 48000 || (await track.getNumberOfChannels()) !== 1 || !(await track.canDecode()))
+    throw Error('Audio track must decode as 48 kHz mono');
   let samples = 0,
     peak = 0,
     end = 0,
     first = 0;
   for await (const sample of new AudioSampleSink(track).samples()) {
     try {
-      if (sample.sampleRate !== rate) throw Error('Unexpected change of sample rate');
+      if (sample.sampleRate !== rate || sample.numberOfChannels !== 1)
+        throw Error('Unexpected change of audio layout');
       if (!samples) first = sample.timestamp;
       else if (Math.abs(sample.timestamp - end) > 0.0011) throw Error('Discontinuity in audio timestamps');
       const data = new Float32Array(sample.numberOfFrames);
@@ -60,6 +61,7 @@ export async function decode(
   url: string,
   expected: Expected,
   onFrame: (canvas: HTMLCanvasElement, n: number) => Promise<void>,
+  needsPixels: (n: number) => boolean = () => true,
 ) {
   const source = new URL(url, location.href);
   if (
@@ -79,10 +81,12 @@ export async function decode(
   });
   const canvas = document.createElement('canvas');
   try {
-    const video = await input.getPrimaryVideoTrack();
-    if (!video || !(await video.canDecode())) throw Error('No decodable video track');
-    const audio = await input.getPrimaryAudioTrack();
-    if (expected.audio != null && !!audio !== expected.audio) throw Error('Unexpected audio track count');
+    const videos = await input.getVideoTracks(), audios = await input.getAudioTracks();
+    if (videos.length !== 1) throw Error('Expected one video track');
+    if (audios.length > 1 || (expected.audio != null && audios.length !== Number(expected.audio)))
+      throw Error('Unexpected audio track count');
+    const [video] = videos, [audio] = audios;
+    if (!(await video.canDecode())) throw Error('No decodable video track');
     const width = await video.getDisplayWidth();
     const height = await video.getDisplayHeight();
     if (width !== expected.width || height !== expected.height)
@@ -97,6 +101,7 @@ export async function decode(
     // WebM carries timestamps in whole milliseconds. MP4 must meet the original 200 µs gate.
     const tolerance = format === 'webm' ? 0.000501 : 0.0002;
     let n = 0,
+      pixelFrames = 0,
       maxPtsError = 0,
       end = 0;
     let pix_fmt: string | null = null;
@@ -113,8 +118,12 @@ export async function decode(
         matrix ??= sample.colorSpace.matrix;
         maxPtsError = Math.max(maxPtsError, error);
         end = sample.timestamp + sample.duration;
-        sample.draw(ctx, 0, 0, width, height);
-        await onFrame(canvas, n);
+        // Validate every decoded frame. Read back pixels only when a consumer will use them.
+        if (needsPixels(n)) {
+          sample.draw(ctx, 0, 0, width, height);
+          await onFrame(canvas, n);
+          pixelFrames++;
+        }
         n++;
       } finally {
         sample.close();
@@ -128,6 +137,7 @@ export async function decode(
       width,
       height,
       decodedFrames: n,
+      pixelFrames,
       nb_frames: String(n),
       format,
       codec_name: codec === 'avc' ? 'h264' : codec,

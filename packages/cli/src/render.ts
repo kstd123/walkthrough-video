@@ -3,7 +3,8 @@ import path from 'node:path';
 import { gateway, allowedFiles } from './gateway.ts';
 import { rendererJS } from './embedded.ts';
 import { sessionBrowser } from './browser.ts';
-import { mix } from './audio.ts';
+import { mixBytes } from './audio.ts';
+import type { selectDelivery } from './codec-policy.ts';
 import { tryMP4 } from './fallback.ts';
 import { logoBytes } from './media.ts';
 import { mkdir, type Options, type Timeline } from './common.ts';
@@ -152,7 +153,28 @@ export async function verify(file: string, plan: Plan, tl: Timeline, audio?: boo
   return renderer('', new Map(), (page) => check(page, plan, tl, { audio }, false), file);
 }
 
-export async function render(plan: Plan, dir: string, file: string, opts: Options, tl?: Timeline) {
+// Compare against the selection made by the encoder actually used, including
+// a software retry or an automatic WebM choice. Never promote mislabeled bytes.
+export function assertDelivery(
+  expected: ReturnType<typeof selectDelivery>,
+  output: { format: string; codec_name: string | null; audio?: { codec: string | null; peak: number } },
+  wav?: Buffer,
+) {
+  if (output.format !== expected.format || output.codec_name !== expected.codec)
+    throw Error('Decoded container or video codec differs from the selected delivery');
+  if (output.audio?.codec !== expected.audioCodec || !!wav !== !!output.audio)
+    throw Error('Decoded audio differs from the selected delivery');
+  if (!output.audio || !wav) return;
+  const { peak } = output.audio;
+  if (!Number.isFinite(peak) || peak < 0) throw Error('Invalid decoded audio peak');
+  // readMix() already validated the fixed 44-byte header. An empty effects
+  // timeline can legitimately produce a silent track. Check its PCM only if
+  // decoding returned silence, avoiding a second scan of audible mixes.
+  if (!peak && wav.subarray(44).some(byte => byte !== 0))
+    throw Error('Non-silent source mix decoded as silence');
+}
+
+export async function render(plan: Plan, dir: string, file: string, opts: Options, tl?: Timeline, pcm?: Buffer, encoded?: () => void) {
   if (!tl && !plan.studio) throw Error("Missing capture timeline");
   const stem = file.slice(0, -4);
   const start = Date.now();
@@ -163,9 +185,10 @@ export async function render(plan: Plan, dir: string, file: string, opts: Option
       plan.frames.map((f) => f.file),
     );
     const audio = !!(opts['audio-file'] || opts.sfx || opts.polish || opts.voice);
-    if (audio) {
+    const mix = audio ? pcm ?? mixBytes(plan, opts) : undefined;
+    if (mix) {
       const wav = path.join(work, 'mix.wav');
-      mix(plan, opts, wav);
+      fs.writeFileSync(wav, mix);
       files.set('audio', wav);
     }
     if (opts.logo) {
@@ -204,8 +227,10 @@ export async function render(plan: Plan, dir: string, file: string, opts: Option
         delivery = await encode('off');
       }
       server.seal();
+      encoded?.();
       const rendered = Date.now();
       const qa = await check(page, plan, tl, { ...opts, audio }, true);
+      assertDelivery(delivery, qa.output, mix);
       return {
         ...qa,
         ...delivery,

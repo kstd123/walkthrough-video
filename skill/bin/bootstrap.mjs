@@ -9,23 +9,45 @@ import { spawnSync, spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
-const version = '4.0.0';
-const integrity = 'sha512-AVdkCR6GZhpPiBL7JteQKlWTmwwF1kTom3e7h7PEx01jcDr0Pc+GSb6unqKwxUxSHHmpgEJd8JzvP0MtPUsLxQ==';
+const version = '4.1.0';
+const integrity = 'sha512-CtbNZVCAd0DyVtHP2ZiXC1Fdi+ZveCwDk5nyDzwI5gW/yIZZtGIL/eWBuvDXIEDumYaBE1k82NL2PV7CpWUgcA==';
 const base = process.env.LOCALAPPDATA || process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache');
 const home = path.resolve(process.env.WV_HOME || path.join(base, 'walkthrough-video'));
 const prefix = path.join(home, 'engines', version, process.platform + '-' + process.arch);
-const entry = path.join('node_modules', 'walkthrough-video', 'dist', 'cli.mjs');
+const packageRoot = path.join('node_modules', 'walkthrough-video');
+const entry = path.join(packageRoot, 'dist', 'cli.mjs');
 const digest = (bytes) => 'sha512-' + createHash('sha512').update(bytes).digest('base64');
 const json = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const local = process.env.WV_CLI_TARBALL;
 
+// npm creates private bin links and may rewrite executable headers. Fingerprint
+// actual installed files once after extraction and again before a warm launch.
+function engineDigest(stage) {
+  const hash = createHash('sha512');
+  const root = path.join(stage, packageRoot);
+  function visit(dir) {
+    for (const name of fs.readdirSync(dir).sort()) {
+      if (name.startsWith('.')) continue;
+      const file = path.join(dir, name);
+      const stat = fs.lstatSync(file);
+      if (stat.isDirectory()) visit(file);
+      else if (stat.isFile()) {
+        hash.update(JSON.stringify([path.relative(root, file), stat.size]));
+        hash.update(fs.readFileSync(file));
+      } else throw Error('Unexpected file in CLI cache.');
+    }
+  }
+  visit(root);
+  return 'sha512-' + hash.digest('base64');
+}
+
 function installed(wanted) {
   try {
     const meta = json(path.join(prefix, 'current.json'));
-    if (!/^[a-z0-9-]+$/.test(meta.dir)) return;
+    if (typeof meta.dir !== 'string' || !/^[a-z0-9-]+$/.test(meta.dir)) return;
     if (!wanted ? meta.local !== true : wanted !== meta.integrity) return;
-    const file = path.join(prefix, meta.dir, entry);
-    if (digest(fs.readFileSync(file)) === meta.hash) return file;
+    const stage = path.join(prefix, meta.dir);
+    if (engineDigest(stage) === meta.hash) return path.join(stage, entry);
   } catch {
     /* A missing or damaged cache can be rebuilt. */
   }
@@ -55,7 +77,9 @@ async function lock() {
         const age = Date.now() - fs.statSync(file).mtimeMs;
         if (age > 1500) {
           try {
-            process.kill(json(file).pid, 0);
+            const pid = json(file)?.pid;
+            if (Number.isInteger(pid) && pid > 0) process.kill(pid, 0);
+            else abandoned = true;
           } catch (e) {
             abandoned = e.code === 'ESRCH' || e instanceof SyntaxError;
           }
@@ -124,7 +148,8 @@ async function engine() {
         '--omit=dev',
         '--no-save',
         '--package-lock=false',
-        process.env.WV_OFFLINE === '1' ? '--offline' : '--prefer-offline',
+        // The verified archive includes all runtime dependencies.
+        '--offline',
         './engine.tgz',
       ];
       // Invoke the npm CLI directly on Windows. No user argument passes through a shell.
@@ -135,14 +160,20 @@ async function engine() {
           : spawnSync('npm', args, { cwd: stage, stdio: ['ignore', 2, 2] });
       if (result.status !== 0)
         throw Error(
-          'Could not prepare the CLI. Check npm availability, network and disk space, then retry.',
+          'Could not install the bundled CLI offline. Check npm and free disk space, then retry.',
         );
       fs.unlinkSync(archive);
       const file = path.join(stage, entry);
-      const pkg = json(path.join(stage, 'node_modules', 'walkthrough-video', 'package.json'));
+      const pkg = json(path.join(stage, packageRoot, 'package.json'));
       if (pkg.name !== 'walkthrough-video' || pkg.version !== version)
         throw Error('Expected walkthrough-video@' + version);
-      const hash = digest(fs.readFileSync(file));
+      if (!fs.statSync(file).isFile()) throw Error('CLI entry is missing.');
+      for (const [name, pinned] of Object.entries(pkg.dependencies || {})) {
+        const dep = json(path.join(stage, packageRoot, 'node_modules', name, 'package.json'));
+        if (dep.name !== name || dep.version !== pinned)
+          throw Error('Expected bundled ' + name + '@' + pinned);
+      }
+      const hash = engineDigest(stage);
       fs.writeFileSync(
         stamp,
         JSON.stringify({
@@ -171,7 +202,7 @@ async function engine() {
 try {
   if (install && !distribution) throw Error('Run the installer from the Skill ZIP or a trusted checkout.');
   const cli = await engine();
-  if (install) installAgent(process.argv.slice(3));
+  if (install) await installAgent(process.argv.slice(3));
   else if (process.env.WV_INSTALL_ONLY === '1') console.error('Cached walkthrough-video ' + version);
   else {
     const child = spawn(process.execPath, [cli, ...process.argv.slice(2)], { stdio: 'inherit' });

@@ -42,7 +42,7 @@ export function localModel(
   const safe: Timeline = {
     ...tl,
     privacy: { enabled: tl.privacy.enabled, samples: [] },
-    meta: pick(tl.meta, ['title', 'tagline', 'outro']),
+    meta: pick(tl.meta, ['title', 'tagline', 'outro', 'lang']),
     calibration: pick(tl.calibration, ['anchorWidth', 'anchorHeight']),
     steps: tl.steps.map(({ i, id, action, t, end, ok }) => ({ i, id, action, t, end, ok })),
     frames: tl.frames.filter((f) => frames.has(f.idx)).map((f, idx) => ({ ...f, idx })),

@@ -13,7 +13,7 @@ process.umask(0o077);
 const version = read(path.join(root, 'package.json')).version;
 const help = `walkthrough-video — local web and mobile demos
   For mobile tutorials, the host agent turns the request into a source-bound component graph.
-  walkthrough studio inspect tutorial "TASK" --repo DIR --platform ios|android
+  walkthrough studio inspect tutorial "TASK" --repo DIR --platform ios|android [--terms "label, symbol"]
   walkthrough studio [inspect|plan] tutorial "TASK" (--repo DIR [--head REF] | --source PATH)
        [--base REF | --staged | --working] [--platform ios|android] [--recipe FILE] [--out DIR]
   walkthrough studio [inspect|plan] --repo DIR (--base REF [--head REF] | --staged | --working)
@@ -32,6 +32,9 @@ const help = `walkthrough-video — local web and mobile demos
   walkthrough run FILE | record FILE | rerun FILE | launch --url URL --repo DIR
   walkthrough preview FILE | edit FILE [--changes FILE] | render --capture DIR
   walkthrough setup | doctor | authorize | templates | explore --url URL | strings | mcp
+  --locale en|zh-CN|ja|de  Generated captions, automatic task input and Studio labels
+  --lang en,de --translations FILE   Caption variants of the same captured pixels
+  --jobs 1|2   Bound concurrent export stages for multiple variants
   --mode auto|standard|native   --aspect 16:9|9:16|1:1   --quality 1080p|4k
   --format mp4|webm   --codec h264|hevc|vp9|av1   --hardware auto|required|off
   --template NAME --fps 30|60 --credit --no-preview --frames --webp --gif --max-size 5MB

@@ -1,10 +1,11 @@
+import { resultMeter } from './visual.ts';
 import { studioMeter } from './studio/meter.ts';
 import { decodeMobile } from './mobile/decode.ts';
 import { configureFilmFonts } from './canvas-film.ts';
 import { encode, probe } from './encode.ts';
 import { decode } from './verify.ts';
 import { animator } from './animation.ts';
-import { motionMeter, type MotionInput } from './motion.ts';
+import { cameraMeter, motionMeter, type MotionInput } from './motion.ts';
 import type { Delivery } from './codec-policy.ts';
 import type { Plan } from './plan.ts';
 
@@ -54,7 +55,9 @@ export const renderer = {
   }) {
     const { width, height, fps, frames } = plan;
     const motion = motionMeter(plan, scroll);
+    const camera = cameraMeter(plan);
     const studio = studioMeter(plan);
+    const results = resultMeter(plan);
     const anim = animator(plan, opts, send);
     const wanted = new Set(shots);
     const output = await decode(
@@ -64,12 +67,17 @@ export const renderer = {
         if (n === poster) await png('poster.png', canvas);
         if (wanted.has(n)) await png(String(n).padStart(6, '0') + '.png', canvas);
         motion?.frame(canvas, n);
+        camera?.frame(canvas, n);
         studio?.frame(canvas, n);
+        results.frame(canvas, n);
         await anim.frame(canvas, n);
       },
+      (n) => Boolean(n === poster || wanted.has(n) || opts.gif || opts.webp ||
+        camera?.needsFrame(n) || studio?.needsFrame(n) || results.needsFrame(n) || scroll.some(({ first, after }) => first <= n && n < after)),
     );
     await anim.finish();
-    return { output, decodedMotion: motion?.result(), studioChecks: studio?.result() };
+    return { output, decodedCamera: camera?.result(), decodedMotion: motion?.result(), studioChecks: studio?.result(),
+      decodedResults: results.result() };
   },
 };
 Object.assign(window, { renderer });

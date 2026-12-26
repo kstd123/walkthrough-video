@@ -4,25 +4,43 @@
 # <img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/mark.svg" alt="" width="34" align="absmiddle"> walkthrough-video
 
 **一句话，生成一条电影感产品演示视频。**<br>
-从 iOS 或 Android 源码生成操作教程，无需真机或模拟器。也支持网页和手机 App 实录。
+自动操作、智能运镜、精准字幕、真实音效。<br>
+从网页到移动端，把你的产品交给 AI，剩下的交给镜头。
 
-[![V4.0.0 · WebCodecs](https://img.shields.io/badge/V4.0.0-WebCodecs-6554EF)](#install)
+[![稳定版 V4.1.0 · WebCodecs](https://img.shields.io/badge/V4.1.0-WebCodecs-6554EF)](#install)
 [![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-23976A)](LICENSE)
 
 **[看样片](#showcase)**　·　[立即安装](#安装)　·　[文档](#文档)<br>
 <sub>[English](README.md) · **简体中文** · [日本語](README.ja.md) · [Deutsch](README.de.md)</sub>
 
-[![在 Lumo 里新建并搜索任务，横屏和竖屏镜头同步跟随点击、输入和搜索结果。](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/zh-CN/lumo.webp)](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/zh-CN/lumo-16x9.mp4)
+<a href="examples/source-tutorial/README.md#zh-cn">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/previews/zh-CN-still.webp">
+    <img width="100%" src="docs/previews/zh-CN.webp" alt="左侧是 Lumo 网页新建并搜索任务，右侧是 iOS 和 Android 筛选未读消息的源码演示。">
+  </picture>
+</a>
 
-**[▶ 横屏 16:9](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/zh-CN/lumo-16x9.mp4)**　·　**[▶ 竖屏 9:16](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/zh-CN/lumo-9x16.mp4)**<br>
-<sub>V2 · Lumo Tasks · 同一次录制 · 18 秒 · 1080p60 有声版</sub>
+**V4.1 · 网页实录与 iOS、Android 源码模拟**<br>
+[在本地生成四条完整样片](examples/source-tutorial/README.md#zh-cn)
 
 </div>
 
 <a name="showcase"></a><a name="案例展示"></a>
 
-## 产品实录
+## Lumo 样片
+
+网页横竖屏来自同一次录制。移动端根据 [Swift](examples/mobile/ios/Lumo.swift) 和 [Java](examples/mobile/android/LumoActivity.java) 源码重建了点击 Filter 筛选未读消息的过程。
+
+**完整视频** · 网页以可变帧率采集，合成为 1080p60。移动端按 4K60 渲染。上方为 10 帧/秒的静音预览。
+
+<details>
+<summary><b>V2 历史样片 · Lumo 与六款网页产品</b></summary>
+
+[![在 Lumo 里新建并搜索任务，横屏和竖屏镜头同步跟随点击、输入和搜索结果。](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/zh-CN/lumo.webp)](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/zh-CN/lumo-16x9.mp4)
+
+**[▶ 横屏 16:9](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/zh-CN/lumo-16x9.mp4)**　·　**[▶ 竖屏 9:16](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/zh-CN/lumo-9x16.mp4)**<br>
+<sub>V2 · Lumo Tasks · 同一次录制 · 18 秒 · 1080p60 有声版</sub>
 
 六款应用，均用 V2 原生模式实录。点击预览，观看带音效的 1080p60 完整视频。
 
@@ -59,6 +77,8 @@
   </tr>
 </table>
 
+</details>
+
 <a name="six-templates-one-capture"></a><a name="六套模板一次录制"></a>
 <details>
 <summary><b>同一次录制，六套模板 · V2 · 60 fps</b></summary>
@@ -75,7 +95,7 @@
 
 ## 安装
 
-已安装 Node.js 22.20+、npm 和 Git 时，一条命令即可安装。首次使用会从 [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v4.0.0) 下载 CLI，校验通过后缓存到本机。
+已安装 Node.js 22.20+、npm 和 Git 时，一条命令即可安装。首次使用会从 [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v4.1.0) 下载 CLI，校验通过后缓存到本机。
 
 ```sh
 npx --yes skills@1.12.2 add kstd123/walkthrough-video
@@ -86,10 +106,10 @@ npx --yes skills@1.12.2 add kstd123/walkthrough-video
 <details>
 <summary>从源码安装，或直接用命令行体验</summary>
 
-没有 Node 时，下载并解压 [Skill 安装包](https://github.com/kstd123/walkthrough-video/releases/download/v4.0.0/walkthrough-video-skill-4.0.0.zip)。在 macOS 或 Linux 运行 `sh install.command`，Windows 运行 `.\walkthrough.cmd --install-skill`。启动器会下载便携版 Node 并校验哈希。
+没有 Node 时，下载并解压 [Skill 安装包](https://github.com/kstd123/walkthrough-video/releases/download/v4.1.0/walkthrough-video-skill-4.1.0.zip)。在 macOS 或 Linux 运行 `sh install.command`，Windows 运行 `.\walkthrough.cmd --install-skill`。启动器会下载便携版 Node 并校验哈希。
 
 ```sh
-git clone --depth 1 --branch v4.0.0 https://github.com/kstd123/walkthrough-video.git
+git clone --depth 1 --branch v4.1.0 https://github.com/kstd123/walkthrough-video.git
 cd walkthrough-video
 npm ci --ignore-scripts
 npm run build

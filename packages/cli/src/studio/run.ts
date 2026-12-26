@@ -1,3 +1,5 @@
+import { resolveLocale } from '../locale.ts';
+import { mixBytes } from '../audio.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { snapshot, readLocal } from './snapshot.ts';
@@ -28,6 +30,8 @@ const flags = new Set([
   'recipe',
   'diff-hash',
   'platform',
+  'locale',
+  'terms',
   'out',
   'title',
   'result',
@@ -53,7 +57,7 @@ function request(o: Options, task: string, guided: boolean) {
   const ios = /\b(?:ios|iphone)\b/.test(value),
     android = /\bandroid\b|安卓/.test(value);
   const platform =
-    (ios && android) || /双端|两端|\bboth\b/.test(value)
+    (ios && android) || /双端|两端|両方|両端末|\b(?:both|beide)\b/.test(value)
       ? 'both'
       : ios
         ? 'ios'
@@ -67,11 +71,11 @@ function request(o: Options, task: string, guided: boolean) {
   if (platform) set('platform', platform);
   if (/4k/.test(value)) set('quality', '4k');
   if (/1080p/.test(value)) set('quality', '1080p');
-  if (/60\s*(?:fps|帧)/.test(value)) set('fps', '60');
-  if (/30\s*(?:fps|帧)/.test(value)) set('fps', '30');
-  if (/竖屏|portrait|9:16/.test(value)) set('aspect', '9:16');
-  if (/横屏|landscape|16:9/.test(value)) set('aspect', '16:9');
-  if (/方形|square|1:1/.test(value)) set('aspect', '1:1');
+  if (/60\s*(?:fps|帧|フレーム|bilder)/.test(value)) set('fps', '60');
+  if (/30\s*(?:fps|帧|フレーム|bilder)/.test(value)) set('fps', '30');
+  if (/竖屏|縦長|縦向き|hochformat|portrait|9:16/.test(value)) set('aspect', '9:16');
+  if (/横屏|横長|横向き|querformat|landscape|16:9/.test(value)) set('aspect', '16:9');
+  if (/方形|quadratisch|square|1:1/.test(value)) set('aspect', '1:1');
 }
 
 export function prepareStudio(opts: Options) {
@@ -98,6 +102,11 @@ export function prepareStudio(opts: Options) {
   const planning = inspect || o._[1] === 'plan';
   const pos = planning ? 2 : 1;
   const guided = o._[pos] === 'tutorial';
+  if (o.terms !== undefined) {
+    if (!guided || !inspect) throw Error('--terms is for studio inspect tutorial only');
+    caption(o.terms, 280);
+  }
+  if (o.locale !== undefined) resolveLocale(o.locale);
   const words = o._.slice(pos + Number(guided));
   if (words.length > 1 || (words.length && o.task !== undefined))
     throw Error('Use one quoted sentence or --task');
@@ -176,6 +185,7 @@ export function prepareStudio(opts: Options) {
     }
   }
   const settings = {
+    locale: resolveLocale(o.locale, task ?? jobs[0]?.scenes[0]?.guide?.hint),
     format: o.format ?? 'auto',
     hardware: o.hardware,
     codec: o.codec,
@@ -188,7 +198,7 @@ export function prepareStudio(opts: Options) {
 
 export async function studio(opts: Options) {
   const { planning, width, height, fps, jobs, settings } = prepareStudio(opts);
-  const meta = { mode: 'studio', deviceCapture: false, width, height, fps };
+  const meta = { mode: 'studio', deviceCapture: false, width, height, fps, locale: settings.locale };
   if (planning)
     return {
       ...meta,
@@ -202,19 +212,27 @@ export async function studio(opts: Options) {
   const outputs = [];
   for (const { platform, evidence, scenes } of jobs) {
     const folder = mkdir(path.join(dir, platform));
-    const plan = studioPlan(scenes, width, height, fps);
+    const plan = studioPlan(scenes, width, height, fps, settings.locale);
     const base = path.join(folder, 'studio');
     const sceneFile = path.join(folder, 'scene.json');
     save(sceneFile, scenes.length === 1 ? scenes[0] : scenes);
-    const report = await render(plan, folder, base + '.mp4', settings);
-    const review = opts['no-preview'] ? undefined : await preview(plan, folder, base, settings);
+    const wav = settings.sfx ? mixBytes(plan, settings) : undefined;
+    const report = await render(plan, folder, base + '.mp4', settings, undefined, wav);
+    const review = opts['no-preview'] ? undefined : await preview(plan, folder, base, settings, wav);
+    const concerns = [...plan.warnings, ...report.typography, ...(evidence.review ?? [])];
     const item = {
       platform,
       evidence,
       sceneFile,
       sceneHash: hash(fs.readFileSync(sceneFile)),
       review,
-      warnings: plan.warnings,
+      notice: plan.notice,
+      warnings: concerns,
+      qa: {
+        status: concerns.length ? 'review' : 'checked',
+        warnings: concerns,
+        frames: report.output.decodedFrames,
+      },
       shots: plan.studio!.shots.map(({ first, hit, scene }) => ({
         first,
         hit,

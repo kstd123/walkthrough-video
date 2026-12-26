@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { buildEditTimeline, readEditTimeline, resolveFromTimeline, actionChanges } from './timeline.mjs';
 import { analyzeDiff, buildLaunchStoryboard, writeLaunchPack } from './diff_launch.mjs';
 import { root, mkdir, save, read, type Options, type Timeline } from './common.ts';
+import { copy, resolveLocale } from './locale.ts';
 import { splitClauses, detectIntent } from './auto.mjs';
 import { mergePrivacy } from './privacy.mjs';
 import { checkPreviewFlags } from './safety.mjs';
@@ -20,7 +21,8 @@ import { studio } from './studio/run.ts';
 import { render } from './render.ts';
 import { compile } from './plan.ts';
 import { changeSteps, localModel } from './editor.ts';
-import { prepareSpeech } from './audio.ts';
+import { ordered, variants, workers } from './exports.ts';
+import { mixBytes, prepareSpeech } from './audio.ts';
 import { preview } from './preview.ts';
 import { quality } from './quality.ts';
 import { loadSource } from './media.ts';
@@ -74,7 +76,7 @@ export function parse(args: string[]) {
   return opts;
 }
 
-function copyEdits(next: Options, old: Options) {
+export function copyEdits(next: Options, old: Options) {
   const edits = [
     'caption',
     'zoom',
@@ -83,16 +85,22 @@ function copyEdits(next: Options, old: Options) {
     'actionRegion',
     'resultRegion',
     'lock',
-    'holdMs',
     'title',
     'subtitle',
   ];
   for (const n of next.steps) {
     const prev = old.steps.find(
       (s: Options) =>
-        s.id === n.id || (!s.id && s.step === n.step && s.action === n.action && s.target === n.target),
+        (s.id && s.id === n.id) || (!s.id && s.step === n.step && s.action === n.action && s.target === n.target),
     );
-    if (prev) for (const k of edits) if (k in prev) n[k] = prev[k];
+    if (!prev) continue;
+    for (const k of edits) if (k in prev) n[k] = prev[k];
+    if (prev.holdMs != null) {
+      // A rerun owns a new clock. Transfer only the user's change to the
+      // automatic reading time. Old timelines only had explicit holds.
+      const delta = Number(prev.holdMs) - Number(prev.readHoldMs ?? 0);
+      n.holdMs = Math.max(0, Math.min(60_000, Number(n.readHoldMs ?? 0) + delta));
+    }
   }
   for (const k of ['camera', 'cards', 'brand', 'settings']) if (old[k]) next[k] = old[k];
 }
@@ -132,13 +140,17 @@ function present(tl: Timeline, edit: Options, opts: Options, template: string, l
     family:
       typeof brand.font?.body === 'string' && !brand.font.body.includes('/') ? brand.font.body : undefined,
   };
-  let plan = compile(tl, doc, tpl, { ...opts, brandData });
+  // A translation changes the captions, fonts and player. It cannot change
+  // labels or input pixels from the single sealed capture.
+  const locale = resolveLocale(language ? undefined : opts.locale, '', language || tl.meta.lang);
+  const localized = { ...tl, meta: { ...tl.meta, lang: locale } };
+  let plan = compile(localized, doc, tpl, { ...opts, brandData });
   if (opts.voice) {
     prepareSpeech(plan, doc, opts);
-    plan = compile(tl, doc, tpl, { ...opts, brandData });
+    plan = compile(localized, doc, tpl, { ...opts, brandData });
   }
-  if (!opts['no-preview'] || opts._[0] === 'preview') opts.editor = localModel(tl, doc, opts, plan);
-  if (language && !dict[language] && !tl.meta.i18n?.[language])
+  if (!opts['no-preview'] || opts._[0] === 'preview') opts.editor = localModel(localized, doc, opts, plan);
+  if (language && language !== tl.meta.lang && !dict[language] && !tl.meta.i18n?.[language])
     plan.warnings.push('Check translations for ' + language);
   return plan;
 }
@@ -217,10 +229,12 @@ async function run(args: string[]) {
     )
   )
     throw Error('Unknown command. Run walkthrough help');
+  if (['demo', 'auto', 'launch'].includes(cmd) || opts.locale !== undefined)
+    opts.locale = resolveLocale(opts.locale, opts.task, process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG);
   if (cmd === 'demo') {
     cmd = 'auto';
     opts.url = pathToFileURL(path.join(root, 'examples/lumo-tasks/index.html')).href;
-    opts.task ??= '新建一个任务，然后搜索它';
+    opts.task ??= copy[resolveLocale(opts.locale)].demo;
     opts.title ??= 'Lumo Tasks';
     opts.template ??= 'gradient-launch';
     opts.sfx ??= !opts['no-sfx'];
@@ -258,6 +272,11 @@ async function run(args: string[]) {
     );
   const prevDir = source?.dir || (opts.capture ? path.dirname(path.resolve(opts.capture)) : '');
   const explicitMovie = /\.(mp4|webm)$/i.test(opts.out || '') ? path.resolve(opts.out) : '';
+  if (opts.jobs != null && !['1', '2'].includes(opts.jobs)) throw Error('Expected --jobs 1 or 2');
+  if (!reuse) {
+    const outputs = variants({ ...old?.settings, ...opts });
+    if (explicitMovie && outputs.length > 1) throw Error('Use an output directory for multiple videos');
+  }
   if (explicitMovie) opts.format = path.extname(explicitMovie).slice(1).toLowerCase();
   selectDelivery(
     { codec: opts.codec, hardware: opts.hardware, format: opts.format, logo: false, audio: false },
@@ -318,7 +337,7 @@ async function run(args: string[]) {
         board = proposal.story;
         storyPath = path.join(out, 'mobile-story.json');
       } else if (cmd === 'auto') {
-        board = { url: opts.url, title: opts.title };
+        board = { url: opts.url, title: opts.title, lang: opts.locale };
         if (opts.serve) board.serve = { command: opts.serve, cwd: path.resolve(opts.cwd || '.') };
         if (opts['plan-only']) {
           const steps = splitClauses(opts.task).map((clause) => ({
@@ -468,74 +487,79 @@ async function run(args: string[]) {
         save(tlFile, doc);
       }
     }
-    const renders: Options[] = [];
-    const templates = (opts.template || 'gradient-launch').split(',');
-    const languages = (opts.lang || '').split(',');
-    const explicitAspects = opts.aspect?.split(',');
-    if (explicitMovie && templates.length * languages.length * (explicitAspects?.length || 1) > 1)
-      throw Error('Use an output directory for multiple videos');
-    for (const lang of languages)
-      for (const template of templates)
-        for (const aspect of explicitAspects || [template === 'social-vertical' ? '9:16' : '16:9']) {
-          if (!['16:9', '9:16', '1:1'].includes(aspect) || !/^[A-Za-z0-9-]*$/.test(lang))
-            throw Error('Invalid aspect/language');
-          const dest = mkdir(path.join(out, lang)),
-            o: Options = { ...opts, aspect };
-          const stem = explicitMovie
-            ? explicitMovie.slice(0, -path.extname(explicitMovie).length)
-            : path.join(dest, template + '_' + aspect.replace(':', 'x'));
-          mark('planning');
-          if (o['no-sfx']) o.sfx = false;
-          const plan = present(tl, doc, o, template, lang);
-          const report = quality(plan, tl);
-          plan.warnings = report.warnings;
-          save(stem + '.plan.json', plan);
-          let review;
-          if (!opts['no-preview'] || cmd === 'preview') {
-            mark('preview');
-            review = await preview(plan, directory, stem, o);
-            console.error('[preview]', review);
-          }
-          let product: Options = {};
-          if (cmd !== 'preview') {
-            mark('rendering');
-            product = await render(plan, directory, stem + '.mp4', o, tl);
-            const motion = product.decodedMotion;
-            if (
-              motion &&
-              (!motion.samples ||
-                motion.stationary / motion.samples >= 0.05 ||
-                motion.longest >= 3 ||
-                motion.unknown)
-            ) {
-              report.warnings.push('Decoded motion needs review');
-              report.status = 'review';
-            }
-            mark('verifying');
-            if (
-              product.format === 'webm' &&
-              (!o.codec || o.codec === 'auto') &&
-              (!o.format || o.format === 'auto')
-            ) {
-              report.warnings.push(
-                'H.264/AAC unavailable. A WebM file was produced with the original audio settings. ' +
-                  (product.transcode?.reason || ''),
-              );
-            }
-          }
-          renders.push({
-            template,
-            aspect,
-            lang,
-            review,
-            mode: tl.mode,
-            captureId: tl.captureId,
-            plan: stem + '.plan.json',
-            ...product,
-            completedMs: Date.now() - start,
-            qa: report,
-          });
+    const jobs = variants(opts);
+    if (explicitMovie && jobs.length > 1) throw Error('Use an output directory for multiple videos');
+    const concurrency = workers(opts, jobs.length, out);
+    const renders = await ordered(jobs, concurrency, async ({ lang, template, aspect }, encoded): Promise<Options> => {
+      const dest = mkdir(path.join(out, lang)),
+        o: Options = { ...opts, aspect };
+      const stem = explicitMovie
+        ? explicitMovie.slice(0, -path.extname(explicitMovie).length)
+        : path.join(dest, template + '_' + aspect.replace(':', 'x'));
+      mark('planning');
+      if (o['no-sfx']) o.sfx = false;
+      const plan = present(tl, doc, o, template, lang);
+      const report = quality(plan, tl);
+      plan.warnings = report.warnings;
+      save(stem + '.plan.json', plan);
+      const wav = o['audio-file'] || o.sfx || o.polish || o.voice ? mixBytes(plan, o) : undefined;
+      let review;
+      if (!opts['no-preview'] || cmd === 'preview') {
+        mark('preview');
+        review = await preview(plan, directory, stem, o, wav);
+        console.error('[preview]', review);
+      }
+      let product: Options = {};
+      if (cmd !== 'preview') {
+        mark('rendering');
+        product = await render(plan, directory, stem + '.mp4', o, tl, wav, encoded);
+        report.warnings.push(...(product.typography ?? []));
+        for (const check of product.sourceChanges ?? [])
+          if (check.changed < Math.max(6, check.samples * 0.0002))
+            report.warnings.push('Step ' + (check.step + 1) + ' — no clear ' + check.kind + ' change in masked source');
+        for (const check of product.decodedResults ?? [])
+          if (check.contrast < 16)
+            report.warnings.push('Step ' + (check.step + 1) + ' — exported result is nearly blank at frame ' + check.at);
+        const camera = product.decodedCamera;
+        if (camera && (camera.unknown || camera.longest >= 3 || camera.stationary / camera.samples >= 0.05)) {
+          report.warnings.push('Decoded camera motion needs review');
         }
+        const motion = product.decodedMotion;
+        if (
+          motion &&
+          (!motion.samples ||
+            motion.stationary / motion.samples >= 0.05 ||
+            motion.longest >= 3 ||
+            motion.unknown)
+        ) {
+          report.warnings.push('Decoded motion needs review');
+        }
+        mark('verifying');
+        if (
+          product.format === 'webm' &&
+          (!o.codec || o.codec === 'auto') &&
+          (!o.format || o.format === 'auto')
+        ) {
+          report.warnings.push(
+            'H.264/AAC unavailable. A WebM file was produced with the original audio settings. ' +
+              (product.transcode?.reason || ''),
+          );
+        }
+        if (report.warnings.length) report.status = 'review';
+      }
+      return {
+        template,
+        aspect,
+        lang,
+        review,
+        mode: tl.mode,
+        captureId: tl.captureId,
+        plan: stem + '.plan.json',
+        ...product,
+        completedMs: Date.now() - start,
+        qa: report,
+      };
+    });
     if (summary && story) writeLaunchPack(out, { summary, story, renders: renders as never[] });
     const report = {
       version: 3,
@@ -544,9 +568,11 @@ async function run(args: string[]) {
       capture: directory,
       mode: tl.mode,
       source: tl.capture,
+      locale: tl.meta.lang,
       calibration: tl.calibration,
       edit: tlFile,
       renders,
+      concurrency,
       elapsedMs: Date.now() - start,
     };
     save(path.join(out, cmd === 'preview' ? 'preview-report.json' : 'render-report.json'), report);

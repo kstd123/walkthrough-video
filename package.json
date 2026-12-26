@@ -1,7 +1,7 @@
 {
   "name": "walkthrough-video-development",
   "private": true,
-  "version": "4.0.0",
+  "version": "4.1.0",
   "type": "module",
   "license": "MIT",
   "workspaces": [
@@ -16,13 +16,15 @@
     "test": "node --test \"tests/*.test.ts\"",
     "link:skill": "node scripts/link-skill.mjs",
     "demo": "node packages/cli/dist/cli.mjs demo",
+    "showcase": "node scripts/showcase.mjs",
+    "showcase:previews": "node scripts/showcase-previews.mjs",
     "setup": "node packages/cli/dist/cli.mjs setup",
-    "test:media": "node tests/codecs-browser.ts && node tests/studio-check.ts",
+    "test:media": "node tests/codecs-browser.ts && node tests/studio-check.ts && node tests/studio-browser.ts --ci && node tests/locale-browser.ts",
     "test:studio": "node tests/studio-browser.ts",
-    "test:guards": "node tests/check-guards.ts",
+    "test:guards": "node tests/check-guards.ts && node tests/visual-browser.ts && node tests/auto-browser.ts",
     "pack:release": "npm run build && node scripts/pack-preview.mjs --release",
     "pack:preview": "npm run build && node scripts/pack-preview.mjs",
-    "pack:cli": "npm pack --workspace packages/cli --ignore-scripts"
+    "pack:cli": "node scripts/pack-cli.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/inter": "5.3.2",

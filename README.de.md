@@ -3,26 +3,44 @@
 
 # <img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/mark.svg" alt="" width="34" align="absmiddle"> walkthrough-video
 
-**Mit einem Satz zur Produktdemo.**<br>
-Erstelle eine Anleitung aus iOS- oder Android-Code ohne Testgerät oder nimm eine laufende Web- oder Smartphone-App auf.
+**Ein Satz. Eine Produktdemo wie im Kino.**<br>
+Automatische Bedienung, intelligente Kameraführung, präzise Untertitel und realistische Soundeffekte.<br>
+Ob im Web oder in der App, die KI führt dein Produkt vor und die Kamera setzt es in Szene.
 
-[![V4.0.0 · WebCodecs](https://img.shields.io/badge/V4.0.0-WebCodecs-6554EF)](#install)
+[![Stabile Version V4.1.0 · WebCodecs](https://img.shields.io/badge/V4.1.0-WebCodecs-6554EF)](#install)
 [![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-23976A)](LICENSE)
 
 **[Demos](#showcase)**　·　[Installieren](#installation)　·　[Dokumentation](#dokumentation)<br>
 <sub>[English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · **Deutsch**</sub>
 
-[![Eine Aufgabe in Lumo anlegen und finden. Die Kamera folgt denselben Klicks im Quer- und Hochformat.](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/de/lumo.webp)](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/de/lumo-16x9.mp4)
+<a href="examples/source-tutorial/README.md#de">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/previews/de-still.webp">
+    <img width="100%" src="docs/previews/de.webp" alt="In Lumo eine Aufgabe im Web anlegen und finden. Die Anleitungen für iOS und Android zeigen den Filter für ungelesene Nachrichten.">
+  </picture>
+</a>
 
-**[▶ Querformat 16:9](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/de/lumo-16x9.mp4)**　·　**[▶ Hochformat 9:16](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/de/lumo-9x16.mp4)**<br>
-<sub>V2 · Lumo Tasks · Eine Aufnahme · 18 s · 1080p60 mit Ton</sub>
+**V4.1 · Webaufnahme und Simulationen aus iOS- und Android-Quellcode**<br>
+[Alle vier Videos lokal erstellen](examples/source-tutorial/README.md#de)
 
 </div>
 
 <a name="showcase"></a>
 
-## Produktdemos
+## Lumo in Aktion
+
+Quer- und Hochformat stammen aus derselben Webaufnahme. Die mobilen Szenen zeigen anhand des Codes in [Swift](examples/mobile/ios/Lumo.swift) und [Java](examples/mobile/android/LumoActivity.java), wie der Filter ungelesene Nachrichten anzeigt.
+
+**Export** · Web in 1080p60 aus einer Aufnahme mit variabler Bildrate · Mobil in 4K60 aus dem Quellcode · Die stumme Vorschau oben läuft mit 10 fps.
+
+<details>
+<summary><b>Videoarchiv · V2 · Lumo und sechs Web-Apps</b></summary>
+
+[![Eine Aufgabe in Lumo anlegen und finden. Die Kamera folgt denselben Klicks im Quer- und Hochformat.](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/de/lumo.webp)](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/de/lumo-16x9.mp4)
+
+**[▶ Querformat 16:9](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/de/lumo-16x9.mp4)**　·　**[▶ Hochformat 9:16](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/de/lumo-9x16.mp4)**<br>
+<sub>V2 · Lumo Tasks · Eine Aufnahme · 18 s · 1080p60 mit Ton</sub>
 
 Sechs Web-Apps, mit V2 im nativen Modus in 1080p60 aufgenommen. Klicke auf eine Vorschau für das ganze Video mit Ton.
 
@@ -59,6 +77,8 @@ Sechs Web-Apps, mit V2 im nativen Modus in 1080p60 aufgenommen. Klicke auf eine 
   </tr>
 </table>
 
+</details>
+
 <a name="six-templates-one-capture"></a><a name="sechs-templates-eine-aufnahme"></a>
 <details>
 <summary><b>Eine Aufnahme, sechs Vorlagen · V2 · 60 fps</b></summary>
@@ -75,7 +95,7 @@ Sechs Web-Apps, mit V2 im nativen Modus in 1080p60 aufgenommen. Klicke auf eine 
 
 ## Installation
 
-Mit Node.js 22.20+, npm und Git genügt ein Befehl. Beim ersten Start lädt der Skill die CLI von [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v4.0.0), prüft sie und speichert sie lokal.
+Mit Node.js 22.20+, npm und Git genügt ein Befehl. Beim ersten Start lädt der Skill die CLI von [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v4.1.0), prüft sie und speichert sie lokal.
 
 ```sh
 npx --yes skills@1.12.2 add kstd123/walkthrough-video
@@ -86,10 +106,10 @@ Wähle Codex, Claude Code oder Cursor. **Global** aktiviert den Skill projektüb
 <details>
 <summary>Aus dem Quellcode installieren oder ohne Agent testen</summary>
 
-Ohne Node entpacke das [Skill-ZIP](https://github.com/kstd123/walkthrough-video/releases/download/v4.0.0/walkthrough-video-skill-4.0.0.zip) und führe unter macOS oder Linux `sh install.command` aus, unter Windows `.\walkthrough.cmd --install-skill`. Der Starter lädt eine portable Node-Version und prüft ihren Hash.
+Ohne Node entpacke das [Skill-ZIP](https://github.com/kstd123/walkthrough-video/releases/download/v4.1.0/walkthrough-video-skill-4.1.0.zip) und führe unter macOS oder Linux `sh install.command` aus, unter Windows `.\walkthrough.cmd --install-skill`. Der Starter lädt eine portable Node-Version und prüft ihren Hash.
 
 ```sh
-git clone --depth 1 --branch v4.0.0 https://github.com/kstd123/walkthrough-video.git
+git clone --depth 1 --branch v4.1.0 https://github.com/kstd123/walkthrough-video.git
 cd walkthrough-video
 npm ci --ignore-scripts
 npm run build

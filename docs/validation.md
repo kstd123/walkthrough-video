@@ -1,10 +1,14 @@
-# V3 verification and distribution
+# Verification and distribution
+
+See [V4.1 validation](v4.1-validation.md) for the development benchmarks and test matrix. The measurements in the historical table below describe earlier builds. A published release and a development ZIP have different installation paths.
 
 ## What is being timed
 
-The cold-start test begins with a built source checkout and an empty Skill, CLI and npm cache. It installs via the skills CLI into a temporary account with a space and Chinese characters in its path. It runs the installed launcher offline from a different project directory. It includes all launch overhead and the first checked movie, then reports a separate time for both orientations. Hosted runners already have a browser and Node. A network download of either program and an npm publication are outside this measurement.
+The cold-start test begins with a built source checkout and an empty Skill, CLI and npm cache. It packs the local CLI, registers the Skill via `skills@1.12.2` in a temporary home with a space and Chinese characters in its path, then runs the installed launcher offline from another directory. The timed run uses a Chinese Lumo task and includes all launch overhead. Hosted runners already have a browser and Node. Downloading either program and publishing to npm are outside this measurement.
 
-The first verified demo must finish in under 120 seconds. Both orientations must still decode, with sound, matching source IDs, coverage and target readability. `completedMs` records each finished export. Subtracting only the second render's interval counts CLI shutdown time toward the first movie.
+The first verified demo must finish in under 120 seconds. Both orientations must decode with sound, matching source IDs, coverage and target readability. Each render records its own `completedMs`. The test reports `cacheMs` through registration, `installAndTwoMoviesMs` for the full run and `firstMovieMs` for the full run minus the interval from the first requested completion to the end of the internal job timer. This keeps CLI shutdown overhead in the first result even when verification overlaps the next export.
+
+## Historical V2 and V3 observations
 
 | Initial state | Trigger | Required behavior | Observed result and evidence |
 | --- | --- | --- | --- |
@@ -39,11 +43,33 @@ node tests/mcp-live.mjs
 
 For a supported awake desktop build the [matching helper](../packages/NATIVE.md), then run `node tests/native-live.ts --export`. On a Mac also run `node tests/native-window.ts`. A real helper is mandatory for these commands. A hosted runner's nominal 60 fps output is not a measure of every display update.
 
+## Local V4.1 builds
+
+Use Node 22.20+ with npm and run these commands from the checkout root. The ZIP builder also needs the `zip` command.
+
+```sh
+npm ci --ignore-scripts
+npm run build
+npm run --silent pack:cli -- out/engine
+npm run pack:release
+```
+
+The CLI packer creates the destination, checks the reviewed runtime files against their pinned versions and digests, and returns npm JSON including the SHA-512 `integrity` value. It bundles the four runtime packages in a temporary tree, excluding local browsers and nested workspaces. A plain workspace pack omits the offline dependencies.
+
+The release command checks the committed integrity pin and writes to `out/release`. For a `-dev.N` version with an empty integrity field, use `npm run pack:preview` instead of the release command. The preview builder pins only the Skill inside `out/v4-dynamic/walkthrough-video-skill-<version>.zip`. Unpack a fresh copy and run these commands from its root to test cold and warm launches.
+
+```sh
+WV_OFFLINE=1 WV_HOME="$PWD/test-cache" sh walkthrough --version
+WV_OFFLINE=1 WV_HOME="$PWD/test-cache" sh walkthrough --version
+```
+
+On Windows use the same environment variables and `.\walkthrough.cmd --version`. The first launch checks the bundled archive, installs with npm offline and records the installed file digest. The second launch checks the installed files. `node --test tests/bootstrap.test.ts` checks corrupt inputs, stale locks and recovery with a small offline npm fixture. `npm run link:skill -- --cache-only` prepares the local engine from a built checkout without changing any Agent's Skill. Registering with an Agent may require npm network access.
+
 ## Release boundary
 
-For a standard GitHub release, use a clean tree, the committed lockfile and the matching CLI version. Run `npm ci --ignore-scripts`, `npm run build` and `npm pack --workspace packages/cli --ignore-scripts --json`. Pin the returned SHA-512 integrity in `skill/bin/bootstrap.mjs` before creating the Skill ZIP. Keep its CLI archive identical to the standalone GitHub asset. The launcher verifies the archive before npm runs. The [Homebrew draft](../Formula/walkthrough-video.rb) builds the matching source tag.
+For a standard GitHub release, start with a clean tree, the committed lockfile and a matching stable version across packages, plugins and launcher. Run the first three build commands above using the same Node and npm versions as the release host. Pin the returned SHA-512 `integrity` in `skill/bin/bootstrap.mjs`. Run `npm run pack:release` to check that pin and stage the ZIP, its identical standalone CLI archive and `SHA256SUMS` under `out/release`. Packaging leaves publication to the maintainer. The [Homebrew draft](../Formula/walkthrough-video.rb) builds the matching source tag.
 
-Use the [gallery index](gallery.json) to reconcile originals with future hosting. The current README refers to the immutable V2 tree. The previous Python implementation is preserved at [1e565c2](https://github.com/kstd123/walkthrough-video/tree/1e565c27be651e4025292e84cbdf64097796050e).
+Use the [historical gallery index](gallery.json) to reconcile the V2 originals with future hosting. The previous Python implementation is preserved at [1e565c2](https://github.com/kstd123/walkthrough-video/tree/1e565c27be651e4025292e84cbdf64097796050e).
 
 Before publishing, verify the candidate commit against the full CI matrix. Check the ZIP installer with a fresh account, rerun offline, and verify the SHA-256 manifest. After publication, test the public Skill and the downloaded CLI with empty caches.
 

@@ -24,7 +24,14 @@ walkthrough mobile run --platform ios --app APP --device SIM_ID --repo PROJECT -
 
 Inspect the file, lines, revisions, target and result first. Ensure that the changed control is reachable from the test state, safe and matches the request. Git evidence does not identify the installed build. The CLI repeats planning at run time. Add `--diff-hash HASH` from the inspected plan to the Git run to stop on changed input. For an agent workflow, always pin it when executing a prior Git plan. For changed or ambiguous scopes, freeze a reviewed story before execution. When `needsReview` is true the run stops before device input. Resolve ambiguity from trusted source and test evidence. Ask the user only if still uncertain.
 
-For a known path, direct instructions are also supported.
+For a known path, use a literal tap, swipe or type instruction in English, Simplified Chinese, Japanese or German. Keep the app's labels and identifiers exactly as displayed. Use quotes around multi-word labels. State the expected visible result. Use `--locale` to set the editorial language and keep typed demo text to short, safe ASCII. The following plans require no device.
+
+```sh
+walkthrough mobile plan --platform ios --locale de --task 'Öffne „Inbox“, dann tippe auf „Filter“, erwarte „Unread“.'
+walkthrough mobile plan --platform android --locale ja --task '「Inbox」を開く、次に「Filter」をタップ、「Unread」が表示される。'
+```
+
+Run on an authorized emulator after verifying the plan.
 
 ```sh
 walkthrough mobile run --platform android --app APP --device EMULATOR --task "点击 Filter，看到 Unread only" --out out/android-filter

@@ -1,0 +1,309 @@
+{
+  "version": 2,
+  "platform": "ios",
+  "digest": "ee1dc169eef4b515c8c0a494baf4808e1ed9efcfe307dbbda22429268cbbca0c",
+  "brand": "Lumo",
+  "accent": "#5445e6",
+  "start": "inbox",
+  "files": {
+    "view": "Lumo.swift"
+  },
+  "anchors": {
+    "brand": ["view",24,"\"Lumo\""],
+    "header": ["view",27,"\"Inbox\""],
+    "filter": ["view",29,"\"Filter\""],
+    "tap": ["view",30,"filtered.toggle()"],
+    "result": ["view",37,"\"Unread only\""],
+    "condition": ["view",43,"!filtered || note.3"],
+    "clock": ["view",30,"duration: 0.36"],
+    "message0": ["view",15,"\"Morning digest\""],
+    "message1": ["view",16,"\"Studio\""],
+    "message2": ["view",17,"\"Travel desk\""],
+    "message3": ["view",18,"\"The garden\""],
+    "message4": ["view",19,"\"Photo club\""]
+  },
+  "assumptions": [
+    "English labels and initial unread flags come from the offline example.",
+    "The status bar, type, spacing and platform icons are illustrative."
+  ],
+  "parts": {
+    "header": [
+      {
+        "box": [23, 73, 24, 24],
+        "path": "M5 2h4v4H5ZM10 2h4v4h-4ZM15 2h4v4h-4ZM2.5 7H7v4H2.5Zm5.5 0h4v4H8Zm5 0h4v4h-4Zm5 0h4v4h-4ZM5 12h4v4H5Zm5 0h4v4h-4Zm5 0h4v4h-4Zm-7.5 5h4v4h-4Zm5 0h4v4h-4Z",
+        "ink": "#5445e6"
+      },
+      {
+        "src": "brand",
+        "text": "Lumo",
+        "box": [43, 68, 110, 32],
+        "size": 20,
+        "weight": 730,
+        "ink": "#5445e6"
+      },
+      {
+        "src": "header",
+        "text": "Inbox",
+        "box": [10, 115, 220, 46],
+        "size": 35,
+        "weight": 760,
+        "ink": "#171f2e"
+      }
+    ],
+    "message0": [
+      {
+        "box": [0, 9, 44, 44],
+        "fill": "#f3f2fd",
+        "radius": 22
+      },
+      {
+        "box": [11, 20, 22, 22],
+        "ink": "#5445e6",
+        "symbol": "sun"
+      },
+      {
+        "src": "message0",
+        "text": "Morning digest",
+        "box": [44, 6, 277, 24],
+        "size": 17,
+        "weight": 650,
+        "ink": "#171f2e"
+      },
+      {
+        "src": "message0",
+        "text": "Your weekly roundup is ready.",
+        "box": [44, 31, 300, 22],
+        "size": 14.5,
+        "weight": 400,
+        "ink": "#687080"
+      },
+      {
+        "box": [334, 27, 8, 8],
+        "fill": "#5445e6",
+        "radius": 4
+      }
+    ],
+    "message1": [
+      {
+        "box": [0, 9, 44, 44],
+        "fill": "#f3f2fd",
+        "radius": 22
+      },
+      {
+        "box": [11, 20, 22, 22],
+        "ink": "#687080",
+        "path": "M3 4h7l2 2h9a1 1 0 0 1 1 1v3H2V5a1 1 0 0 1 1-1ZM2 11h20v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"
+      },
+      {
+        "src": "message1",
+        "text": "Studio",
+        "box": [44, 6, 277, 24],
+        "size": 17,
+        "weight": 650,
+        "ink": "#171f2e"
+      },
+      {
+        "src": "message1",
+        "text": "Three files added to the project.",
+        "box": [44, 31, 300, 22],
+        "size": 14.5,
+        "weight": 400,
+        "ink": "#687080"
+      }
+    ],
+    "message2": [
+      {
+        "box": [0, 9, 44, 44],
+        "fill": "#f3f2fd",
+        "radius": 22
+      },
+      {
+        "box": [11, 20, 22, 22],
+        "ink": "#5445e6",
+        "path": "M2 11L22 2L15 22L11 14L18 7L9 13Z"
+      },
+      {
+        "src": "message2",
+        "text": "Travel desk",
+        "box": [44, 6, 277, 24],
+        "size": 17,
+        "weight": 650,
+        "ink": "#171f2e"
+      },
+      {
+        "src": "message2",
+        "text": "Your city guide just arrived.",
+        "box": [44, 31, 300, 22],
+        "size": 14.5,
+        "weight": 400,
+        "ink": "#687080"
+      },
+      {
+        "box": [334, 27, 8, 8],
+        "fill": "#5445e6",
+        "radius": 4
+      }
+    ],
+    "message3": [
+      {
+        "box": [0, 9, 44, 44],
+        "fill": "#f3f2fd",
+        "radius": 22
+      },
+      {
+        "box": [11, 20, 22, 22],
+        "ink": "#687080",
+        "path": "M4 16Q1 5 20 3Q24 19 9 19L17 8L6 18L3 22L2 21Z"
+      },
+      {
+        "src": "message3",
+        "text": "The garden",
+        "box": [44, 6, 277, 24],
+        "size": 17,
+        "weight": 650,
+        "ink": "#171f2e"
+      },
+      {
+        "src": "message3",
+        "text": "A quiet afternoon walk.",
+        "box": [44, 31, 300, 22],
+        "size": 14.5,
+        "weight": 400,
+        "ink": "#687080"
+      }
+    ],
+    "message4": [
+      {
+        "box": [0, 9, 44, 44],
+        "fill": "#f3f2fd",
+        "radius": 22
+      },
+      {
+        "box": [11, 20, 22, 22],
+        "ink": "#5445e6",
+        "path": "M3 7H6L8 4H16L18 7H21Q23 7 23 9V19Q23 21 21 21H3Q1 21 1 19V9Q1 7 3 7ZM7 13A5 5 0 1 0 17 13A5 5 0 1 0 7 13Z"
+      },
+      {
+        "src": "message4",
+        "text": "Photo club",
+        "box": [44, 6, 277, 24],
+        "size": 17,
+        "weight": 650,
+        "ink": "#171f2e"
+      },
+      {
+        "src": "message4",
+        "text": "The new collection is here.",
+        "box": [44, 31, 300, 22],
+        "size": 14.5,
+        "weight": 400,
+        "ink": "#687080"
+      },
+      {
+        "box": [334, 27, 8, 8],
+        "fill": "#5445e6",
+        "radius": 4
+      }
+    ]
+  },
+  "pages": {
+    "inbox": [
+      {
+        "use": "header"
+      },
+      {
+        "src": "filter",
+        "text": "Filter",
+        "box": [273, 117, 93, 42],
+        "size": 17,
+        "weight": 650,
+        "ink": "#ffffff",
+        "id": "filter",
+        "fill": "#5445e6",
+        "center": true,
+        "radius": 22
+      },
+      {
+        "use": "message0",
+        "offset": [24, 180]
+      },
+      {
+        "use": "message1",
+        "offset": [24, 262]
+      },
+      {
+        "use": "message2",
+        "offset": [24, 344]
+      },
+      {
+        "use": "message3",
+        "offset": [24, 426]
+      },
+      {
+        "use": "message4",
+        "offset": [24, 508]
+      }
+    ],
+    "filtered": [
+      {
+        "use": "header"
+      },
+      {
+        "src": "filter",
+        "text": "Filter",
+        "box": [273, 117, 93, 42],
+        "size": 17,
+        "weight": 650,
+        "ink": "#ffffff",
+        "id": "filter",
+        "fill": "#171f2e",
+        "center": true,
+        "radius": 22
+      },
+      {
+        "src": "result",
+        "text": "Unread only",
+        "box": [10, 174, 278, 27],
+        "size": 15,
+        "weight": 660,
+        "ink": "#5445e6",
+        "id": "unread"
+      },
+      {
+        "use": "message0",
+        "offset": [24, 217]
+      },
+      {
+        "use": "message2",
+        "offset": [24, 299]
+      },
+      {
+        "use": "message4",
+        "offset": [24, 381]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "action": "filter",
+      "to": "filtered",
+      "feedback": "unread",
+      "via": [
+        "tap",
+        "condition",
+        "clock"
+      ],
+      "title": "Tap Filter",
+      "result": "Unread only",
+      "durationMs": 360,
+      "guide": {
+        "motion": "reflow",
+        "intro": "Find unread messages",
+        "lead": "Start in the inbox",
+        "hint": "Look beside Inbox",
+        "ending": "Three unread messages",
+        "summary": "The blue dots mark unread messages"
+      }
+    }
+  ]
+}

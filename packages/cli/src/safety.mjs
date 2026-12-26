@@ -1,6 +1,6 @@
 // Keep the checks shared by planning and execution. Never use a successful
 // match in the planner as permission to click a control that changed on hover.
-export const DANGER = /delete|remove|log ?out|sign ?out|unsubscribe|\bpay\b|buy|purchase|checkout|cancel subscription|discard|reset|clear all|destroy|deactivate|erase|publish|send|share|invite|删除|移除|退出|登出|注销|支付|付款|购买|结算|清空|销毁|发送|发布|分享|邀请|群发|推送/i;
+export const DANGER = /delete|remove|log ?out|sign ?out|unsubscribe|\bpay\b|buy|purchase|checkout|cancel subscription|discard|reset|clear all|destroy|deactivate|erase|publish|send|share|invite|删除|移除|退出|登出|注销|支付|付款|购买|结算|清空|销毁|发送|发布|分享|邀请|群发|推送|削除|消去|ログアウト|解除|解約|購入|支払|注文|送信|公開|共有|招待|退会|キャンセル料|初期化|löschen|lösche|entfernen|entferne|abmelden|ausloggen|kündigen|bezahlen|zahlen|kaufen|bestellen|versenden|veröffentlichen|teilen|einladen|zurücksetzen|deaktivieren|überweisen|abschicken|absenden|abonnieren|passwort|kennwort|bestätigungscode|パスワード|認証コード|暗証番号/i;
 
 export function unsafeAction(...parts) {
   const text = parts.filter(Boolean).join(' ').normalize('NFKC')

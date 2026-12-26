@@ -1,3 +1,4 @@
+import { fallbackFonts, heading, typographyIssue } from '../typography.ts';
 import { transition, captions } from './lesson-film.ts';
 import type { Plan } from '../plan.ts';
 import { beat, type Studio } from './director.ts';
@@ -120,7 +121,7 @@ function device(c: Context, scene: Scene, scale: number) {
   c.clip();
 }
 
-function type(c: Context, scene: Scene, w: number, h: number, into: boolean, t: number, focus: number) {
+function type(c: Context, scene: Scene, w: number, h: number, into: boolean, t: number, focus: number, p: Plan) {
   const portrait = h > w,
     wide = w > h;
   const x = portrait ? w / 2 : wide ? 235 : 102;
@@ -131,7 +132,7 @@ function type(c: Context, scene: Scene, w: number, h: number, into: boolean, t: 
     c.translate(0, -focus * 114);
   }
   const txt = into ? scene.result : scene.title;
-  const face = '"Walkthrough Inter", "PingFang SC","Noto Sans CJK SC", "Microsoft YaHei",sans-serif';
+  const face = '"Walkthrough Inter", ' + fallbackFonts(p.locale);
   const size = portrait ? 25 : wide ? 23 : 17;
   c.font = '700 ' + size + 'px ' + face;
   const lw = Math.min(c.measureText(scene.brand).width, 140);
@@ -147,9 +148,12 @@ function type(c: Context, scene: Scene, w: number, h: number, into: boolean, t: 
   c.globalAlpha *= 1 - rise * 0.55;
   c.fillStyle = fill;
   c.textAlign = 'center';
-  c.font = '760 ' + (portrait ? 56 : wide ? 53 : 26) + 'px ' + face;
-  c.letterSpacing = portrait ? '-1.9px' : '-1.1px';
-  c.fillText(txt, x, y + (portrait ? 81 : wide ? 86 : 51) + rise * 16, portrait ? 465 : wide ? 430 : 178);
+  c.letterSpacing = portrait ? '-1.4px' : '-0.75px';
+  const sizeUsed = heading(c, txt, x, y + (portrait ? 70 : wide ? 71 : 45) + rise * 12,
+    portrait ? 465 : wide ? 430 : 178, portrait ? 91 : wide ? 102 : 60,
+    portrait ? 56 : wide ? 53 : 26, 760, face);
+  if (sizeUsed < (portrait ? 23 : wide ? 20 : 14))
+    typographyIssue(p, 'Shorten the Studio title or result for this aspect ratio');
   c.restore();
 }
 
@@ -217,7 +221,7 @@ export function drawStudio(c: Context, p: Plan, n: number, { shots }: Studio) {
   c.save();
   c.scale(k, k);
   backdrop(c, w, h, k, scene);
-  if (!scene.guide) type(c, scene, w, h, into, into ? elapsed - scene.durationMs / 1000 - 0.25 : t, focus);
+  if (!scene.guide) type(c, scene, w, h, into, into ? elapsed - scene.durationMs / 1000 - 0.25 : t, focus, p);
   c.translate(camera.x, camera.y);
   c.scale(scale, scale);
   device(c, scene, scale * k);

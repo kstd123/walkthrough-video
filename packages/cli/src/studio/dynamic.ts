@@ -38,20 +38,28 @@ function uniqueLine(file: string, line: unknown, token: string, s: Snapshot, pla
   return { at: a, text };
 }
 function changedProof(before: Page, after: Page, node: Node) {
+  const appearance = ({ ink, alpha = 1, radius = 0, ...content }: Layer) => JSON.stringify({
+    ...content,
+    ink: typeof ink === 'string' ? ink.toLowerCase() : ink,
+    alpha,
+    radius,
+  });
   const visible = after.layers.slice(node.start, node.end);
-  if (
-    !visible.length ||
-    !visible.some((l) => !before.layers.some((p) => JSON.stringify(p) === JSON.stringify(l)))
-  )
+  const previous = new Set(before.layers.map(appearance));
+  if (!visible.some((l) => !previous.has(appearance(l))))
     throw Error('Feedback did not change. Mark a changed node.');
 }
-function exposed(frame: Frame, node: Node) {
+function exposed(frame: Frame, node: Node, tap = false) {
   if (node.disabled) throw Error('The selected control is hidden or disabled');
   const [x, y, w, h] = node.box;
   for (const l of frame.page.layers.slice(node.end)) {
     if (l.text || l.symbol || l.graphic || l.path || l.raster || (l.alpha ?? 1) < 0.95) continue;
     const [a, b, c, d] = l.box;
-    if (a <= x && b <= y && a + c >= x + w && b + d >= y + h)
+    const radius = Math.min(l.radius ?? 0, c / 2, d / 2);
+    const dx = Math.max(Math.abs(x + w / 2 - (a + c / 2)) - c / 2 + radius, 0);
+    const dy = Math.max(Math.abs(y + h / 2 - (b + d / 2)) - d / 2 + radius, 0);
+    const blocked = tap && Math.hypot(dx, dy) <= radius;
+    if (blocked || (a <= x && b <= y && a + c >= x + w && b + d >= y + h))
       throw Error('Selected node covered by a later layer');
   }
 }
@@ -109,9 +117,12 @@ export function dynamic(input: unknown, s: Snapshot, platform: Platform, recipeH
         const g = object(raw, ['use', 'children', 'offset', 'flow', 'gap']);
         const [x, y] = pair(g.offset ?? [0, 0], 2);
         if (g.use !== undefined && g.children !== undefined) throw Error('Choose a component or children');
-        const values = g.use !== undefined ? parts[name(g.use)] : g.children;
+        if (g.use !== undefined && !Object.hasOwn(parts, name(g.use))) throw Error('Unknown component');
+        const values = g.use !== undefined ? parts[g.use] : g.children;
+        const first = frame.page.layers.length;
         if (!g.flow) {
           expand(frame, values, x + dx, y + dy, depth + 1);
+          if (g.use) frame.page.identify('part/' + g.use, first);
           continue;
         }
         if (!['row', 'column'].includes(g.flow) || !Number.isFinite(g.gap ?? 0)) throw Error('Bad stack');
@@ -127,6 +138,7 @@ export function dynamic(input: unknown, s: Snapshot, platform: Platform, recipeH
                 .map(({ box: b, text }) => (row ? b[0] + b[2] - x - dx : b[1] + (text ? 0 : b[3]) - dy - y)),
             ) + (g.gap ?? 0);
         }
+        if (g.use) frame.page.identify('part/' + g.use, first);
         continue;
       }
       const v = object(raw, [
@@ -216,12 +228,14 @@ export function dynamic(input: unknown, s: Snapshot, platform: Platform, recipeH
           ...(v.stroke !== undefined ? { stroke: v.stroke } : {}),
         } as Layer);
       }
+      if (frame.page.layers.length > 128) throw Error('Too many component layers');
       if (v.id !== undefined) {
         const key = name(v.id);
         if (!source || frame.nodes.has(key)) throw Error('Need a unique source-backed node ' + key);
         const disabled = v.disabled === true || (v.alpha ?? 1) < 0.5;
         frame.nodes.set(key, { box, src: source.at, start, end: frame.page.layers.length, disabled });
         if (!disabled) frame.page.target(key, box);
+        frame.page.identify('node/' + key, start);
       }
     }
   };
@@ -237,20 +251,23 @@ export function dynamic(input: unknown, s: Snapshot, platform: Platform, recipeH
     route: Options[] = [];
   const changed: Site[] = [];
   for (const raw of list(d.steps, 6)) {
-    const v = object(raw, ['action', 'to', 'feedback', 'via', 'title', 'result', 'guide']);
+    const v = object(raw, ['action', 'to', 'feedback', 'via', 'title', 'result', 'guide', 'durationMs']);
     const to = name(v.to),
       prev = states.get(from),
       next = states.get(to);
     const a = prev?.nodes.get(name(v.action)),
       b = next?.nodes.get(name(v.feedback));
     if (!a || !b || !prev || !next) throw Error('Missing action or result node in ' + from + ' → ' + to);
-    exposed(prev, a);
+    exposed(prev, a, true);
     exposed(next, b);
     changedProof(prev.page, next.page, b);
     const via = (Array.isArray(v.via) ? list(v.via, 8) : [v.via]).map((k) => resolve(k).at);
     for (const link of [a.src, ...via, b.src]) if (s.isAdded(link)) changed.push(link);
     const guide = object(v.guide, ['motion', 'hint', 'intro', 'lead', 'note', 'ending', 'summary']) as Guide;
+    if (v.durationMs !== undefined && (!Number.isInteger(v.durationMs) || v.durationMs < 100 || v.durationMs > 1600))
+      throw Error('Expected transition duration in 100…1600 ms');
     steps.push({
+      durationMs: v.durationMs,
       from: prev.page,
       to: next.page,
       tap: v.action,

@@ -64,6 +64,9 @@ export function buildEditTimeline({ timeline, storyboard, storyboardPath, outDir
     const foc = evs.find((e) => e.type === 'focus');
     const scn = evs.find((e) => e.type === 'scene');
     const out = { step: rec.i, ...(rec.id ? {id:rec.id} : {}), action: rec.action, start: rec.t, end: rec.end ?? rec.t, ok: rec.ok !== false };
+    // Keep the automatic portion separate. A new recording can have an
+    // entirely different amount of settled time, or use the live clock.
+    if (rec.readHoldMs) out.holdMs = out.readHoldMs = rec.readHoldMs;
     const target = sb.target ?? sb[rec.action];
     if (typeof target === 'string' && !['caption', 'scene', 'wait'].includes(rec.action)) out.target = target;
     if (!rec.id && rec.action === 'type') out.typed = sb.text ?? sb.type;

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>walkthrough-video · Lumo</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; color: #f3f5ff; background: #101015; }
+    * { box-sizing: border-box }
+    body { margin: 0; min-height: 100dvh; background: radial-gradient(ellipse 70% 56% at 34% 23%, #23213888, transparent) }
+    main { max-width: 1340px; margin: 0 auto; padding: clamp(16px,4vw,52px) }
+    header, footer, .brand { display: flex; gap: 12px; align-items: center; justify-content: space-between }
+    .brand { font-size: clamp(16px,2vw,22px); font-weight: 700; letter-spacing: -.5px }
+    svg { width: 31px; height: 31px; flex-shrink: 0 }
+    select, button { font: inherit; color: inherit; border: 1px solid #373742; border-radius: 10px; background: #1c1c23; cursor: pointer }
+    select { padding: 7px 12px; font-size: 14px }
+    select:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid #b0a4ff; outline-offset: 3px }
+    .layout { padding-block: clamp(24px,5vw,54px); display: grid; grid-template-columns: minmax(0,1fr) minmax(216px,24%); gap: clamp(16px,3vw,40px) }
+    video { width: 100%; display: block; background: #08080c; object-fit: contain; border-radius: 15px; aspect-ratio: 16/9; max-height: 73dvh }
+    video.tall { height: min(740px,71dvh); aspect-ratio: auto }
+    .stage { overflow: hidden; background: #08080c; border-radius: 16px; box-shadow: 0 16px 36px #02030940 }
+    video { border-radius: 0; cursor: pointer }
+    .stage:fullscreen { display: flex; flex-direction: column; justify-content: center }
+    .stage:fullscreen video { max-height: calc(100dvh - 52px); height: calc(100dvh - 52px) }
+    .bar { display: flex; align-items: center; gap: 9px; padding: 6px 13px; background: #1c1c25 }
+    .bar button { justify-content: center; padding: 8px; min-width: 32px; min-height: 34px }
+    .bar button:hover { background: #343442 }
+    .bar svg { width: 17px; height: 17px; fill: currentColor }
+    #seek { flex: 1; min-width: 30px; height: 5px; cursor: pointer; accent-color: #a596ff }
+    time { font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; color: #bdbdcc }
+    #problem { color: #ffcc8f; font-size: 14px; margin-top: 8px }
+    #problem:empty { display: none }
+    h1 { font-size: clamp(20px,2vw,28px); line-height: 1.28; margin: 21px 0 6px; letter-spacing: -.45px }
+    #source, small, footer { color: #acacbd; font-size: 14px }
+    #source { margin: 0 }
+    .choices { display: flex; flex-direction: column; gap: 9px }
+    button { padding: 10px; display: flex; align-items: center; gap: 12px; text-align: left; background: transparent; border-color: transparent; min-width: 0; line-height: 1.3 }
+    button:hover { background: #23232d }
+    button[aria-pressed="true"] { background: #302a4d; border-color: #8876e6 }
+    button img { object-fit: cover; object-position: 50% 32%; display: block; width: 34%; height: 66px; border-radius: 6px; background: #262530 }
+    button small { display: block; margin-top: 4px; font-variant-numeric: tabular-nums; font-size: 12px }
+    button[aria-pressed="true"] small { color: #ddd6ff }
+    a { color: #c8bfff; text-decoration: none }
+    a:hover { text-decoration: underline }
+    footer { padding-block: 18px; border-top: 1px solid #343441; flex-wrap: wrap }
+    @media(max-width:850px){
+      .layout { grid-template-columns: 1fr }
+      .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 6px }
+      button { font-size: 14px; padding: 7px; gap: 9px }
+      .bar { padding: 4px 6px; gap: 4px }
+      button img { width: 29%; height: 52px }
+      video.tall { height: min(60dvh,630px) }
+      h1 { margin-top: 14px }
+    }
+    @media(max-width:410px){ .brand { gap: 6px } svg { width: 23px } select { font-size: 12px; padding: 7px 4px } }
+  </style>
+</head>
+<body>
+<main>
+ <header>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="a" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#00bfff"/><stop offset=".54" stop-color="#6656ff"/><stop offset="1" stop-color="#ec59a3"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#a)"/><path d="M7 10v12m4-13v14" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><path d="M15 8 27 16 15 24Z" fill="white"/></svg>
+    walkthrough-video
+  </div>
+  <select id="lang" aria-label="Language"></select>
+ </header>
+ <div class="layout">
+   <div>
+     <div class="stage">
+       <video id="player" playsinline controls preload="metadata"></video>
+       <div class="bar">
+         <button id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>
+         <input type="range" id="seek" min="0" max="1" step="any" value="0">
+         <time></time>
+         <button id="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>
+         <button id="full"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2H6v4H4Zm10 0h6v6h-2V6h-4ZM4 14h2v4h4v2H4Zm14 0h2v6h-6v-2h4Z"/></svg></button>
+       </div>
+     </div>
+     <div id="problem" role="alert"></div>
+     <div aria-live="polite"><h1></h1><p id="source"></p></div>
+   </div>
+   <nav class="choices"></nav>
+ </div>
+ <footer><span>V4.1 &nbsp; · &nbsp; Lumo &nbsp; · &nbsp; WebCodecs</span><a id="download" download>MP4 ↓</a></footer>
+</main>
+<script>
+ const controls = {
+   en: ['Play','Pause','Mute','Unmute','Seek','Full screen','Open the MP4 directly if playback fails.'],
+   'zh-CN': ['播放','暂停','静音','取消静音','进度','全屏','若无法播放，请直接打开 MP4 文件。'],
+   ja: ['再生','一時停止','ミュート','ミュート解除','再生位置','全画面','再生できない場合は MP4 ファイルを開いてください。'],
+   de: ['Abspielen','Pause','Stumm','Ton an','Position','Vollbild','Bei Wiedergabefehlern die MP4-Datei direkt öffnen.']
+ };
+ const available = /*LOCALES*/[];
+ const locales = {en:'English','zh-CN':'简体中文',ja:'日本語',de:'Deutsch'};
+ const words = {
+   en: ['Create a task and find it by name','Find unread messages','Variable-rate web recording · 60 fps composition','Source simulation','Language','Video selection','Download'],
+   'zh-CN': ['新建任务，再按名称找到它','只看未读消息','网页可变帧率实录 · 60 帧合成','源码模拟演示','语言','选择样片','下载'],
+   ja: ['タスクを作成して名前で検索','未読のメッセージだけを表示','可変フレームレートで録画 · 60 fps 合成','ソースから再構成したデモ','言語','動画を選択','ダウンロード'],
+   de: ['Aufgabe anlegen und nach Namen suchen','Nur ungelesene Nachrichten anzeigen','Webaufnahme mit variabler Bildrate · 60 fps Ausgabe','Simulation aus Quellcode','Sprache','Video auswählen','Herunterladen']
+ };
+ const files = ['web','portrait','ios','android'];
+ const labels = ['Web 16∶9','Web 9∶16','iOS','Android'];
+ const sizes = ['1080p60','1080p60','4K60','4K60'];
+ const $ = selector => document.querySelector(selector);
+ const player = $('video'), lang = $('#lang'), nav = $('nav');
+ const [initial, video] = location.hash.slice(1).split('/');
+ for(const code of available) lang.add(new Option(locales[code],code));
+ lang.value = available.includes(initial) ? initial : available.find(k=>k.startsWith(navigator.language.slice(0,2))) || available[0];
+ let selected = Math.max(0,files.indexOf(video));
+ const stamp = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2,'0');
+ function sync() {
+   const time = player.currentTime, end = player.duration || 0, labels = controls[lang.value];
+   $('time').textContent = stamp(time) + ' / ' + stamp(end);
+   $('#seek').value = end ? time / end : 0;
+   $('#seek').setAttribute('aria-valuetext', $('time').textContent);
+   $('#seek').setAttribute('aria-label', labels[4]);
+   $('#play path').setAttribute('d', player.paused ? 'M6 3L21 12 6 21Z' : 'M5 4H10V20H5ZM14 4H19V20H14Z');
+   $('#sound path').setAttribute('d', 'M2 9H7L12 4V20L7 15H2Z' + (player.muted
+     ? 'M15 9L16.5 7.5 23 14 21.5 15.5ZM15 14L21.5 7.5 23 9 16.5 15.5Z'
+     : 'M15 8Q20 12 15 16L14 14Q17 12 14 10ZM18 5Q26 12 18 19L17 17Q23 12 17 7Z'));
+   for (const [selector,i] of [['#play',player.paused?0:1],['#sound',player.muted?3:2],['#full',5]]) {
+     $(selector).setAttribute('aria-label', labels[i]);
+     $(selector).title = labels[i];
+   }
+ }
+ const problem = () => { $('#problem').textContent = controls[lang.value][6]; };
+ const toggle = () => player.paused ? player.play().catch(e=>{ if (e.name !== 'AbortError') problem(); }) : player.pause();
+ $('#play').onclick = player.onclick = toggle;
+ $('#sound').onclick = () => { player.muted = !player.muted; };
+ $('#seek').oninput = () => { if (player.duration) player.currentTime = player.duration * Number($('#seek').value); };
+ $('#full').hidden = !document.fullscreenEnabled && !player.webkitEnterFullscreen;
+ $('#full').onclick = () => {
+   if(document.fullscreenElement) document.exitFullscreen();
+   else if(document.fullscreenEnabled) $('.stage').requestFullscreen().catch(problem);
+   else player.webkitEnterFullscreen();
+ };
+ for (const ev of ['loadedmetadata','timeupdate','play','pause','ended','volumechange','emptied'])
+   player.addEventListener(ev,sync);
+ player.onerror = problem;
+ player.controls = false;
+ function select(index) {
+   selected = index;
+   const code = lang.value, text = words[code], file = code + '/' + files[index];
+   const title = text[Number(index >= 2)];
+   // Keep reloads and copied local links on the selected film and language.
+   const fragment = '#' + file;
+   if (location.hash !== fragment) history.replaceState(null, '', fragment);
+   document.documentElement.lang = code;
+   lang.setAttribute('aria-label',text[4]);
+   nav.setAttribute('aria-label',text[5]);
+   player.pause();
+   player.classList.toggle('tall',index > 0);
+   player.setAttribute('aria-label',labels[index] + ' · ' + title);
+   player.poster = file + '.png';
+   $('#problem').textContent = '';
+   player.src = file + '.mp4';
+   sync();
+   $('h1').textContent = title;
+   $('#source').textContent = labels[index] + ' · ' + text[index < 2 ? 2 : 3] + ' · ' + sizes[index];
+   $('#download').textContent = text[6] + ' MP4 ↓';
+   $('#download').href = player.src;
+   [...nav.children].forEach((b,i)=>{
+     b.setAttribute('aria-pressed',String(i===index));
+     b.querySelector('img').src = code + '/' + files[i] + '.png';
+   });
+ }
+ files.forEach((file,i)=>{
+   const item = document.createElement('button'), img = document.createElement('img'), name = document.createElement('b'), size = document.createElement('small');
+   img.alt = '';
+   name.textContent = labels[i]; size.textContent = sizes[i];
+   name.append(size); item.append(img,name); item.onclick = ()=>select(i);
+   nav.append(item);
+ });
+ lang.onchange = ()=>select(selected);
+ select(selected);
+</script>
+</body>
+</html>

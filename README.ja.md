@@ -3,26 +3,44 @@
 
 # <img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/mark.svg" alt="" width="34" align="absmiddle"> walkthrough-video
 
-**ひと言で、アプリの操作をデモ動画に。**<br>
-実機やエミュレーターを使わずに iOS・Android のソースコードから操作ガイドを作成。Web アプリやモバイルアプリの録画にも対応します。
+**ひと言で、映画のような製品デモを。**<br>
+自動操作、見せ場を捉えるカメラワーク、ぴたりと合う字幕、リアルな効果音。<br>
+Web からモバイルまで、デモは AI に、演出はカメラにおまかせ。
 
-[![V4.0.0 · WebCodecs](https://img.shields.io/badge/V4.0.0-WebCodecs-6554EF)](#install)
+[![安定版 V4.1.0 · WebCodecs](https://img.shields.io/badge/V4.1.0-WebCodecs-6554EF)](#install)
 [![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-23976A)](LICENSE)
 
 **[作例](#showcase)**　·　[インストール](#インストール)　·　[ドキュメント](#ドキュメント)<br>
 <sub>[English](README.md) · [简体中文](README.zh-CN.md) · **日本語** · [Deutsch](README.de.md)</sub>
 
-[![Lumo でタスクを作成して検索する様子を、横長と縦長の動画で同時に再生。どちらも操作に合わせてカメラが移動します。](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/ja/lumo.webp)](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/ja/lumo-16x9.mp4)
+<a href="examples/source-tutorial/README.md#ja">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/previews/ja-still.webp">
+    <img width="100%" src="docs/previews/ja.webp" alt="Web でタスクを作成して検索し、iOS と Android で未読メッセージを絞り込む Lumo のデモ。">
+  </picture>
+</a>
 
-**[▶ 横長 16:9](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/ja/lumo-16x9.mp4)**　·　**[▶ 縦長 9:16](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/ja/lumo-9x16.mp4)**<br>
-<sub>V2 · Lumo Tasks · 18 秒 · 1080p60 MP4（音声付き）</sub>
+**V4.1 · Web の実録と iOS・Android のソースコードから再現したデモ**<br>
+[4 本の動画をローカルで作成](examples/source-tutorial/README.md#ja)
 
 </div>
 
 <a name="showcase"></a><a name="ショーケース"></a>
 
-## 製品デモ
+## Lumo の作例
+
+Web の横長と縦長の動画には、同じ録画を使っています。モバイル版では [Swift](examples/mobile/ios/Lumo.swift) と [Java](examples/mobile/android/LumoActivity.java) のコードから、Filter をタップして未読メッセージを絞り込む操作を再現しました。
+
+**書き出し** · Web は可変フレームレートの録画から 1080p60 に合成し、モバイル版は 4K60 で描画します。上のプレビューは無音の 10 fps です。
+
+<details>
+<summary><b>V2 アーカイブ · Lumo と 6 つの Web アプリ</b></summary>
+
+[![Lumo でタスクを作成して検索する様子を、横長と縦長の動画で同時に再生。どちらも操作に合わせてカメラが移動します。](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/ja/lumo.webp)](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/ja/lumo-16x9.mp4)
+
+**[▶ 横長 16:9](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/ja/lumo-16x9.mp4)**　·　**[▶ 縦長 9:16](https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/ja/lumo-9x16.mp4)**<br>
+<sub>V2 · Lumo Tasks · 18 秒 · 1080p60 MP4（音声付き）</sub>
 
 6 つの Web アプリを V2 のネイティブモードで録画しました（1080p60）。各プレビューから音声付きの動画を開けます。
 
@@ -59,6 +77,8 @@
   </tr>
 </table>
 
+</details>
+
 <a name="six-templates-one-capture"></a><a name="6-つのテンプレート1-回の録画から"></a>
 <details>
 <summary><b>同じ録画を 6 種類のテンプレートで比較 · V2 · 60 fps</b></summary>
@@ -75,7 +95,7 @@
 
 ## インストール
 
-Node.js 22.20 以降、npm、Git があれば、次のコマンドでインストールできます。初回起動時に [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v4.0.0) から CLI を取得し、検証後にキャッシュします。
+Node.js 22.20 以降、npm、Git があれば、次のコマンドでインストールできます。初回起動時に [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v4.1.0) から CLI を取得し、検証後にキャッシュします。
 
 ```sh
 npx --yes skills@1.12.2 add kstd123/walkthrough-video
@@ -86,10 +106,10 @@ Codex、Claude Code、Cursor から選んでください。複数のプロジェ
 <details>
 <summary>ソースからインストール、または CLI だけを試す</summary>
 
-Node がない場合は[Skill ZIP](https://github.com/kstd123/walkthrough-video/releases/download/v4.0.0/walkthrough-video-skill-4.0.0.zip) をダウンロードして展開し、macOS と Linux では `sh install.command`、Windows では `.\walkthrough.cmd --install-skill` を実行します。起動時にポータブル版 Node を取得し、検証します。
+Node がない場合は[Skill ZIP](https://github.com/kstd123/walkthrough-video/releases/download/v4.1.0/walkthrough-video-skill-4.1.0.zip) をダウンロードして展開し、macOS と Linux では `sh install.command`、Windows では `.\walkthrough.cmd --install-skill` を実行します。起動時にポータブル版 Node を取得し、検証します。
 
 ```sh
-git clone --depth 1 --branch v4.0.0 https://github.com/kstd123/walkthrough-video.git
+git clone --depth 1 --branch v4.1.0 https://github.com/kstd123/walkthrough-video.git
 cd walkthrough-video
 npm ci --ignore-scripts
 npm run build

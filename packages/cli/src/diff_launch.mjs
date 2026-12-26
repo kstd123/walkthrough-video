@@ -10,6 +10,7 @@
 //      Xiaohongshu/WeChat, README) into local files. Nothing is ever posted.
 //
 // The orchestration (record + render) lives in cli.mjs (`launch` subcommand).
+import { copy, resolveLocale } from './locale.ts';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -472,7 +473,11 @@ export async function buildLaunchStoryboard(summary, opts = {}, log = console.er
   let context;
   const notes = [];
   const feature = String(opts.feature && opts.feature !== true ? opts.feature : summary.feature.name);
-  const title = String(opts.title && opts.title !== true ? opts.title : "What's new: " + feature);
+  const lang = resolveLocale(opts.locale);
+  const word = copy[lang];
+  const labelFor = (label, ui) => label + (lang === 'ja' || lang === 'zh-CN' ? ' · ' : ' — ') + ui;
+  const what = labelFor(word.whatsNew, feature);
+  const title = String(opts.title && opts.title !== true ? opts.title : what);
   const match = { elements: [], routes: [], navLinks: [] };
   const steps = [];
   try {
@@ -545,17 +550,17 @@ export async function buildLaunchStoryboard(summary, opts = {}, log = console.er
     const hero = visibleNew[0] || null;
     const newDialog = summary.elements.find((e) => e.kind === 'dialog');
 
-    steps.push({ action: 'caption', text: "What's new: " + feature, ms: 1500 });
+    steps.push({ action: 'caption', text: what, ms: 1500 });
     let outcome = null;
     if (hero) {
       const label = lead(hero.text || hero.ariaLabel || hero.placeholder || feature);
-      if (hero.live.viaNav) steps.push({ action: 'click', target: hero.live.viaNav.selector, caption: 'Open ' + hero.live.viaNav.text, zoom: 1.25 });
+      if (hero.live.viaNav) steps.push({ action: 'click', target: hero.live.viaNav.selector, caption: labelFor(word.open, hero.live.viaNav.text), zoom: 1.25 });
       const step = { action: pinned || hero.danger || hero.kind === 'input' ? 'hover' : 'click', target: hero.live.selector };
       if (hero.live.nth != null) step.nth = hero.live.nth;
-      if (pinned) { step.caption = 'New control'; step.afterMs = 1600; }
-      else if (hero.danger) { step.caption = 'New: ' + label; step.afterMs = 1600; notes.push('"' + label + '" looks destructive; the storyboard only hovers it (danger-word guard).'); }
-      else if (hero.kind === 'input') { step.caption = 'New: ' + label; step.afterMs = 1600; }
-      else step.caption = 'Try the new \u201c' + label + '\u201d';
+      if (pinned) { step.caption = word.control; step.afterMs = 1600; }
+      else if (hero.danger) { step.caption = labelFor(word.whatsNew, label); step.afterMs = 1600; notes.push('"' + label + '" looks destructive; the storyboard only hovers it (danger-word guard).'); }
+      else if (hero.kind === 'input') { step.caption = labelFor(word.whatsNew, label); step.afterMs = 1600; }
+      else step.caption = labelFor(word.action, label);
       steps.push(step);
       if (!opts.v2 && step.action === 'click') {
         try {
@@ -576,35 +581,35 @@ export async function buildLaunchStoryboard(summary, opts = {}, log = console.er
         await page.goto(url, { waitUntil: 'load' }).catch(() => {});
         if (outcome.type === 'dialog') {
           const dt = newDialog && newDialog.text ? 'the new \u201c' + newDialog.text + '\u201d' : 'what it opens';
-          steps.push({ action: 'wait', ms: 1900, caption: 'See ' + dt });
+          steps.push({ action: 'wait', ms: 1900, caption: labelFor(word.see, dt) });
         } else if (outcome.type === 'navigation') {
-          steps.push({ action: 'wait', ms: 1500, caption: 'A brand-new view' });
+          steps.push({ action: 'wait', ms: 1500, caption: word.view });
           steps.push({ action: 'scroll', y: 400 });
           steps.push({ action: 'wait', ms: 800 });
         } else if (outcome.type === 'state') {
           const ctx = outcome.newIds[0];
-          steps.push({ action: 'wait', ms: 1800, caption: 'Fresh results, right away', ...(ctx ? { context: idSel(ctx) } : {}) });
+          steps.push({ action: 'wait', ms: 1800, caption: word.results, ...(ctx ? { context: idSel(ctx) } : {}) });
         } else {
           steps.push({ action: 'wait', ms: 1200 });
         }
       }
       // end on the result: if a dialog is open, hold on it; otherwise glide back to the new control
       if (pinned || step.action === 'click' && outcome && ['dialog', 'navigation'].includes(outcome.type)) steps.push({ action: 'wait', ms: 900, zoomOut: true });
-      else steps.push({ action: 'hover', target: hero.live.selector, zoom: 1.2, caption: feature + ', now built in', afterMs: 1200, zoomOut: true });
+      else steps.push({ action: 'hover', target: hero.live.selector, zoom: 1.2, caption: what, afterMs: 1200, zoomOut: true });
     } else if (routePlan) {
       const pageName = routePlan.title || routePlan.linkText || routePlan.route;
-      if (routePlan.link && routePlan.link.visible) steps.push({ action: 'click', target: routePlan.link.selector, caption: 'Open the new \u201c' + lead(routePlan.link.text || pageName) + '\u201d' });
-      else steps.push({ action: 'goto', url: routePlan.route, caption: 'Meet the new ' + pageName + ' page' });
-      steps.push({ action: 'wait', ms: 1700, caption: 'Brand-new and ready to use' });
+      if (routePlan.link && routePlan.link.visible) steps.push({ action: 'click', target: routePlan.link.selector, caption: labelFor(word.open, lead(routePlan.link.text || pageName)) });
+      else steps.push({ action: 'goto', url: routePlan.route, caption: labelFor(word.page, pageName) });
+      steps.push({ action: 'wait', ms: 1700, caption: word.ready });
       steps.push({ action: 'scroll', y: 450 });
-      steps.push({ action: 'wait', ms: 1100, caption: feature + ', now built in' });
+      steps.push({ action: 'wait', ms: 1100, caption: what });
     } else {
       notes.push('No UI addition from the diff was found in the live DOM. Make sure --url serves the NEW version, or edit storyboard.launch.json by hand.');
       steps.push({ action: 'wait', ms: 1500 });
     }
 
     const sb = {
-      title, tagline: String(opts.tagline && opts.tagline !== true ? opts.tagline : 'Just shipped'),
+      title, lang, tagline: String(opts.tagline && opts.tagline !== true ? opts.tagline : word.shipped),
       url,
       ...(opts.serve && opts.serve !== true ? { serve: { command: String(opts.serve), cwd: serveCwd } } : {}),
       viewport,

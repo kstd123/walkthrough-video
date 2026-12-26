@@ -1,0 +1,402 @@
+{
+  "version": 2,
+  "platform": "android",
+  "digest": "d896488d1f99cef0e621a5e6d28f1a43da77a8604b8c29667698320a33cf998b",
+  "brand": "Lumo",
+  "accent": "#5143d0",
+  "start": "inbox",
+  "files": {
+    "view": "LumoActivity.java"
+  },
+  "anchors": {
+    "brand": ["view",93,"\"Lumo\""],
+    "header": ["view",96,"\"Inbox\""],
+    "filter": ["view",106,"\"Filter\""],
+    "tap": ["view",111,"unreadOnly = !unreadOnly"],
+    "result": ["view",112,"\"Unread only\""],
+    "condition": ["view",55,"unreadOnly && !unread"],
+    "clock": ["view",117,"setDuration(330)"],
+    "all": ["view",98,"\"All messages\""],
+    "refresh": ["view",114,"populate(list)"],
+    "message0": ["view",77,"\"Launch brief\""],
+    "message1": ["view",78,"\"Roadmap\""],
+    "message2": ["view",79,"\"Design review\""],
+    "message3": ["view",80,"\"Team notes\""],
+    "message4": ["view",81,"\"Mobile preview\""],
+    "message5": ["view",82,"\"Weekly recap\""]
+  },
+  "assumptions": [
+    "English labels and initial unread flags come from the offline example.",
+    "The status bar, type, spacing and platform icons are illustrative.",
+    "The example derives each monogram from the first letter of the title."
+  ],
+  "parts": {
+    "header": [
+      {
+        "box": [0, 46, 390, 778],
+        "fill": "#f5f6fb",
+        "radius": 0
+      },
+      {
+        "src": "brand",
+        "text": "Lumo",
+        "box": [12, 60, 125, 31],
+        "size": 20,
+        "weight": 745,
+        "ink": "#5143d0"
+      },
+      {
+        "src": "header",
+        "text": "Inbox",
+        "box": [8, 111, 243, 49],
+        "size": 36,
+        "weight": 750,
+        "ink": "#1b233b"
+      }
+    ],
+    "message0": [
+      {
+        "box": [0, 0, 346, 76],
+        "fill": "#ffffff",
+        "radius": 16
+      },
+      {
+        "box": [16, 16, 44, 44],
+        "fill": "#ebe9ff",
+        "radius": 12
+      },
+      {
+        "sample": "L",
+        "box": [16, 16, 44, 44],
+        "ink": "#5143d0",
+        "size": 19,
+        "weight": 700,
+        "center": true
+      },
+      {
+        "src": "message0",
+        "text": "Launch brief",
+        "box": [58, 16, 260, 23],
+        "size": 16,
+        "weight": 700,
+        "ink": "#1b233b"
+      },
+      {
+        "src": "message0",
+        "text": "A new checklist from Maya",
+        "box": [58, 38, 275, 21],
+        "size": 13,
+        "weight": 430,
+        "ink": "#596680"
+      },
+      {
+        "box": [322, 34, 8, 8],
+        "fill": "#5143d0",
+        "radius": 4
+      }
+    ],
+    "message1": [
+      {
+        "box": [0, 0, 346, 76],
+        "fill": "#ffffff",
+        "radius": 16
+      },
+      {
+        "box": [16, 16, 44, 44],
+        "fill": "#f0f2f6",
+        "radius": 12
+      },
+      {
+        "sample": "R",
+        "box": [16, 16, 44, 44],
+        "ink": "#596680",
+        "size": 19,
+        "weight": 700,
+        "center": true
+      },
+      {
+        "src": "message1",
+        "text": "Roadmap",
+        "box": [58, 16, 260, 23],
+        "size": 16,
+        "weight": 700,
+        "ink": "#1b233b"
+      },
+      {
+        "src": "message1",
+        "text": "July milestones",
+        "box": [58, 38, 275, 21],
+        "size": 13,
+        "weight": 430,
+        "ink": "#596680"
+      }
+    ],
+    "message2": [
+      {
+        "box": [0, 0, 346, 76],
+        "fill": "#ffffff",
+        "radius": 16
+      },
+      {
+        "box": [16, 16, 44, 44],
+        "fill": "#ebe9ff",
+        "radius": 12
+      },
+      {
+        "sample": "D",
+        "box": [16, 16, 44, 44],
+        "ink": "#5143d0",
+        "size": 19,
+        "weight": 700,
+        "center": true
+      },
+      {
+        "src": "message2",
+        "text": "Design review",
+        "box": [58, 16, 260, 23],
+        "size": 16,
+        "weight": 700,
+        "ink": "#1b233b"
+      },
+      {
+        "src": "message2",
+        "text": "Two comments on the cover",
+        "box": [58, 38, 275, 21],
+        "size": 13,
+        "weight": 430,
+        "ink": "#596680"
+      },
+      {
+        "box": [322, 34, 8, 8],
+        "fill": "#5143d0",
+        "radius": 4
+      }
+    ],
+    "message3": [
+      {
+        "box": [0, 0, 346, 76],
+        "fill": "#ffffff",
+        "radius": 16
+      },
+      {
+        "box": [16, 16, 44, 44],
+        "fill": "#f0f2f6",
+        "radius": 12
+      },
+      {
+        "sample": "T",
+        "box": [16, 16, 44, 44],
+        "ink": "#596680",
+        "size": 19,
+        "weight": 700,
+        "center": true
+      },
+      {
+        "src": "message3",
+        "text": "Team notes",
+        "box": [58, 16, 260, 23],
+        "size": 16,
+        "weight": 700,
+        "ink": "#1b233b"
+      },
+      {
+        "src": "message3",
+        "text": "Highlights from Monday",
+        "box": [58, 38, 275, 21],
+        "size": 13,
+        "weight": 430,
+        "ink": "#596680"
+      }
+    ],
+    "message4": [
+      {
+        "box": [0, 0, 346, 76],
+        "fill": "#ffffff",
+        "radius": 16
+      },
+      {
+        "box": [16, 16, 44, 44],
+        "fill": "#ebe9ff",
+        "radius": 12
+      },
+      {
+        "sample": "M",
+        "box": [16, 16, 44, 44],
+        "ink": "#5143d0",
+        "size": 19,
+        "weight": 700,
+        "center": true
+      },
+      {
+        "src": "message4",
+        "text": "Mobile preview",
+        "box": [58, 16, 260, 23],
+        "size": 16,
+        "weight": 700,
+        "ink": "#1b233b"
+      },
+      {
+        "src": "message4",
+        "text": "A build is ready to review",
+        "box": [58, 38, 275, 21],
+        "size": 13,
+        "weight": 430,
+        "ink": "#596680"
+      },
+      {
+        "box": [322, 34, 8, 8],
+        "fill": "#5143d0",
+        "radius": 4
+      }
+    ],
+    "message5": [
+      {
+        "box": [0, 0, 346, 76],
+        "fill": "#ffffff",
+        "radius": 16
+      },
+      {
+        "box": [16, 16, 44, 44],
+        "fill": "#f0f2f6",
+        "radius": 12
+      },
+      {
+        "sample": "W",
+        "box": [16, 16, 44, 44],
+        "ink": "#596680",
+        "size": 19,
+        "weight": 700,
+        "center": true
+      },
+      {
+        "src": "message5",
+        "text": "Weekly recap",
+        "box": [58, 16, 260, 23],
+        "size": 16,
+        "weight": 700,
+        "ink": "#1b233b"
+      },
+      {
+        "src": "message5",
+        "text": "Your team in numbers",
+        "box": [58, 38, 275, 21],
+        "size": 13,
+        "weight": 430,
+        "ink": "#596680"
+      }
+    ]
+  },
+  "pages": {
+    "inbox": [
+      {
+        "use": "header"
+      },
+      {
+        "src": "filter",
+        "text": "Filter",
+        "box": [276, 114, 92, 44],
+        "size": 16,
+        "weight": 650,
+        "ink": "#ffffff",
+        "id": "filter",
+        "fill": "#5143d0",
+        "center": true,
+        "radius": 22
+      },
+      {
+        "src": "all",
+        "text": "All messages",
+        "box": [8, 163, 310, 26],
+        "size": 16,
+        "weight": 450,
+        "ink": "#596680"
+      },
+      {
+        "use": "message0",
+        "offset": [22, 205]
+      },
+      {
+        "use": "message1",
+        "offset": [22, 291]
+      },
+      {
+        "use": "message2",
+        "offset": [22, 377]
+      },
+      {
+        "use": "message3",
+        "offset": [22, 463]
+      },
+      {
+        "use": "message4",
+        "offset": [22, 549]
+      },
+      {
+        "use": "message5",
+        "offset": [22, 635]
+      }
+    ],
+    "filtered": [
+      {
+        "use": "header"
+      },
+      {
+        "src": "filter",
+        "text": "Filter",
+        "box": [276, 114, 92, 44],
+        "size": 16,
+        "weight": 650,
+        "ink": "#ffffff",
+        "id": "filter",
+        "fill": "#5143d0",
+        "center": true,
+        "radius": 22
+      },
+      {
+        "src": "result",
+        "text": "Unread only",
+        "box": [8, 163, 310, 26],
+        "size": 16,
+        "weight": 450,
+        "ink": "#596680",
+        "id": "unread"
+      },
+      {
+        "use": "message0",
+        "offset": [22, 205]
+      },
+      {
+        "use": "message2",
+        "offset": [22, 291]
+      },
+      {
+        "use": "message4",
+        "offset": [22, 377]
+      }
+    ]
+  },
+  "steps": [
+    {
+      "action": "filter",
+      "to": "filtered",
+      "feedback": "unread",
+      "via": [
+        "tap",
+        "refresh",
+        "condition",
+        "clock"
+      ],
+      "title": "Tap Filter",
+      "result": "Unread only",
+      "durationMs": 330,
+      "guide": {
+        "motion": "reflow",
+        "intro": "Find unread messages",
+        "lead": "Start in the inbox",
+        "hint": "Look beside Inbox",
+        "ending": "Three unread messages",
+        "summary": "The blue dots mark unread messages"
+      }
+    }
+  ]
+}

@@ -25,7 +25,7 @@ export const graphics = [
 ] as const;
 export type Guide = {
   hint: string;
-  motion: 'crossfade' | 'push' | 'pop' | 'sheet' | 'popup';
+  motion: 'crossfade' | 'reflow' | 'push' | 'pop' | 'sheet' | 'popup';
   note?: string;
   ending?: string;
   summary?: string;

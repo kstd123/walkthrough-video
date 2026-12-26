@@ -6,9 +6,11 @@
 
 macOS 和 Linux 使用 Skill 目录里的 `bin/walkthrough`，Windows 使用 `bin/walkthrough.cmd`。下文的 `walkthrough` 代表启动器的绝对路径。相对输出目录以调用者所在位置为准。
 
-首次启动时，安装器会校验 GitHub Release 中的 CLI 包与内置的 SHA-512 摘要是否匹配，再通过 npm 安装运行时依赖。Skill ZIP 已包含同一份 CLI。首次安装需要联网。自行构建时，请在可信的源码目录中用 Node 22.20+ 和 npm 依次运行 `npm ci --ignore-scripts`、`npm run build`、`npm run link:skill`。最后一步打包本地引擎、准备用户缓存并安装轻量 Skill。只准备缓存可改用 `npm run link:skill -- --cache-only`。已有可信 tgz 时，首次运行也可以将环境变量 `WV_CLI_TARBALL` 设为本地包的绝对路径。请勿安装同名的未知来源 npm 包。
+正式版首次启动时会核对 CLI 包与内置的 SHA-512 摘要。从 V4.1 起，CLI 包自带四个运行时依赖，引擎通过 npm 离线安装。ZIP 也包含该包。下载 Skill、准备缺失的 Node 或浏览器、向 Agent 注册时仍可能需要联网。开发版请使用同一份源码的构建或预览 ZIP。自行构建时，请在可信的源码目录中用 Node 22.20+ 和 npm 依次运行 `npm ci --ignore-scripts`、`npm run build`、`npm run link:skill`。最后一步打包本地引擎、准备用户缓存并安装轻量 Skill。只准备缓存可改用 `npm run link:skill -- --cache-only`。已有可信 tgz 时，首次运行也可以将环境变量 `WV_CLI_TARBALL` 设为本地包的绝对路径。请勿安装同名的未知来源 npm 包。
 
-启动器优先使用现成的 Node。缺少合适版本时，启动器会将对应平台的 Node 24.12.0 下载到用户缓存并校验 SHA-256。可用 `WV_HOME` 指定缓存位置。解压 Skill ZIP 后或在源码目录中可用 `sh install.command` 或 Windows 的 `walkthrough.cmd --install-skill`，下载的便携版内含 npm。
+ZIP 和源码安装器在临时目录中准备固定版本的 `skills` 注册工具，校验依赖并禁用安装脚本。源码安装时这一步与本地 CLI 打包并行。两者都就绪后才会注册。若注册失败，已校验的 CLI 缓存会保留。只想试用时，在解压目录执行 `sh walkthrough demo --locale zh-CN --mode standard`，Windows 使用 `.\walkthrough.cmd demo --locale zh-CN --mode standard`，无需注册。
+
+启动器优先使用现成的 Node。缺少合适版本时，启动器会将对应平台的 Node 24.12.0 下载到用户缓存并校验 SHA-256。可用 `WV_HOME` 指定缓存位置。解压 Skill ZIP 后可用 `sh install.command` 或 Windows 的 `walkthrough.cmd --install-skill`，下载的便携版内含 npm。
 
 ## 录制与交付
 
@@ -33,3 +35,11 @@ walkthrough edit out/lumo/timeline.edit.json --changes walkthrough-changes.json 
 ## 故障恢复
 
 缺少浏览器时可设置 `WV_BROWSER_PATH` 指向可信 Chrome 或 Edge，或允许自动准备 Chrome for Testing。设置 `WV_OFFLINE=1` 可阻止自动下载运行环境。空间不足时换输出路径或用 `--no-preview` 跳过离线预览。编码失败时保留原素材并按当前浏览器能力重试导出。修改文件必须对应同一 captureId 和步骤 ID。原始录制、离线预览及时间线都应留在本机，分享前逐帧检查成片。
+
+## 语言、时长与批量导出
+
+用 `--locale en|zh-CN|ja|de` 选择字幕、自动输入的演示内容和预览器语言。省略时根据任务或系统语言选择。产品原有文字和明确给定的输入保持原样。用 `--lang en,de --translations FILE` 可给同一次录制生成不同字幕。若输入框内的任务名也要换语言，应在可重复的演示环境中按语言分别录制。
+
+标准模式会把稳定画面的自动阅读时间保存在剪辑时间线里。显式等待、原生采集和移动端实录保留原始时间。定时刷新页面可在录制时使用 `--no-trim`，或用分镜明确等待条件。多画幅可用 `--jobs 1` 串行导出，`--jobs 2` 允许上一条视频验证时开始下一条。4K、软件编码、动图、配音、逐帧输出或可用磁盘不足时会自动串行。
+
+查看 `render-report.json` 时核对结果位置、遮挡、画面变化、运镜、字幕和实际播放内容。网页标准模式的 60 帧指合成输出帧率，原始画面帧率可变。源码演示不验证真机行为或服务端操作。

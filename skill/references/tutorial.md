@@ -10,4 +10,16 @@ The host agent is the author. Use the current request to construct a new UI and 
 4. Run `walkthrough studio plan tutorial "TASK" --repo DIR --platform ios --recipe PRIVATE.json`. Use the same scope as inspect. Compare the route and conditions with actual handlers. Fix only the private graph if necessary. If the digest changed inspect again. Do not add runtime branches. Export by removing `plan` and adding `--out NEW_DIR`. Default portrait 2160 × 3840 at 60 fps. Apply user-selected settings consistently. Only use authorized isolated local rendering.
 5. Review the movie, not just the plan. Inspect the platform render report, decoded frames, timing, audio and per-shot changes. Open the offline review or extract key frames before and after each hit. Confirm actual target alignment, state continuity, text legibility, result visibility and agreement with the selected source. Revise private data and re-export to a fresh directory if a check fails. Report any remaining gaps. Share the verified film, distinguish simulation from runtime proof and disclose illustrations. Keep temporary evidence private.
 
-A single unambiguous built-in static extraction can be used for simple source previews. It is not the author for general tutorials. For older edited scenes or semantic directions see [Studio](studio.md).
+## Find the right files
+
+When the request and product use different words, add `--terms` only to the inspection command. Use short, non-sensitive product labels and identifiers.
+
+```sh
+walkthrough studio inspect tutorial "如何归档" --repo DIR --platform android --terms "Archive,archive_item"
+```
+
+Read `evidence.index.matches` for ranked paths, reasons and line references. Follow a translation to its view, binding and handler in the chosen revision. Check the surrounding code yourself. An index hit cannot authorize an action or prove a result. Remove `--terms` for planning and export.
+
+The index scans up to 12,000 eligible production files or 48 MiB per platform, returning up to 150 paths and 24 ranked matches. `index.partial` means it skipped files. `index.clipped` means some references or long lines could not be indexed. A missing match can still exist. Narrow with `--entry`, refine the terms or inspect a smaller source tree. Recheck the digest after changing the source scope.
+
+Use an unambiguous static extraction for a simple preview. If `evidence.review` flags missing repeated content, trace the list and its row order and use a source-bound [component graph](components.md) before sharing. See [Studio](studio.md) for comparison scopes and older edited scenes.

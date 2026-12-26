@@ -25,9 +25,8 @@ export function mergePrivacy(current, extra) {
 }
 
 /** Browser-side scanner. opts: { usernames: string[], selectors: string[], detectUsernames: bool } */
-export function scanPrivacyInPage(opts = {}) {
+export function scanPrivacyInPage(opts = {}, probe = undefined) {
   const out = [];
-  const vw = innerWidth, vh = innerHeight;
   const patterns = [
     ['email', /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g],
     ['api-key', /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{8,}\b|\b(?:sk|pk)-[A-Za-z0-9_-]{16,}\b|\bAKIA[0-9A-Z]{16}\b|\bASIA[0-9A-Z]{16}\b|\bgh[pousr]_[A-Za-z0-9]{20,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}\b|\bxox[abprs]-[A-Za-z0-9-]{10,}\b|\bAIza[0-9A-Za-z_-]{30,}\b|\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]+|\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}\b|\b(?:sk|pk)_(?:live|test)_\u2022+/g],
@@ -88,6 +87,14 @@ export function scanPrivacyInPage(opts = {}) {
     }
   };
 
+  // The Node-side editorial check must use the exact same rules as the
+  // browser, without sending a task or any additional strings to the page.
+  if (probe) {
+    scanString(probe.value, probe.found);
+    return out;
+  }
+  const vw = innerWidth, vh = innerHeight;
+
   // 1) text nodes
   const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
   let n;
@@ -119,6 +126,15 @@ export function scanPrivacyInPage(opts = {}) {
     for (const el of els) { if (visible(el)) pushRect(el.getBoundingClientRect(), 'marked', ++gid); }
   }
   return out;
+}
+
+// Protect automatically derived titles and captions before synthesis, offline
+// playback or export. Never change the actual input to a product interaction.
+export function publicCopy(value, opts, fallback) {
+  if (!value) return value;
+  let sensitive = false;
+  scanPrivacyInPage(opts || {}, { value: String(value), found: () => { sensitive = true; } });
+  return sensitive ? fallback : value;
 }
 
 /** Start periodic sampling. Returns a controller with stop(). */

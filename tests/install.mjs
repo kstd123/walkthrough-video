@@ -27,6 +27,8 @@ const env = {
   DO_NOT_TRACK: '1',
   SKILLS_NO_SYNC: '1',
 };
+delete env.WV_CLI_TARBALL;
+delete env.WV_INSTALL_ONLY;
 const installed = path.join(dir, '.agents', 'skills', 'walkthrough-video');
 const run = (cmd, args, cwd, env) => {
   const p = spawnSync(cmd, args, {
@@ -66,6 +68,7 @@ try {
     'bin/walkthrough.cmd',
     'bin/bootstrap.mjs',
     'bin/prepare.mjs',
+    'bin/registration-lock.json',
   ]) {
     let expected = fs.readFileSync(path.join(root, 'skill', name), 'utf8');
     if (name === 'bin/bootstrap.mjs') {
@@ -83,6 +86,8 @@ try {
   // The fake account is only for skills add. Restore Windows' actual shell folders
   // for installed Chrome/Edge, keeping the isolated engine and temporary profile.
   const runEnv = { ...process.env, WV_HOME: env.WV_HOME, WV_OFFLINE: '1', WV_DEBUG: '1' };
+  delete runEnv.WV_CLI_TARBALL;
+  delete runEnv.WV_INSTALL_ONLY;
 
   const launch = (args) =>
     run(
@@ -97,10 +102,13 @@ try {
     launch(['--version']).trim(),
     JSON.parse(fs.readFileSync('packages/cli/package.json')).version,
   );
-  launch(['demo', '--mode', 'standard', '--sfx', '--aspect', '16:9,9:16', '--out', 'movie']);
+  launch(['demo', '--mode', 'standard', '--locale', 'zh-CN', '--sfx', '--aspect', '16:9,9:16', '--out', 'movie']);
   const movie = path.join(project, 'movie');
   const report = JSON.parse(fs.readFileSync(path.join(movie, 'render-report.json')));
   assert.equal(report.version, 3);
+  assert.equal(report.locale, 'zh-CN');
+  const storyboard = JSON.parse(fs.readFileSync(path.join(movie, 'storyboard.json')));
+  assert.deepEqual(storyboard.steps.filter((s) => s.action === 'type').map((s) => s.text), ['新任务', '新任务']);
   assert.equal(report.renders.length, 2);
   for (const r of report.renders) {
     assert(fs.existsSync(r.file));
@@ -110,6 +118,17 @@ try {
     assert.equal(r.mode, 'standard');
   }
   const end = Date.now();
+  const { version, dependencies } = JSON.parse(fs.readFileSync('packages/cli/package.json'));
+  const prefix = path.join(env.WV_HOME, 'engines', version, process.platform + '-' + process.arch);
+  const { dir: engine } = JSON.parse(fs.readFileSync(path.join(prefix, 'current.json')));
+  const runtime = path.join(prefix, engine, 'node_modules', 'walkthrough-video');
+  const manifest = JSON.parse(fs.readFileSync(path.join(runtime, 'package.json')));
+  assert.deepEqual(manifest.bundleDependencies, Object.keys(dependencies).sort());
+  for (const [name, pinned] of Object.entries(dependencies)) {
+    const file = path.join(runtime, 'node_modules', name, 'package.json');
+    const dep = JSON.parse(fs.readFileSync(file));
+    assert.deepEqual([dep.name, dep.version], [name, pinned]);
+  }
   // Count all cold-start overhead, even CLI shutdown, against the first finished demo.
   const firstMovieMs = end - start - (report.elapsedMs - report.renders[0].completedMs);
   const result = {

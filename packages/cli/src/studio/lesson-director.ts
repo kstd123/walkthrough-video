@@ -34,6 +34,19 @@ function framing(scene: Scene) {
   const seconds = move ? Math.min(1.24, 0.58 + travel / 650) : 0;
   return { home, rest: pose(), focus, follow: move ? follow : focus, seconds };
 }
+// Preserve the study window around the tap. Extend only reading time for
+// longer instructions, with a bounded duration and a still camera.
+export function readingTime(base: number, ...lines: (string | undefined)[]) {
+  let units = 0;
+  for (const letter of lines.filter(Boolean).join(' ')) {
+    if (/[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}]/u.test(letter)) units += 2.2;
+    else if (/\s/u.test(letter)) units += 0.35;
+    else if (/[.?!,;:。！？，、]/u.test(letter)) units += 1.8;
+    else units++;
+  }
+  return Math.round(Math.min(base + 2.6, Math.max(base, 0.28 + units / 18)) * 100) / 100;
+}
+
 export function lessonPlan(plan: Plan, studio: Studio, scenes: Scene[], fps: number) {
   let first = 0;
   let prev: Pose | undefined,
@@ -41,16 +54,18 @@ export function lessonPlan(plan: Plan, studio: Studio, scenes: Scene[], fps: num
   scenes.forEach((scene, step) => {
     const guide = scene.guide!;
     const { home, rest, focus, follow, seconds } = framing(scene);
-    const lead = step === 0 && guide.intro ? 1.32 : 0;
-    const note = guide.note ? 1.88 : 0;
-    const hit = Math.round((lead + 1.71 + note) * fps);
+    const lead = step === 0 && guide.intro ? readingTime(1.32, guide.intro, guide.lead ?? guide.hint) : 0;
+    const note = guide.note ? readingTime(1.88, guide.note, guide.lead ?? guide.hint) : 0;
+    const action = readingTime(1.71, scene.title, guide.hint);
+    const hit = Math.round((lead + action + note) * fps);
     const end = hit + Math.ceil((scene.durationMs / 1000) * fps),
       final = step === scenes.length - 1;
     const release = end + Math.ceil(0.7 * fps);
     const travel = Math.round(seconds * fps);
     const settle = release + travel + (travel ? Math.round(0.42 * fps) : 0);
-    const count = settle + Math.round((final ? 2.15 : 0.18) * fps);
-    const shot = { scene, first, home, hit: first + hit };
+    const tail = final ? readingTime(2.15, guide.ending || scene.result, guide.summary) : 0.18;
+    const count = settle + Math.round(tail * fps);
+    const shot = { scene, first, home, hit: first + hit, timing: { lead, note, action } };
     studio.shots.push(shot);
     if (step) plan.cuts.push(first);
     plan.sounds.push({ kind: 'click', n: shot.hit });

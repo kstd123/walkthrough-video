@@ -6,9 +6,11 @@ Use [Studio](studio.md) for a reconstruction or [Mobile capture](mobile.md) for 
 
 The agent runs the adjacent `bin/walkthrough` or `bin/walkthrough.cmd`. Examples below use `walkthrough` as shorthand for its absolute path. Relative output paths resolve from the caller's working directory.
 
-The Skill verifies the GitHub Release CLI against a pinned SHA-512 digest before installing its runtime dependencies with npm. The Skill ZIP includes the same CLI. The first install requires network access. To build from a trusted source checkout, use Node 22.20+ and npm, then run `npm ci --ignore-scripts`, `npm run build` and `npm run link:skill`. The last step packs the local CLI, puts it in the user cache and runs the skills installer against the small local skill directory. To populate the cache without installing any agent, use `npm run link:skill -- --cache-only`. A linked checkout can also run its built CLI directly. Do not substitute an unverified package from a registry.
+The released Skill verifies a GitHub Release CLI against its pinned SHA-512 digest. Starting in V4.1 the archive bundles the four runtime packages. Installing that engine uses npm offline. The ZIP includes the archive. Downloading the Skill, preparing a missing Node runtime or browser, and registering with agents may still need network access. A development checkout needs its matching build or preview ZIP. To build from a trusted source checkout, use Node 22.20+ and npm, then run `npm ci --ignore-scripts`, `npm run build` and `npm run link:skill`. The last step packs the local CLI, puts it in the user cache and runs the skills installer against the small local skill directory. To populate the cache without installing any agent, use `npm run link:skill -- --cache-only`. A linked checkout can also run its built CLI directly. Do not substitute an unverified package from a registry.
 
-A separately installed shell can use a trusted, absolute `WV_CLI_TARBALL` path once to populate the same cache. `WV_HOME` overrides the cache directory. A missing Node runtime triggers an official Node 24.12.0 download with SHA-256 verification. The portable Node runtime includes npm. The Skill ZIP and source checkouts support `sh install.command` on macOS and Linux and `walkthrough.cmd --install-skill` on Windows. Nothing changes shell startup files or system PATH.
+The ZIP and source installers stage the pinned `skills` registration tool in a temporary directory with dependency integrity checks and installation scripts disabled. The source build can prepare this tool in parallel with the CLI. Registration starts only after both are ready. A failed registration leaves the verified engine available. To try the ZIP without registering it, run `sh walkthrough demo --mode standard` or `.\walkthrough.cmd demo --mode standard` from the extracted directory.
+
+A separately installed shell can use a trusted, absolute `WV_CLI_TARBALL` path once to populate the same cache. `WV_HOME` overrides the cache directory. A missing Node runtime triggers an official Node 24.12.0 download with SHA-256 verification. The portable Node runtime includes npm. The extracted Skill ZIP supports `sh install.command` on macOS and Linux and `walkthrough.cmd --install-skill` on Windows. Nothing changes shell startup files or system PATH.
 
 ## Capture
 
@@ -21,6 +23,12 @@ walkthrough auto --url http://localhost:3000 --task "Create a task, then search 
 The first command checks the environment. Standard uses headless Chromium and exports 1080p30 by default. Native targets 1080p60 in a dedicated window on a supported Mac or Windows desktop with the matching helper, graphics support, screen access and an awake display. macOS requires version 15 or later. Native support depends on your installed helper and desktop session. The GitHub release includes helper source only. Use `auto` for projects to allow a fallback before the first action, or `native` to require window capture.
 
 Run approved tests in a disposable browser state. Put extra mask selectors and sensitive names in a local privacy file, for example `{"selectors":["#account"],"usernames":["Demo User"]}`. Pass `--privacy-rules FILE`. Inspect the masked result before sharing.
+
+## Language and timing
+
+Pass `--locale` with one of `en`, `zh-CN`, `ja` or `de`. With no explicit selection the automatic planner uses the task or host environment. Quoted input and product UI keep their original text. A translated caption track (`--lang en,de --translations FILE`) reuses existing pixels. For a localized task name, start a fresh capture in a disposable demo for each locale.
+
+Automatic standard capture can move settled reading time to editable holds. Explicit waits, native and live mobile capture retain their original clock. For time-dependent pages, use `--no-trim` at capture time or a reviewed storyboard with explicit waits. Use `--jobs 1` to serialize exports. With `--jobs 2`, the next HD export can overlap verification. 4K, software encoding, animation, voice, frame dumps and low disk space can force serial export.
 
 ## Export and edit
 

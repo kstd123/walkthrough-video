@@ -1,6 +1,6 @@
 {
   "name": "walkthrough-video",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Render mobile UI scenes from code or record real web and mobile workflows. Export product videos locally with WebCodecs.",
   "type": "module",
   "license": "MIT",
