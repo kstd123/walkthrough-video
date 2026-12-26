@@ -121,7 +121,9 @@ test('the ZIP repairs a damaged bundled dependency offline and preserves the las
   const first = fs.readFileSync(stamp, 'utf8');
   const stage = JSON.parse(first).dir;
   fs.writeFileSync(archive, 'damaged');
-  assert.equal(run().stdout.trim(), 'verified dependency', 'warm cache ignores the missing archive');
+  assert.equal(run().stdout.trim(), 'verified dependency', 'warm cache ignores the damaged archive');
+  assert.equal(fs.readFileSync(stamp, 'utf8'), first);
+  assert.deepEqual(fs.readdirSync(cache).sort(), ['current.json', stage].sort());
   const entry = path.join(cache, stage, 'node_modules/walkthrough-video/node_modules/wv-test-runtime/index.js');
   fs.writeFileSync(entry, 'module.exports = "corrupt dependency"');
   const bad = run();

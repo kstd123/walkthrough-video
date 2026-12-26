@@ -59,3 +59,19 @@ export function quality(p: Plan, tl: Timeline) {
     ...p.stats,
   };
 }
+
+// Only quality checks can require review. Keep the original WebM notice in
+// qa.warnings for CLI and MCP clients after validating the actual delivery.
+export function deliveryQuality<T extends { status: string; warnings: string[] }>(
+  checks: T,
+  product: Options,
+  opts: Options,
+) {
+  const status = checks.warnings.length ? 'review' : checks.status;
+  const auto = (value?: string) => !value || value.toLowerCase() === 'auto';
+  if (product.format !== 'webm' || !auto(opts.codec) || !auto(opts.format))
+    return { ...checks, status };
+  const notice = 'H.264/AAC unavailable. A WebM file was produced with the original audio settings.';
+  const reason = product.transcode?.reason;
+  return { ...checks, status, warnings: [...checks.warnings, reason ? notice + ' ' + reason : notice] };
+}

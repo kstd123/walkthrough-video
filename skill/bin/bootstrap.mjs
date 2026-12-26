@@ -10,7 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const version = '4.1.0';
-const integrity = 'sha512-CtbNZVCAd0DyVtHP2ZiXC1Fdi+ZveCwDk5nyDzwI5gW/yIZZtGIL/eWBuvDXIEDumYaBE1k82NL2PV7CpWUgcA==';
+const integrity = 'sha512-aGYRVM4doei8DZovmf6VscGxch1j9BoU/FOnNJx+MPpGMGmUSTHGciAYkR3MZq8LcxWIuIzLABJixDljkRfkeA==';
 const base = process.env.LOCALAPPDATA || process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache');
 const home = path.resolve(process.env.WV_HOME || path.join(base, 'walkthrough-video'));
 const prefix = path.join(home, 'engines', version, process.platform + '-' + process.arch);
@@ -127,15 +127,17 @@ async function engine() {
   try {
     const ready = installed(wanted);
     if (ready) return ready;
+    // Validate the payload under the install lock before allocating a stage.
+    // A bad download must leave only the previous verified installation.
+    console.error('Preparing walkthrough-video ' + version + ' in the user cache…');
+    const data = bytes ?? (await releaseBytes(version));
+    if (digest(data) !== wanted) throw Error('CLI integrity check failed.');
     const dir = randomUUID();
     const stage = path.join(prefix, dir);
     const archive = path.join(stage, 'engine.tgz');
     const stamp = path.join(prefix, dir + '.json');
     fs.mkdirSync(stage, { mode: 0o700 });
     try {
-      console.error('Preparing walkthrough-video ' + version + ' in the user cache…');
-      const data = bytes ?? (await releaseBytes(version));
-      if (digest(data) !== wanted) throw Error('CLI integrity check failed.');
       fs.writeFileSync(archive, data, { mode: 0o600, flag: 'wx' });
       const args = [
         'install',

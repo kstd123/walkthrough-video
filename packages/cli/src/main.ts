@@ -24,7 +24,7 @@ import { changeSteps, localModel } from './editor.ts';
 import { ordered, variants, workers } from './exports.ts';
 import { mixBytes, prepareSpeech } from './audio.ts';
 import { preview } from './preview.ts';
-import { quality } from './quality.ts';
+import { deliveryQuality, quality } from './quality.ts';
 import { loadSource } from './media.ts';
 import { withBrowserPool } from './browser.ts';
 import { pcmData } from './speech.ts';
@@ -535,17 +535,6 @@ async function run(args: string[]) {
           report.warnings.push('Decoded motion needs review');
         }
         mark('verifying');
-        if (
-          product.format === 'webm' &&
-          (!o.codec || o.codec === 'auto') &&
-          (!o.format || o.format === 'auto')
-        ) {
-          report.warnings.push(
-            'H.264/AAC unavailable. A WebM file was produced with the original audio settings. ' +
-              (product.transcode?.reason || ''),
-          );
-        }
-        if (report.warnings.length) report.status = 'review';
       }
       return {
         template,
@@ -557,7 +546,7 @@ async function run(args: string[]) {
         plan: stem + '.plan.json',
         ...product,
         completedMs: Date.now() - start,
-        qa: report,
+        qa: deliveryQuality(report, product, o),
       };
     });
     if (summary && story) writeLaunchPack(out, { summary, story, renders: renders as never[] });
