@@ -10,6 +10,16 @@ import { capturePackage, native, pickMode, status } from '../packages/cli/src/na
 import { seal, validateNativeIndex } from '../packages/cli/src/source.ts';
 import type { Timeline } from '../packages/cli/src/common.ts';
 
+test('CLI runtime engines and optional capture packages stay aligned', () => {
+  const pkg = JSON.parse(fs.readFileSync('packages/cli/package.json', 'utf8'));
+  assert.equal(pkg.engines.node, '>=20.19.0');
+  assert.deepEqual(pkg.optionalDependencies, {
+    '@walkthrough-video/capture-darwin-arm64': pkg.version,
+    '@walkthrough-video/capture-darwin-x64': pkg.version,
+    '@walkthrough-video/capture-win32-x64': pkg.version,
+  });
+});
+
 test('native mode checks the platform graphics backend, display and permissions', () => {
   assert.equal(capturePackage('darwin', 'arm64'), '@walkthrough-video/capture-darwin-arm64');
   assert.equal(capturePackage('darwin', 'x64'), '@walkthrough-video/capture-darwin-x64');

@@ -9,7 +9,7 @@
     "walkthrough": "dist/cli.mjs"
   },
   "engines": {
-    "node": ">=22.20.0"
+    "node": ">=20.19.0"
   },
   "repository": {
     "type": "git",
@@ -30,6 +30,11 @@
     "image-size": "2.4.0",
     "pngjs": "7.0.0",
     "jpeg-js": "0.4.4"
+  },
+  "optionalDependencies": {
+    "@walkthrough-video/capture-darwin-arm64": "4.1.0",
+    "@walkthrough-video/capture-darwin-x64": "4.1.0",
+    "@walkthrough-video/capture-win32-x64": "4.1.0"
   },
   "publishConfig": {
     "access": "public",

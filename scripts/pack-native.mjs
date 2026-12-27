@@ -139,6 +139,7 @@ try {
   const staging = path.join(scratch, 'cli');
   fs.mkdirSync(staging);
   const meta = json(path.join(cli, 'package.json'));
+  assert.deepEqual(meta.optionalDependencies, optional);
   for (const file of meta.files) {
     const from = path.join(cli, file);
     if (file === 'README.md' && !fs.existsSync(from)) continue;

@@ -21,7 +21,7 @@ The CLI creates an isolated browser window. A random title and a temporary calib
 
 ## Build and test from source
 
-Run from the repository root with Node 22.20+ and a local Chrome or Edge installation. Set `WV_BROWSER_PATH` to use a specific Chromium executable. The source build uses development tools that end users of prebuilt packages do not need.
+The built CLI runs on Node 20.19+. Source builds and the TypeScript test suite still need Node 22.20+ and a local Chrome or Edge installation. Set `WV_BROWSER_PATH` to use a specific Chromium executable. The source build uses development tools that end users of prebuilt packages do not need.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
@@ -55,7 +55,9 @@ node scripts/pack-native.mjs --out out/release --dry-run
 node scripts/pack-native.mjs --out out/release
 ```
 
-The script stages exact-version optional dependencies for all three helpers in a temporary CLI manifest. It packs only the helpers built for the host OS. Linux tests the CLI on its own. The installation probe runs offline in a fresh directory with the local tarballs and the npm cache populated by `npm ci`. It verifies the installed helper hash, checks `doctor` and requires a usable WebCodecs browser. It does not request screen access.
+The CLI package lists the three helpers as exact-version `optionalDependencies`. The pack script stages those same pins, then packs only the helpers built for the host OS. Linux tests the CLI on its own. The installation probe runs offline in a fresh directory with the local tarballs and the npm cache populated by `npm ci`. It verifies the installed helper hash, checks `doctor` and requires a usable WebCodecs browser. It does not request screen access.
+
+GitHub Actions builds the three helpers on `darwin-arm64`, `darwin-x64` and `win32-x64`. Pull requests upload the packed tarballs as workflow artifacts. A `v*` tag also attaches those tarballs to the matching GitHub Release. npm publication is a separate workflow gated on `NPM_TOKEN`; it publishes the helper packages first, then `walkthrough-video`.
 
 A dry run retains no packages. The second command saves tarballs and a per-host JSON report with SHA-256 hashes. Use a fresh output directory for each build. A different archive with the same name is never overwritten. These commands do not publish, create tags or modify the source manifests.
 
@@ -74,4 +76,4 @@ The second command checks each signed binary against its local acceptance receip
 
 On Windows, set `WV_SIGN_THUMBPRINT` to the certificate thumbprint and `WV_SIGN_TIMESTAMP` to an HTTPS timestamp service URL before the Windows build. The script uses SignTool with SHA-256 and verifies the resulting Authenticode signature. Check the packaging report for a valid signature. Unsigned or ad-hoc builds are for testing only.
 
-Distribution requires a separate approval. Confirm all platform results and matching versions, then distribute the helper packages before the CLI so npm can resolve its optional dependencies. The release manifests request public access and provenance.
+Distribution requires a separate approval. Confirm all platform results and matching versions, then distribute the helper packages before the CLI so npm can resolve its optional dependencies. The release manifests request public access and provenance. Configure the repository secret `NPM_TOKEN` before running the publish workflow.

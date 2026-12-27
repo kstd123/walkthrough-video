@@ -1,0 +1,101 @@
+name: Publish npm packages
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to npm when NPM_TOKEN is configured
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: npm-publish-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  helpers:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: darwin-arm64
+            package: packages/capture-darwin-arm64
+            build: node packages/capture-darwin-arm64/build.mjs arm64
+          - os: macos-15-intel
+            platform: darwin-x64
+            package: packages/capture-darwin-x64
+            build: node packages/capture-darwin-arm64/build.mjs x64
+          - os: windows-2025
+            platform: win32-x64
+            package: packages/capture-win32-x64
+            build: node packages/capture-win32-x64/build.mjs
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.12.0'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build the native helper
+        run: ${{ matrix.build }}
+      - name: Dry-run pack
+        shell: bash
+        run: npm pack --dry-run --ignore-scripts --workspaces=false "./${{ matrix.package }}"
+      - name: Publish the helper package
+        if: github.event_name == 'release' || inputs.publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        working-directory: ${{ matrix.package }}
+        run: |
+          if [ -z "$NPM_TOKEN" ]; then
+            echo "NPM_TOKEN is not configured. Helper pack succeeded; npm publish was skipped."
+            exit 0
+          fi
+          npm publish --access public --provenance --ignore-scripts
+  cli:
+    needs: helpers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.12.0'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - name: Dry-run pack
+        run: |
+          npm pack --workspace packages/cli --dry-run --ignore-scripts
+          npm pack --workspace packages/cli --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          tar -tzf "$RUNNER_TEMP"/walkthrough-video-*.tgz
+      - name: Publish walkthrough-video
+        if: github.event_name == 'release' || inputs.publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        working-directory: packages/cli
+        run: |
+          if [ -z "$NPM_TOKEN" ]; then
+            echo "NPM_TOKEN is not configured. CLI pack succeeded; npm publish was skipped."
+            exit 0
+          fi
+          npm publish --access public --provenance --ignore-scripts

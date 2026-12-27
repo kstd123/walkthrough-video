@@ -15,7 +15,8 @@
     "directory": "packages/capture-win32-x64"
   },
   "files": [
-    "bin/wv-capture.exe"
+    "bin/wv-capture.exe",
+    "LICENSE"
   ],
   "publishConfig": {
     "access": "public",
