@@ -44,6 +44,9 @@ export async function releaseBytes(version) {
 // A source build may proceed concurrently. Registration itself is gated on both.
 export async function installAgent(args, prepare = () => path.join(root, 'skill')) {
   if (!distribution) throw Error('Run the installer from the Skill ZIP or a trusted checkout.');
+  const [major, minor] = process.versions.node.split('.').map(Number);
+  if (major < 22 || (major === 22 && minor < 20))
+    throw Error('Agent registration needs Node 22.20 or newer.');
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'wv-registration-'));
   try {
     const lock = fs.readFileSync(path.join(import.meta.dirname, 'registration-lock.json'));

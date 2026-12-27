@@ -1,0 +1,39 @@
+name: CLI Node 20
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cli-node20-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '20.19.0'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build && npm run check
+      - name: Run the built CLI on Node 20 LTS
+        env:
+          WV_BROWSER_PATH: /usr/bin/google-chrome
+        run: |
+          node -e 'if (process.versions.node.split(".")[0] !== "20") throw Error(process.version)'
+          node packages/cli/dist/cli.mjs --version
+          node packages/cli/dist/cli.mjs templates
+          node packages/cli/dist/cli.mjs doctor
+          node packages/cli/dist/cli.mjs demo --mode standard --sfx --out out/node20-demo
+      - name: Inspect the CLI tarball
+        run: |
+          npm pack --workspace packages/cli --dry-run --ignore-scripts
+          npm pack --workspace packages/cli --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          tar -tzf "$RUNNER_TEMP"/walkthrough-video-*.tgz

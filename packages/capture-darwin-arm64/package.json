@@ -15,7 +15,8 @@
     "directory": "packages/capture-darwin-arm64"
   },
   "files": [
-    "bin/wv-capture"
+    "bin/wv-capture",
+    "LICENSE"
   ],
   "publishConfig": {
     "access": "public",

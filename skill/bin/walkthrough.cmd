@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-node.exe -e "process.exit(parseInt(process.versions.node)*1000+Number(process.versions.node.split(/\./)[1]) >= 22020 ? 0 : 1)" >nul 2>&1
+node.exe -e "const [major, minor] = process.versions.node.split('.').map(Number); process.exit(major > 20 || (major === 20 && minor >= 19) ? 0 : 1)" >nul 2>&1
 if not errorlevel 1 goto launch
 if not defined WV_HOME set "WV_HOME=%LOCALAPPDATA%\walkthrough-video"
 set "WV_PLATFORM=win-x64"
@@ -11,7 +11,7 @@ if "%WV_PLATFORM%"=="win-arm64" set "WV_SHA=b05e7e066f813d35ad3cd9c24eedaee074c0
 set "WV_NODE=node-v24.12.0-%WV_PLATFORM%"
 if exist "%WV_HOME%\%WV_NODE%\node.exe" goto portable
 if "%WV_OFFLINE%"=="1" (
-  echo Node 22.20+ is missing and WV_OFFLINE=1. 1>&2
+  echo Node 20.19+ is missing and WV_OFFLINE=1. 1>&2
   exit /b 1
 )
 echo Preparing Node v24.12.0 for %WV_PLATFORM%... 1>&2

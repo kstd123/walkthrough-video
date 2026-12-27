@@ -7,7 +7,7 @@ walkthrough-video demo --mode standard --sfx --aspect 16:9,9:16 --out out/lumo
 walkthrough-video edit out/lumo/timeline.edit.json --aspect 1:1 --out out/square
 ```
 
-Node 22.20+ with Chrome, Edge or Chromium. Use `walkthrough-video doctor` to inspect the current environment or `walkthrough-video setup` to prepare a browser. The CLI runs in a new temporary browser profile. Use disposable test data and inspect the actual video before sharing. Local HTML previews include all source images needed for review.
+Node 20.19+ with Chrome, Edge or Chromium. Use `walkthrough-video doctor` to inspect the current environment or `walkthrough-video setup` to prepare a browser. The CLI runs in a new temporary browser profile. Use disposable test data and inspect the actual video before sharing. Local HTML previews include all source images needed for review.
 
 Use `--locale en`, `--locale zh-CN`, `--locale ja` or `--locale de` to set the language of generated captions, demo inputs and player controls. The app keeps its own labels.
 

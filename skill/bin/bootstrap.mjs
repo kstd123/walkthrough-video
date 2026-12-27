@@ -102,7 +102,7 @@ async function lock() {
 
 async function engine() {
   const [major, minor] = process.versions.node.split('.').map(Number);
-  if (major < 22 || (major === 22 && minor < 20)) throw Error('Node 22.20 or newer is required.');
+  if (major < 20 || (major === 20 && minor < 19)) throw Error('Node 20.19 or newer is required.');
   const checkout = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
     '../../packages/cli/dist/cli.mjs',
