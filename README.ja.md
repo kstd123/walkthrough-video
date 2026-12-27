@@ -11,7 +11,7 @@ Web からモバイルまで、デモは AI に、演出はカメラにおまか
 [![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-23976A)](LICENSE)
 
-**[作例](#showcase)**　·　[インストール](#インストール)　·　[ドキュメント](#ドキュメント)<br>
+**[オンラインギャラリー](https://kstd123.github.io/walkthrough-video/)**　·　[作例](#showcase)　·　[インストール](#インストール)　·　[ドキュメント](#ドキュメント)<br>
 <sub>[English](README.md) · [简体中文](README.zh-CN.md) · **日本語** · [Deutsch](README.de.md)</sub>
 
 <a href="examples/source-tutorial/README.md#ja">
@@ -21,8 +21,8 @@ Web からモバイルまで、デモは AI に、演出はカメラにおまか
   </picture>
 </a>
 
-**V4.1 · Web の実録と iOS・Android のソースコードから再現したデモ**<br>
-[4 本の動画をローカルで作成](examples/source-tutorial/README.md#ja)
+**V4.1 · Web 実録（1080p60）と端末不要の iOS・Android ソース動画（4K60）**<br>
+**[▶ 音声付きギャラリーを開く](https://kstd123.github.io/walkthrough-video/)**　·　**[▶ 4K60 iOS Studio サンプル（v4.1.0）](https://github.com/kstd123/walkthrough-video/releases/download/v4.1.0/studio-ios-lumo-4k60-en.mp4)**　·　[4 本の動画をローカルで作成](examples/source-tutorial/README.md#ja)
 
 </div>
 
@@ -131,6 +131,8 @@ CLI だけを試す場合は `npm run build` まで実行し、[ターミナル�
 [Studio](skill/references/studio.md) は iOS と Android のソースコードから操作と結果を再構成します。ローカルビルド後に `./walkthrough studio "Show this change" --repo PATH --base HEAD~1 --out out/studio` を実行すると、実機やエミュレーターなしで 60 fps の動画を生成できます。実際の挙動は動作中のアプリで確認してください。
 
 [操作ガイド](skill/references/tutorial.md)をエージェントに一文で依頼できます。エージェントがソースから画面と操作を再構成し、CLI が参照を確認してシミュレーション動画を生成します。
+
+> **適用範囲**：Studio は Swift/Java の実ソースと Git 差分に基づくシミュレーションであり、Xcode やエミュレーターを起動せずにリリースノートや PR 紹介動画を素早く作る用途に適しています。実行時の挙動検証には下のシミュレーター録画を使用してください。
 
 ## モバイルアプリの録画
 

@@ -11,7 +11,7 @@ Ob im Web oder in der App, die KI führt dein Produkt vor und die Kamera setzt e
 [![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-23976A)](LICENSE)
 
-**[Demos](#showcase)**　·　[Installieren](#installation)　·　[Dokumentation](#dokumentation)<br>
+**[Live-Galerie](https://kstd123.github.io/walkthrough-video/)**　·　[Demos](#showcase)　·　[Installieren](#installation)　·　[Dokumentation](#dokumentation)<br>
 <sub>[English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · **Deutsch**</sub>
 
 <a href="examples/source-tutorial/README.md#de">
@@ -21,8 +21,8 @@ Ob im Web oder in der App, die KI führt dein Produkt vor und die Kamera setzt e
   </picture>
 </a>
 
-**V4.1 · Webaufnahme und Simulationen aus iOS- und Android-Quellcode**<br>
-[Alle vier Videos lokal erstellen](examples/source-tutorial/README.md#de)
+**V4.1 · Webaufnahme (1080p60) und gerätefreie iOS/Android-Quellcode-Demos (4K60)**<br>
+**[▶ Live-Galerie mit Ton öffnen](https://kstd123.github.io/walkthrough-video/)**　·　**[▶ 4K60 iOS-Studio-Beispiel (v4.1.0)](https://github.com/kstd123/walkthrough-video/releases/download/v4.1.0/studio-ios-lumo-4k60-en.mp4)**　·　[Alle vier Videos lokal erstellen](examples/source-tutorial/README.md#de)
 
 </div>
 
@@ -131,6 +131,8 @@ Um nur die CLI auszuprobieren, führe die Befehle bis einschließlich `npm run b
 [Studio](skill/references/studio.md) rekonstruiert die Bedienung aus dem Git-Diff und dem iOS- oder Android-Code. Nach dem lokalen Build erzeugt `./walkthrough studio "Show this change" --repo PFAD --base HEAD~1 --out out/studio` ein Video mit 60 Bildern pro Sekunde. Dafür brauchst du weder ein Gerät noch einen Emulator. Prüfe das tatsächliche Verhalten in der laufenden App.
 
 Bitte den Agenten in einem Satz um eine [Schritt-für-Schritt-Anleitung](skill/references/tutorial.md). Er rekonstruiert die Ansichten und Aktionen aus dem Quellcode. Die CLI prüft die Verweise und rendert die Simulation.
+
+> **Abgrenzung:** Studio erzeugt eine quellcodebasierte UI-Simulation aus deinen Swift-/Java-Dateien und dem Git-Diff — ideal für schnelle Release-Notes und PR-Demos ohne Xcode oder Emulator. Sie ersetzt keine Laufzeitprüfung; nutze dafür die Simulator-Aufnahme unten.
 
 ## Mobile Apps
 

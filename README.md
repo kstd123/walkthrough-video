@@ -11,7 +11,7 @@ From web to mobile, let AI run the demo and the camera tell the story.
 [![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-23976A)](LICENSE)
 
-**[Demos](#showcase)**　·　[Install](#install)　·　[Docs](#docs)<br>
+**[Live Gallery](https://kstd123.github.io/walkthrough-video/)**　·　[Demos](#showcase)　·　[Install](#install)　·　[Docs](#docs)<br>
 <sub>**English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Deutsch](README.de.md)</sub>
 
 <a href="examples/source-tutorial/README.md#en">
@@ -21,8 +21,8 @@ From web to mobile, let AI run the demo and the camera tell the story.
   </picture>
 </a>
 
-**V4.1 · Web recording and source-based simulations for iOS and Android**<br>
-[Make all four videos locally](examples/source-tutorial/README.md#en)
+**V4.1 · Web recording (1080p60) and device-free iOS/Android source tutorials (4K60)**<br>
+**[▶ Open live gallery with sound](https://kstd123.github.io/walkthrough-video/)**　·　**[▶ 4K60 iOS Studio sample (v4.1.0)](https://github.com/kstd123/walkthrough-video/releases/download/v4.1.0/studio-ios-lumo-4k60-en.mp4)**　·　[Make all four locally](examples/source-tutorial/README.md#en)
 
 </div>
 
@@ -32,7 +32,26 @@ From web to mobile, let AI run the demo and the camera tell the story.
 
 The web demo follows one recording in landscape and portrait. The mobile scenes use the same Filter action in [Swift](examples/mobile/ios/Lumo.swift) and [Java](examples/mobile/android/LumoActivity.java).
 
-**Full exports** · Web 1080p60 from a variable-rate capture · Mobile 4K60 from source · The silent preview above plays at 10 fps.
+**Full exports** · Web 1080p60 from a variable-rate capture · Mobile 4K60 from source · The preview above is a silent 10 fps WebP — open the [Live Gallery](https://kstd123.github.io/walkthrough-video/) or click any video below for full 60 fps playback with click and Topre typing sounds.
+
+### Featured web app walkthroughs (1080p60 with sound)
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <a href="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/02-grafana-play.mp4"><img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/previews/02-grafana-play.webp" alt="Grafana Play"><br><b>▶ Grafana Play</b></a><br>
+      <sub>Dark dashboard · 0:19</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/04-excalidraw-whiteboard.mp4"><img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/previews/04-excalidraw-whiteboard.webp" alt="Excalidraw"><br><b>▶ Excalidraw</b></a><br>
+      <sub>Whiteboard + typing · 0:28</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/03-hoppscotch-api.mp4"><img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/previews/03-hoppscotch-api.webp" alt="Hoppscotch"><br><b>▶ Hoppscotch</b></a><br>
+      <sub>API request + JSON · 0:18</sub>
+    </td>
+  </tr>
+</table>
 
 <details>
 <summary><b>Video archive · V2 · Lumo and six web apps</b></summary>
@@ -134,6 +153,8 @@ Ask the agent for a [mobile tutorial](skill/references/tutorial.md) in one sente
 
 Build this checkout with `npm ci --ignore-scripts` and `npm run build`. Try a local native project with `./walkthrough studio "Show this change" --repo PATH --base HEAD~1 --out out/studio`.
 
+> **Boundary note:** Studio generates a source-driven UI simulation grounded in your actual Swift/Java components and Git diff — ideal for fast release notes, PR previews and tutorials without booting Xcode or an emulator. It does not replace runtime verification; when you need to verify live app behavior, use the simulator/emulator capture flow below.
+
 ## Record a mobile app
 
 > Use `$walkthrough-video` to show the new filter in this Git diff on an iPhone simulator. Export a vertical video.
@@ -143,6 +164,15 @@ The agent checks changed controls against a running test build. Capture stops if
 Run `./walkthrough mobile doctor` from the unpacked ZIP to check your setup. The iOS simulator requires a Mac with Xcode. Android needs ADB. Both emulators have been tested. The physical device adapters still need hardware validation.
 
 [Mobile guide](skill/references/mobile.md) · [iOS sample](examples/mobile/ios) · [Android sample](examples/mobile/android)
+
+## How it compares
+
+| | walkthrough-video | Manual screen recorders (e.g. Screen Studio) | Code-first video frameworks (e.g. Remotion) |
+| --- | --- | --- | --- |
+| **Workflow** | One sentence or Git diff via AI Agent Skill | Manual screen recording & cursor editing | Author React components & animation code |
+| **When UI changes** | Re-run or re-export locally without re-recording | Re-record manually | Update React code & re-render |
+| **Mobile demos from Git diff** | Device-free 4K60 from Swift/Java source + simulator capture | Requires device/simulator mirror | Build mock UI manually in React |
+| **Platform & License** | macOS, Windows, Linux · **MIT** (free commercial use) | macOS only · Paid commercial app | Cross-platform · Commercial license for >3-person companies |
 
 ## Features
 

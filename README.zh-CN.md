@@ -11,7 +11,7 @@
 [![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-23976A)](LICENSE)
 
-**[看样片](#showcase)**　·　[立即安装](#安装)　·　[文档](#文档)<br>
+**[在线成品墙](https://kstd123.github.io/walkthrough-video/)**　·　[看样片](#showcase)　·　[立即安装](#安装)　·　[文档](#文档)<br>
 <sub>[English](README.md) · **简体中文** · [日本語](README.ja.md) · [Deutsch](README.de.md)</sub>
 
 <a href="examples/source-tutorial/README.md#zh-cn">
@@ -21,8 +21,8 @@
   </picture>
 </a>
 
-**V4.1 · 网页实录与 iOS、Android 源码模拟**<br>
-[在本地生成四条完整样片](examples/source-tutorial/README.md#zh-cn)
+**V4.1 · 网页实录（1080p60）与免设备 iOS/Android 源码教程（4K60）**<br>
+**[▶ 打开在线有声成品墙](https://kstd123.github.io/walkthrough-video/)**　·　**[▶ 4K60 iOS Studio 样片（v4.1.0）](https://github.com/kstd123/walkthrough-video/releases/download/v4.1.0/studio-ios-lumo-4k60-en.mp4)**　·　[在本地生成四条完整样片](examples/source-tutorial/README.md#zh-cn)
 
 </div>
 
@@ -32,7 +32,26 @@
 
 网页横竖屏来自同一次录制。移动端根据 [Swift](examples/mobile/ios/Lumo.swift) 和 [Java](examples/mobile/android/LumoActivity.java) 源码重建了点击 Filter 筛选未读消息的过程。
 
-**完整视频** · 网页以可变帧率采集，合成为 1080p60。移动端按 4K60 渲染。上方为 10 帧/秒的静音预览。
+**完整视频** · 网页以可变帧率采集，合成为 1080p60；移动端按 4K60 渲染。上方为 10 帧/秒的静音预览，点击[在线有声成品墙](https://kstd123.github.io/walkthrough-video/)或下方精选案例，即可观看带鼠标点击与 Topre 静电容打字声的 60 帧原片。
+
+### 精选真实网页应用实拍（1080p60 有声版）
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <a href="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/02-grafana-play.mp4"><img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/previews/02-grafana-play.webp" alt="Grafana Play"><br><b>▶ Grafana Play</b></a><br>
+      <sub>深色监控看板 · 0:19</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/04-excalidraw-whiteboard.mp4"><img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/previews/04-excalidraw-whiteboard.webp" alt="Excalidraw"><br><b>▶ Excalidraw</b></a><br>
+      <sub>协作白板 + 打字 · 0:28</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/03-hoppscotch-api.mp4"><img src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/previews/03-hoppscotch-api.webp" alt="Hoppscotch"><br><b>▶ Hoppscotch</b></a><br>
+      <sub>API 请求 + JSON · 0:18</sub>
+    </td>
+  </tr>
+</table>
 
 <details>
 <summary><b>V2 历史样片 · Lumo 与六款网页产品</b></summary>
@@ -140,6 +159,8 @@ npm run build
 
 [一句话出片指南](skill/references/studio.md) · [通用教程与验证](docs/v4-tutorial.zh-CN.md) · [Lumo 双端实录对比](docs/v4-studio.zh-CN.md)
 
+> **使用边界说明**：Studio 基于真实 Swift/Java 源码和 Git diff 进行界面仿真，适合在不启动 Xcode 或模拟器的情况下快速产出发版说明、PR 预览和功能教程。它不替代运行时验证；如需验收真实交互行为，请使用下方模拟器/真机实录流程。
+
 ## 手机 App 实录
 
 > 用 `$walkthrough-video` 在 iPhone 模拟器录下这次 Git 改动新增的筛选功能，展示筛选前后，导出竖屏视频。
@@ -149,6 +170,15 @@ Agent 从 Diff 找到入口和预期结果，用已安装的测试 App 实录。
 在解压后的安装包目录运行 `./walkthrough mobile doctor` 检查环境。iOS 需要 Mac 和完整 Xcode，Android 需要 ADB。两端模拟器已实录，真机适配已实现，仍待授权后上机验收。
 
 [移动端方案](docs/v3.1-mobile.zh-CN.md) · [验证记录](docs/v3.1-validation.zh-CN.md) · [iOS 示例](examples/mobile/ios) · [Android 示例](examples/mobile/android)
+
+## 定位对比
+
+| | walkthrough-video | 手动录屏美化工具（如 Screen Studio） | 代码驱动视频框架（如 Remotion） |
+| --- | --- | --- | --- |
+| **工作流** | 一句话或 Git diff，由 AI Agent 自动执行 | 人工操作录屏 + 手动剪辑 | 手写 React 组件与动画代码 |
+| **UI 变更后** | 本地一键重跑或直接重导，无需重录 | 需重新人工录屏 | 需改代码后重新渲染 |
+| **移动端 Git diff 演示** | 支持免设备从 Swift/Java 源码直出 4K60 + 模拟器实录 | 需外接真机或模拟器投屏 | 需用 React 手动还原界面 |
+| **平台与协议** | macOS / Windows / Linux · **MIT**（免费商用） | 仅 macOS · 付费软件 | 跨平台 · 超过 3 人公司需商业授权 |
 
 ## 功能
 
