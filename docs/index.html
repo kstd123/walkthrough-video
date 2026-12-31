@@ -1,344 +1,198 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
-    <meta name="referrer" content="no-referrer" />
-    <meta
-      name="description"
-      content="Preview a Web recording and two mobile simulations from source. Browse the V2 video archive."
-    />
-    <title>Walkthrough Video · Demo gallery</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="referrer" content="no-referrer">
+    <meta name="description" content="Watch a task sync across three screens, build a theme in shadcn/ui, and draw an architecture diagram in tldraw. Made with walkthrough-video.">
+    <title>Showcase · walkthrough-video</title>
+    <link rel="icon" href="films/mark.svg">
     <style>
       :root {
-        --accent: #c2b6ff;
-        --muted: #a3a4b0;
-        --line: #2c2e36;
-        font:
-          15px/1.5 system-ui,
-          sans-serif;
-        background: #111216;
+        --accent: #c6baff;
+        --muted: #a4a4b3;
+        --line: #292932;
+        font: 15px/1.5 system-ui, sans-serif;
+        background: #0e0e13;
         color: #f7f6fb;
       }
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        max-width: 1500px;
-        margin: auto;
-        padding: 0 clamp(16px, 5vw, 76px) 40px;
-      }
-      h1,
-      h2,
-      p {
-        margin: 0;
-      }
-      a {
-        color: inherit;
-        text-decoration: none;
-      }
-      a:hover {
-        color: var(--accent);
-      }
-      :focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: 4px;
-      }
-      img,
-      video {
-        display: block;
-      }
-      header,
-      header a,
-      footer,
-      .meta,
-      .foot {
+      * { box-sizing: border-box }
+      body { max-width: 1470px; margin: auto; padding: 0 clamp(22px, 5vw, 76px) }
+      a { color: inherit; text-decoration: none }
+      button { font: inherit; background: none; color: inherit; border: 0; padding: 0; cursor: pointer }
+      a:hover, summary:hover, button:hover { color: var(--accent) }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px }
+      h1, h2, h3, p { margin: 0 }
+      img, video { display: block }
+      header, header a, footer, .player-info, .controls, summary, .label {
         display: flex;
         align-items: center;
       }
-      header,
-      footer,
-      .meta {
-        justify-content: space-between;
-        gap: 16px;
-      }
-      header {
-        padding: 23px 0;
-        border-bottom: 1px solid var(--line);
-      }
-      header a {
-        gap: 10px;
-        font-weight: 650;
-        letter-spacing: -0.025em;
-      }
-      header a:first-child {
-        font-size: 18px;
-      }
-      .cta {
-        background: var(--accent);
-        color: #17131d;
-        padding: 9px 16px;
-        border-radius: 10px;
-        font-size: 14px;
-      }
-      .cta:hover {
-        background: #ddd5ff;
-        color: #17131d;
-      }
-      main {
-        padding: clamp(26px, 4vw, 64px) 0;
-      }
-      .meta {
-        margin-bottom: 24px;
-      }
-      .meta p {
-        color: var(--muted);
-        margin-top: 6px;
-      }
-      .kicker {
-        font:
-          12px ui-monospace,
-          monospace;
-        letter-spacing: 0.09em;
-        color: var(--accent);
+      header, .player-info, footer, summary, .label { justify-content: space-between }
+      header { padding: 20px 0; border-bottom: 1px solid var(--line); gap: 24px }
+      header a { font-size: 14px; font-weight: 550 }
+      header a:first-child { margin-right: auto; gap: 10px; font-size: 19px; font-weight: 700; letter-spacing: -.6px }
+      .cta { color: #161420; background: #e4dfff; font-weight: 650; padding: 9px 16px; border-radius: 10px }
+      .cta:hover { background: #f3f0ff; color: #110d18 }
+      main { padding: clamp(24px, 3.5vh, 46px) 0 0 }
+      .eyebrow, .label, .index {
+        font: 600 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: .09em;
         text-transform: uppercase;
       }
-      h1 {
-        margin-top: 9px;
-        font-size: clamp(28px, 3.2vw, 48px);
-        line-height: 1.12;
-        letter-spacing: -0.045em;
+      .eyebrow { color: var(--accent) }
+      h1 { font-size: clamp(30px, 3.25vw, 51px); line-height: 1.12; letter-spacing: -.05em; margin: 8px 0 }
+      #description { color: #babac8; font-size: clamp(15px, 1.16vw, 17px) }
+      .layout { display: grid; grid-template-columns: minmax(0, 1fr) clamp(310px, 26vw, 365px); column-gap: clamp(24px, 2.6vw, 42px); margin-top: 23px }
+      .stage { aspect-ratio: 16/9; background: #050508; border-radius: 15px; overflow: hidden; box-shadow: 0 0 0 1px #ffffff14, 0 12px 40px #0002 }
+      video { width: 100%; height: 100%; object-fit: contain }
+      .player-info { margin-top: 15px; gap: 10px 18px; color: var(--muted); font-size: 13px; flex-wrap: wrap }
+      .controls { gap: 20px; color: #e3e2f1; font-weight: 550 }
+      #sound { display: inline-flex; align-items: center; gap: 6px }
+      #sound svg { height: 17px; width: 17px; stroke: currentColor; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7 }
+      #sound[aria-pressed=true] .mute, #sound[aria-pressed=false] .volume { display: none }
+      #error { color: #ffafad; margin-top: 12px }
+      .label { color: var(--muted); margin: 0 0 14px }
+      .index { font-weight: 400; letter-spacing: .035em; color: #ababbb }
+      #featured { display: grid; gap: 10px }
+      .film { display: flex; align-items: center; padding: 11px; gap: 15px; border: 1px solid var(--line); border-radius: 14px; background: #15151d; min-width: 0 }
+      .film:hover { border-color: #5f576f; background: #1a1a24 }
+      .film[aria-current=true] { border-color: #9681ec; background: #221e33 }
+      .film img { width: 43%; height: auto; aspect-ratio: 16/9; object-fit: cover; border-radius: 7px; background: black }
+      .film strong { font-size: 17px; font-weight: 640; letter-spacing: -.035em }
+      .film .copy { display: grid; gap: 3px; min-width: 0 }
+      .film small { font-size: 13px; color: #b6b6c7; line-height: 1.35 }
+      .length { margin-top: 4px; color: var(--muted); font: 12px/1.5 ui-monospace, Menlo, monospace }
+      .film[aria-current=true] .length { color: var(--accent) }
+      .film[aria-current=true] .length::before { content: '▶'; font-size: 10px; margin-right: 7px }
+      details { margin-top: 21px; border-top: 1px solid var(--line) }
+      summary { cursor: pointer; list-style: none; padding: 17px 0; font-size: 14px; color: #babac9 }
+      summary::-webkit-details-marker { display: none }
+      summary::after { content: '+'; font-size: 21px; line-height: 1 }
+      details[open] summary::after { content: '−' }
+      #archive { max-height: 370px; overflow: auto; padding: 4px 7px 4px 4px; scrollbar-width: thin }
+      h3 { color: var(--muted); font-size: 13px; font-weight: 600; margin: 16px 0 7px }
+      h3:first-child { margin-top: 0 }
+      #archive a { padding: 7px 9px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; border-radius: 6px; font-size: 14px }
+      #archive a[aria-current] { background: #242036; color: var(--accent) }
+      #archive small { font: 12px ui-monospace, monospace; color: var(--muted) }
+      #archive a:hover { background: #1b1925 }
+      #source { grid-column: 1; margin-top: 16px; font-size: 13px; line-height: 1.6; color: var(--muted) }
+      footer { margin-top: clamp(25px, 4vh, 60px); padding: 20px 0 30px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); gap: 16px }
+      footer a { color: #dfddf0 }
+      @media (max-width: 980px) {
+        .layout { grid-template-columns: 1fr }
+        nav { margin-top: 22px }
+        #featured { grid-template-columns: repeat(3, minmax(0,1fr)) }
+        .film { flex-direction: column; align-items: stretch; gap: 9px }
+        .film img { width: 100% }
+        .film .copy { position: relative }
+        .length { position: absolute; right: 0; margin: 3px 0 0 }
+        main { padding-top: 24px }
       }
-      .number {
-        color: var(--muted);
-        font:
-          14px ui-monospace,
-          monospace;
-      }
-      .layout {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) clamp(290px, 24vw, 355px);
-        gap: clamp(20px, 2.6vw, 44px);
-      }
-      .stage {
-        aspect-ratio: 16/9;
-        border-radius: 16px;
-        overflow: hidden;
-        background: #06070a;
-        border: 1px solid var(--line);
-      }
-      video {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-      }
-      .foot {
-        margin-top: 14px;
-        font-size: 14px;
-        justify-content: space-between;
-        gap: 18px;
-        color: var(--muted);
-      }
-      .foot a {
-        color: var(--accent);
-        white-space: nowrap;
-      }
-      #error {
-        color: #fbbf98;
-        font-size: 14px;
-        margin-top: 10px;
-      }
-      nav {
-        position: relative;
-      }
-      #list {
-        position: absolute;
-        inset: 0;
-        padding: 0 8px 5px 0;
-        overflow: auto;
-        scrollbar-width: thin;
-        scrollbar-color: #353640 transparent;
-      }
-      h2 {
-        font-size: 14px;
-        line-height: 1.5;
-        margin: 18px 0 10px;
-        letter-spacing: -0.02em;
-      }
-      h2:first-child {
-        margin-top: 0;
-      }
-      #list a {
-        display: flex;
-        gap: 14px;
-        align-items: center;
-        padding: 8px;
-        margin-bottom: 4px;
-        font-size: 14px;
-        font-weight: 600;
-        border: 1px solid transparent;
-        border-radius: 11px;
-      }
-      #list a:focus-visible {
-        outline-offset: -2px;
-      }
-      #list a:hover {
-        background: #202129;
-      }
-      #list a[aria-current] {
-        background: #29253e;
-        border-color: #544b7e;
-        color: var(--accent);
-      }
-      #list img {
-        width: 86px;
-        aspect-ratio: 16/9;
-        object-fit: cover;
-        border-radius: 5px;
-        background: #20222b;
-      }
-      #list small {
-        display: block;
-        color: var(--muted);
-        font-size: 13px;
-        font-weight: 400;
-      }
-      footer {
-        color: var(--muted);
-        font-size: 13px;
-        padding-top: 22px;
-        border-top: 1px solid var(--line);
-      }
-      .preview {
-        margin: 0 0 24px;
-        color: var(--muted);
-      }
-      .preview summary {
-        cursor: pointer;
-        color: var(--accent);
-        font-weight: 600;
-      }
-      .preview img {
-        display: block;
-        width: 100%;
-        border-radius: 12px;
-        margin: 16px 0 8px;
-      }
-      @media (max-width: 920px) {
-        body {
-          max-width: 760px;
-        }
-        .layout {
-          grid-template-columns: minmax(0, 1fr);
-        }
-        #list {
-          position: static;
-          padding: 0;
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          column-gap: 10px;
-        }
-        h2 {
-          grid-column: 1/-1;
-        }
-      }
-      @media (max-width: 640px) {
-        header {
-          padding: 15px 0;
-        }
-        header a:first-child {
-          font-size: 16px;
-          gap: 7px;
-        }
-        .cta {
-          padding: 8px 11px;
-          font-size: 13px;
-        }
-        .meta {
-          margin-bottom: 17px;
-        }
-        .meta p {
-          font-size: 14px;
-        }
-        .stage {
-          border-radius: 10px;
-        }
-        .number,
-        .foot,
-        footer {
-          font-size: 12px;
-        }
-        #list {
-          display: block;
-        }
-        #list img {
-          width: 100px;
-        }
+      @media (max-width: 680px) {
+        body { padding: 0 17px }
+        header { gap: 10px; padding: 15px 0 }
+        header a:first-child { font-size: 16px; gap: 7px }
+        header img { width: 25px; height: 25px }
+        header .repo { display: none }
+        .cta { padding: 8px 11px; font-size: 13px }
+        h1 { font-size: clamp(25px, 6.8vw, 33px); margin: 7px 0 }
+        #description { font-size: 14px }
+        .layout { margin-top: 17px }
+        .stage { border-radius: 10px }
+        .player-info { margin-top: 12px; gap: 10px; font-size: 12px }
+        .controls { gap: 12px; width: 100%; justify-content: space-between }
+        #featured { grid-template-columns: 1fr; gap: 8px }
+        .film strong { padding-right: 54px }
+        .film { flex-direction: row; align-items: center; padding: 8px; gap: 12px; border-radius: 11px }
+        .film img { width: 32% }
+        .film .copy { flex: 1 }
+        .film strong { font-size: 16px }
+        .film small { font-size: 12.5px }
+        .label { margin-bottom: 10px }
+        details, #source, footer { margin-top: 16px }
+        footer { font-size: 12px }
       }
     </style>
   </head>
   <body>
     <header>
       <a href="https://github.com/kstd123/walkthrough-video">
-        <img
-          width="30"
-          height="30"
-          alt=""
-          src="https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/v2/mark.svg"
-        />
+        <img width="31" height="31" alt="" src="films/mark.svg">
         walkthrough-video
       </a>
-      <a
-        class="cta"
-        href="https://github.com/kstd123/walkthrough-video/#install"
-        >Install V4.1.0 ↗</a
-      >
+      <a class="repo" href="https://github.com/kstd123/walkthrough-video">GitHub ↗</a>
+      <a class="cta" href="https://github.com/kstd123/walkthrough-video#install">Install skill ↗</a>
     </header>
     <main>
-      <details class="preview">
-        <summary>V4.1 · Web recording and mobile simulations</summary>
-        <picture>
-          <source media="(prefers-reduced-motion: reduce)" srcset="previews/en-still.webp">
-          <img src="previews/en.webp" loading="lazy" width="1220" height="414"
-            style="height:auto" alt="Create a task in Lumo on the web. Show unread messages on iOS and Android.">
-        </picture>
-        <small>Silent excerpt at 10 fps. Render the four full videos locally with
-          <code>npm run showcase -- --locale en</code> after building the V4.1 checkout.</small>
-      </details>
-      <div class="meta" aria-live="polite">
-        <div>
-          <span class="kicker">V2 video archive</span>
-          <h1 id="title">Product videos</h1>
-          <p id="description"></p>
-        </div>
-        <div id="count" class="number"></div>
-      </div>
+      <section aria-live="polite" aria-atomic="true">
+        <div class="eyebrow" id="category">Showcase</div>
+        <h1 id="title">Lumo across devices</h1>
+        <p id="description">Create a high-priority task on the web, watch both phones update, then open it on iOS.</p>
+      </section>
       <div class="layout">
         <article>
           <div class="stage">
-            <video aria-labelledby="title" controls playsinline preload="none"></video>
+            <video aria-labelledby="title" aria-describedby="description" muted playsinline controls preload="none" poster="films/lumo-sync.webp"></video>
           </div>
-          <div class="foot">
+          <div class="player-info">
             <span id="facts"></span>
-            <a id="file">Open MP4 ↗</a>
+            <div class="controls">
+              <button type="button" id="sound" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 9h4l5-4v14l-5-4H3z"/>
+                  <path class="mute" d="m16 9 6 6m0-6-6 6"/>
+                  <path class="volume" d="M16 8q4 4 0 8M19 5q7 7 0 14"/>
+                </svg>
+                <span>Enable sound</span>
+              </button>
+              <a id="file">Open MP4 ↗</a>
+            </div>
           </div>
-          <p id="error" role="alert" hidden>Could not load the video. Try the MP4 link above.</p>
-          <noscript
-            ><a href="https://github.com/kstd123/walkthrough-video#showcase"
-              >Browse all videos on GitHub</a
-            ></noscript
-          >
+          <p id="error" role="alert" hidden>Could not play this film. Try the MP4 link.</p>
+          <noscript><a href="https://github.com/kstd123/walkthrough-video#showcase">Watch the examples on GitHub</a></noscript>
         </article>
-        <nav aria-label="Choose a demonstration"><div id="list"></div></nav>
+        <nav aria-label="Choose a film">
+          <h2 class="label">Featured films <span class="index" id="count"></span></h2>
+          <div id="featured"></div>
+          <details id="more">
+            <summary>V2 archive · 16 videos</summary>
+            <div id="archive"></div>
+          </details>
+        </nav>
+        <p id="source"></p>
       </div>
     </main>
     <footer>
-      <span>Recorded locally with walkthrough-video V2</span>
-      <a href="https://github.com/kstd123/walkthrough-video">GitHub ↗</a>
+      <span>Made with <a href="https://github.com/kstd123/walkthrough-video">walkthrough-video</a></span>
+      <a href="https://github.com/kstd123/walkthrough-video#docs">Docs ↗</a>
     </footer>
     <script>
-      // Archived sample media stay out of both the checkout and the installed skill.
+      const films = [
+        {
+          id: 'social', name: 'Lumo', slug: 'lumo-sync', topic: 'Web, iOS & Android', length: '0:15',
+          template: 'Dark Devtool', title: 'Lumo across devices',
+          description: 'Create a high-priority task on the web, watch both phones update, then open it on iOS.',
+          source: 'A local Lumo demo recorded on the web, iOS Simulator and Android Emulator. The three recordings were edited together for timing.',
+        },
+        {
+          id: 'shadcn', name: 'shadcn/ui', slug: 'shadcn', topic: 'Theme editor', length: '0:17',
+          template: 'Gradient Launch', title: 'Build a theme in shadcn/ui',
+          description: 'Try three colors, round the corners, switch to dark mode and copy the theme CSS.',
+          source: 'Recorded in the shadcn/ui project builder. The color controls update the preview as you work.',
+        },
+        {
+          id: 'tldraw', name: 'tldraw', slug: 'tldraw', topic: 'Architecture diagram', length: '0:18',
+          template: 'Keynote Minimal', title: 'Draw an architecture diagram in tldraw',
+          description: 'Connect a web app, an API server and a database, then zoom out to see the whole system.',
+          source: 'Recorded on a blank tldraw canvas with keyboard shortcuts, pointer drags and text input.',
+        },
+      ];
+      const repository = 'https://raw.githubusercontent.com/kstd123/walkthrough-video/';
+      const media = repository + '37259c640d12864097f5328ab6b79de45a79231b/films/';
+      // The archive keeps its original filenames and deep links except for the new #social feature.
       const base =
         'https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/';
       const localized = 'https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/en/';
@@ -369,7 +223,7 @@
             ['dark', 'Dark Devtool', 'Lumo Tasks', 'dark-devtool_16x9'],
             ['editorial', 'Editorial Warm', 'Lumo Tasks', 'editorial-warm_16x9'],
             ['material', 'Material Light', 'Lumo Tasks', 'material-light_16x9'],
-            ['social', 'Social Vertical', 'Lumo Tasks', 'social-vertical_9x16', '9:16'],
+            ['social-vertical', 'Social Vertical', 'Lumo Tasks', 'social-vertical_9x16', '9:16'],
             [
               'keynote-square',
               'Keynote Minimal',
@@ -387,62 +241,101 @@
           ],
         ],
       ];
-      const entries = [];
       const byId = (id) => document.getElementById(id);
-      const list = byId('list');
       const video = document.querySelector('video');
+      const sound = byId('sound');
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      const entries = new Map();
+      const pad = (n) => String(n).padStart(2, '0');
+      for (const [i, film] of films.entries()) {
+        const link = document.createElement('a');
+        link.href = '#' + film.id;
+        link.className = 'film';
+        const thumb = new Image(448, 252);
+        thumb.src = 'films/' + film.slug + '-sm.webp';
+        thumb.alt = '';
+        const copy = document.createElement('span');
+        copy.className = 'copy';
+        const name = document.createElement('strong');
+        name.textContent = film.name;
+        const topic = document.createElement('small');
+        topic.textContent = film.topic;
+        const length = document.createElement('span');
+        length.className = 'length';
+        length.textContent = film.length;
+        copy.append(name, topic, length);
+        link.append(thumb, copy);
+        byId('featured').append(link);
+        entries.set(film.id, {
+          ...film, link, number: i + 1, url: media + film.slug + '.mp4',
+          poster: 'films/' + film.slug + '.webp',
+        });
+      }
       for (const [heading, items] of groups) {
-        const h = document.createElement('h2');
+        const h = document.createElement('h3');
         h.textContent = heading;
-        list.append(h);
-        for (const [id, title, description, path, ratio = '16:9'] of items) {
+        byId('archive').append(h);
+        for (const [id, title, description, file, ratio = '16:9'] of items) {
           const link = document.createElement('a');
           link.href = '#' + id;
-          const img = document.createElement('img');
-          img.alt = '';
-          img.loading = 'lazy';
-          img.src = path.startsWith('v2/') ? localized + 'lumo.webp' : base + path + '.poster.png';
-          const label = document.createElement('div');
-          label.textContent = title;
-          const details = document.createElement('small');
-          details.textContent = path.startsWith('saas/')
-            ? description
-            : description === 'Lumo Tasks'
-              ? ratio
-              : ratio === '9:16'
-                ? 'Portrait · 9:16'
-                : 'Landscape · 16:9';
-          label.append(details);
-          link.append(img, label);
-          list.append(link);
-          entries.push({ link, title, description, path, ratio, poster: img.src });
+          const tag = document.createElement('small');
+          tag.textContent = ratio;
+          link.append(title, tag);
+          byId('archive').append(link);
+          const isLumo = file.startsWith('v2/');
+          entries.set(id, {
+            title, description, link, ratio,
+            url: (isLumo ? localized + file.slice(3) : base + file) + '.mp4',
+            poster: isLumo ? localized + 'lumo.webp' : base + file + '.poster.png',
+          });
         }
       }
       function select() {
-        const selected = entries.find((e) => e.link.hash === location.hash) || entries[0];
-        const { link, title, description, path, ratio, poster } = selected;
-        for (const entry of entries) entry.link.removeAttribute('aria-current');
-        link.setAttribute('aria-current', 'true');
-        byId('title').textContent = title;
-        byId('description').textContent = description;
-        byId('count').textContent =
-          String(entries.indexOf(selected) + 1).padStart(2, '0') + ' / ' + entries.length;
-        byId('facts').textContent = ratio + ' · 60 fps · MP4';
+        const entry = entries.get(location.hash.slice(1)) || entries.get('social');
+        const featured = Boolean(entry.number);
+        for (const { link } of entries.values()) link.removeAttribute('aria-current');
+        entry.link.setAttribute('aria-current', 'true');
+        byId('category').textContent = featured ? 'Showcase' : 'V2 archive';
+        byId('count').textContent = featured ? pad(entry.number) + ' / ' + pad(films.length) : '';
+        byId('title').textContent = entry.title;
+        byId('description').textContent = entry.description;
+        byId('facts').textContent = featured
+          ? entry.template + ' · 16:9 · 1080p60'
+          : entry.ratio + ' · 60 fps · MP4';
+        byId('source').textContent = entry.source || 'Recorded with walkthrough-video V2.';
         byId('error').hidden = true;
-        document.title = title + ' · Walkthrough Video';
+        byId('more').open = !featured;
+        if (!featured) {
+          const archive = byId('archive');
+          archive.scrollTop += entry.link.getBoundingClientRect().top - archive.getBoundingClientRect().top - 36;
+        }
+        document.title = entry.title + ' · walkthrough-video';
         video.pause();
-        video.poster = poster;
-        video.src = byId('file').href = (path.startsWith('v2/') ? localized + path.slice(3) : base + path) + '.mp4';
-        if (list.scrollHeight > list.clientHeight) {
-          list.scrollTop = link.offsetTop - list.clientHeight / 2 + link.offsetHeight / 2;
-        } else if (scrollY > 0) {
-          byId('title').scrollIntoView({ block: 'start' });
+        video.poster = entry.poster;
+        video.src = byId('file').href = entry.url;
+        if (featured && !reduced.matches && !navigator.connection?.saveData) {
+          video.play().catch(() => { /* Native controls remain available when autoplay is blocked. */ });
+        }
+        if (document.querySelector('.stage').getBoundingClientRect().top < 0) {
+          byId('category').scrollIntoView({ block: 'start' });
         }
       }
-      video.addEventListener('error', () => {
-        byId('error').hidden = false;
+      function updateSound() {
+        const active = !video.muted && video.volume > 0;
+        sound.setAttribute('aria-pressed', String(active));
+        sound.querySelector('span').textContent = active ? 'Mute' : 'Enable sound';
+      }
+      sound.addEventListener('click', () => {
+        video.muted = !video.muted && video.volume > 0;
+        if (!video.muted) {
+          if (video.volume === 0) video.volume = 1;
+          if (video.paused) video.play().catch(() => {});
+        }
       });
+      video.addEventListener('volumechange', updateSound);
+      video.addEventListener('error', () => { byId('error').hidden = false; });
       window.addEventListener('hashchange', select);
+      updateSound();
       select();
     </script>
   </body>
