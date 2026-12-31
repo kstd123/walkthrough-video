@@ -3,340 +3,105 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="dark">
     <meta name="referrer" content="no-referrer">
-    <meta name="description" content="Watch a task sync across three screens, build a theme in shadcn/ui, and draw an architecture diagram in tldraw. Made with walkthrough-video.">
+    <meta name="description" content="Watch walkthrough-video demos of real web, iOS and Android apps, from editing a theme to syncing a task across three screens.">
     <title>Showcase · walkthrough-video</title>
     <link rel="icon" href="films/mark.svg">
-    <style>
-      :root {
-        --accent: #c6baff;
-        --muted: #a4a4b3;
-        --line: #292932;
-        font: 15px/1.5 system-ui, sans-serif;
-        background: #0e0e13;
-        color: #f7f6fb;
-      }
-      * { box-sizing: border-box }
-      body { max-width: 1470px; margin: auto; padding: 0 clamp(22px, 5vw, 76px) }
-      a { color: inherit; text-decoration: none }
-      button { font: inherit; background: none; color: inherit; border: 0; padding: 0; cursor: pointer }
-      a:hover, summary:hover, button:hover { color: var(--accent) }
-      :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px }
-      h1, h2, h3, p { margin: 0 }
-      img, video { display: block }
-      header, header a, footer, .player-info, .controls, summary, .label {
-        display: flex;
-        align-items: center;
-      }
-      header, .player-info, footer, summary, .label { justify-content: space-between }
-      header { padding: 20px 0; border-bottom: 1px solid var(--line); gap: 24px }
-      header a { font-size: 14px; font-weight: 550 }
-      header a:first-child { margin-right: auto; gap: 10px; font-size: 19px; font-weight: 700; letter-spacing: -.6px }
-      .cta { color: #161420; background: #e4dfff; font-weight: 650; padding: 9px 16px; border-radius: 10px }
-      .cta:hover { background: #f3f0ff; color: #110d18 }
-      main { padding: clamp(24px, 3.5vh, 46px) 0 0 }
-      .eyebrow, .label, .index {
-        font: 600 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
-        letter-spacing: .09em;
-        text-transform: uppercase;
-      }
-      .eyebrow { color: var(--accent) }
-      h1 { font-size: clamp(30px, 3.25vw, 51px); line-height: 1.12; letter-spacing: -.05em; margin: 8px 0 }
-      #description { color: #babac8; font-size: clamp(15px, 1.16vw, 17px) }
-      .layout { display: grid; grid-template-columns: minmax(0, 1fr) clamp(310px, 26vw, 365px); column-gap: clamp(24px, 2.6vw, 42px); margin-top: 23px }
-      .stage { aspect-ratio: 16/9; background: #050508; border-radius: 15px; overflow: hidden; box-shadow: 0 0 0 1px #ffffff14, 0 12px 40px #0002 }
-      video { width: 100%; height: 100%; object-fit: contain }
-      .player-info { margin-top: 15px; gap: 10px 18px; color: var(--muted); font-size: 13px; flex-wrap: wrap }
-      .controls { gap: 20px; color: #e3e2f1; font-weight: 550 }
-      #sound { display: inline-flex; align-items: center; gap: 6px }
-      #sound svg { height: 17px; width: 17px; stroke: currentColor; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7 }
-      #sound[aria-pressed=true] .mute, #sound[aria-pressed=false] .volume { display: none }
-      #error { color: #ffafad; margin-top: 12px }
-      .label { color: var(--muted); margin: 0 0 14px }
-      .index { font-weight: 400; letter-spacing: .035em; color: #ababbb }
-      #featured { display: grid; gap: 10px }
-      .film { display: flex; align-items: center; padding: 11px; gap: 15px; border: 1px solid var(--line); border-radius: 14px; background: #15151d; min-width: 0 }
-      .film:hover { border-color: #5f576f; background: #1a1a24 }
-      .film[aria-current=true] { border-color: #9681ec; background: #221e33 }
-      .film img { width: 43%; height: auto; aspect-ratio: 16/9; object-fit: cover; border-radius: 7px; background: black }
-      .film strong { font-size: 17px; font-weight: 640; letter-spacing: -.035em }
-      .film .copy { display: grid; gap: 3px; min-width: 0 }
-      .film small { font-size: 13px; color: #b6b6c7; line-height: 1.35 }
-      .length { margin-top: 4px; color: var(--muted); font: 12px/1.5 ui-monospace, Menlo, monospace }
-      .film[aria-current=true] .length { color: var(--accent) }
-      .film[aria-current=true] .length::before { content: '▶'; font-size: 10px; margin-right: 7px }
-      details { margin-top: 21px; border-top: 1px solid var(--line) }
-      summary { cursor: pointer; list-style: none; padding: 17px 0; font-size: 14px; color: #babac9 }
-      summary::-webkit-details-marker { display: none }
-      summary::after { content: '+'; font-size: 21px; line-height: 1 }
-      details[open] summary::after { content: '−' }
-      #archive { max-height: 370px; overflow: auto; padding: 4px 7px 4px 4px; scrollbar-width: thin }
-      h3 { color: var(--muted); font-size: 13px; font-weight: 600; margin: 16px 0 7px }
-      h3:first-child { margin-top: 0 }
-      #archive a { padding: 7px 9px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; border-radius: 6px; font-size: 14px }
-      #archive a[aria-current] { background: #242036; color: var(--accent) }
-      #archive small { font: 12px ui-monospace, monospace; color: var(--muted) }
-      #archive a:hover { background: #1b1925 }
-      #source { grid-column: 1; margin-top: 16px; font-size: 13px; line-height: 1.6; color: var(--muted) }
-      footer { margin-top: clamp(25px, 4vh, 60px); padding: 20px 0 30px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); gap: 16px }
-      footer a { color: #dfddf0 }
-      @media (max-width: 980px) {
-        .layout { grid-template-columns: 1fr }
-        nav { margin-top: 22px }
-        #featured { grid-template-columns: repeat(3, minmax(0,1fr)) }
-        .film { flex-direction: column; align-items: stretch; gap: 9px }
-        .film img { width: 100% }
-        .film .copy { position: relative }
-        .length { position: absolute; right: 0; margin: 3px 0 0 }
-        main { padding-top: 24px }
-      }
-      @media (max-width: 680px) {
-        body { padding: 0 17px }
-        header { gap: 10px; padding: 15px 0 }
-        header a:first-child { font-size: 16px; gap: 7px }
-        header img { width: 25px; height: 25px }
-        header .repo { display: none }
-        .cta { padding: 8px 11px; font-size: 13px }
-        h1 { font-size: clamp(25px, 6.8vw, 33px); margin: 7px 0 }
-        #description { font-size: 14px }
-        .layout { margin-top: 17px }
-        .stage { border-radius: 10px }
-        .player-info { margin-top: 12px; gap: 10px; font-size: 12px }
-        .controls { gap: 12px; width: 100%; justify-content: space-between }
-        #featured { grid-template-columns: 1fr; gap: 8px }
-        .film strong { padding-right: 54px }
-        .film { flex-direction: row; align-items: center; padding: 8px; gap: 12px; border-radius: 11px }
-        .film img { width: 32% }
-        .film .copy { flex: 1 }
-        .film strong { font-size: 16px }
-        .film small { font-size: 12.5px }
-        .label { margin-bottom: 10px }
-        details, #source, footer { margin-top: 16px }
-        footer { font-size: 12px }
-      }
-    </style>
+    <link rel="stylesheet" href="showcase.css">
+    <script defer src="marquee.js"></script>
+    <script defer src="showcase.js"></script>
   </head>
   <body>
+    <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.2C6 3 7.2 2.5 8.2 3L21 10.8c.9.5.9 1.9 0 2.4L8.2 21c-1 .5-2.2 0-2.2-1.2z"/></symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    </svg>
     <header>
-      <a href="https://github.com/kstd123/walkthrough-video">
-        <img width="31" height="31" alt="" src="films/mark.svg">
-        walkthrough-video
+      <a class="brand" href="https://github.com/kstd123/walkthrough-video">
+        <img width="30" height="30" alt="" src="films/mark.svg">walkthrough-video
       </a>
-      <a class="repo" href="https://github.com/kstd123/walkthrough-video">GitHub ↗</a>
-      <a class="cta" href="https://github.com/kstd123/walkthrough-video#install">Install skill ↗</a>
+      <nav aria-label="Main">
+        <a class="repo" href="https://github.com/kstd123/walkthrough-video">GitHub <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="install" href="https://github.com/kstd123/walkthrough-video#install">Install skill <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </nav>
     </header>
     <main>
-      <section aria-live="polite" aria-atomic="true">
-        <div class="eyebrow" id="category">Showcase</div>
-        <h1 id="title">Lumo across devices</h1>
-        <p id="description">Create a high-priority task on the web, watch both phones update, then open it on iOS.</p>
+      <section class="hero" aria-labelledby="headline">
+        <div class="wall" tabindex="0" role="region" aria-label="Film previews. Drag a row or use the left and right arrow keys. All films are listed below." data-effect="flat">
+          <div class="strips" aria-hidden="true"></div>
+          <canvas hidden aria-hidden="true"></canvas>
+        </div>
+        <div class="mist" aria-hidden="true"></div>
+        <div class="intro">
+          <h1 id="headline">One sentence.<br>A cinematic product<br>walkthrough.</h1>
+          <p>See how one prompt turns into a product demo for web, iOS and Android.</p>
+          <a class="watch" href="#social" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#play"/></svg>Watch showcase</a>
+        </div>
+        <a class="browse" href="#films">Browse films <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a>
+        <button id="motion" aria-label="Pause motion" data-paused="false">
+          <svg class="pause" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>
+          <svg class="play" aria-hidden="true"><use href="#play"/></svg>
+        </button>
+        <noscript>
+          <style>.wall, #motion, .watch, .browse, .library { display: none }</style>
+          <a href="https://github.com/kstd123/walkthrough-video#showcase">Watch the films on GitHub</a>
+        </noscript>
       </section>
-      <div class="layout">
-        <article>
-          <div class="stage">
-            <video aria-labelledby="title" aria-describedby="description" muted playsinline controls preload="none" poster="films/lumo-sync.webp"></video>
-          </div>
-          <div class="player-info">
-            <span id="facts"></span>
-            <div class="controls">
-              <button type="button" id="sound" aria-pressed="false">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M3 9h4l5-4v14l-5-4H3z"/>
-                  <path class="mute" d="m16 9 6 6m0-6-6 6"/>
-                  <path class="volume" d="M16 8q4 4 0 8M19 5q7 7 0 14"/>
-                </svg>
-                <span>Enable sound</span>
-              </button>
-              <a id="file">Open MP4 ↗</a>
-            </div>
-          </div>
-          <p id="error" role="alert" hidden>Could not play this film. Try the MP4 link.</p>
-          <noscript><a href="https://github.com/kstd123/walkthrough-video#showcase">Watch the examples on GitHub</a></noscript>
-        </article>
-        <nav aria-label="Choose a film">
-          <h2 class="label">Featured films <span class="index" id="count"></span></h2>
-          <div id="featured"></div>
-          <details id="more">
-            <summary>V2 archive · 16 videos</summary>
-            <div id="archive"></div>
-          </details>
-        </nav>
-        <p id="source"></p>
-      </div>
+      <section class="library" id="films" aria-labelledby="library-title">
+        <h2 id="library-title">Featured films</h2>
+        <div id="featured"></div>
+        <details id="more">
+          <summary>Film archive <span id="count"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></svg></summary>
+          <div id="archive"></div>
+        </details>
+      </section>
     </main>
     <footer>
       <span>Made with <a href="https://github.com/kstd123/walkthrough-video">walkthrough-video</a></span>
-      <a href="https://github.com/kstd123/walkthrough-video#docs">Docs ↗</a>
+      <a href="https://github.com/kstd123/walkthrough-video#docs">Docs <svg aria-hidden="true"><use href="#arrow"/></svg></a>
     </footer>
-    <script>
-      const films = [
-        {
-          id: 'social', name: 'Lumo', slug: 'lumo-sync', topic: 'Web, iOS & Android', length: '0:15',
-          template: 'Dark Devtool', title: 'Lumo across devices',
-          description: 'Create a high-priority task on the web, watch both phones update, then open it on iOS.',
-          source: 'A local Lumo demo recorded on the web, iOS Simulator and Android Emulator. The three recordings were edited together for timing.',
-        },
-        {
-          id: 'shadcn', name: 'shadcn/ui', slug: 'shadcn', topic: 'Theme editor', length: '0:17',
-          template: 'Gradient Launch', title: 'Build a theme in shadcn/ui',
-          description: 'Try three colors, round the corners, switch to dark mode and copy the theme CSS.',
-          source: 'Recorded in the shadcn/ui project builder. The color controls update the preview as you work.',
-        },
-        {
-          id: 'tldraw', name: 'tldraw', slug: 'tldraw', topic: 'Architecture diagram', length: '0:18',
-          template: 'Keynote Minimal', title: 'Draw an architecture diagram in tldraw',
-          description: 'Connect a web app, an API server and a database, then zoom out to see the whole system.',
-          source: 'Recorded on a blank tldraw canvas with keyboard shortcuts, pointer drags and text input.',
-        },
-      ];
-      const repository = 'https://raw.githubusercontent.com/kstd123/walkthrough-video/';
-      const media = repository + '37259c640d12864097f5328ab6b79de45a79231b/films/';
-      // The archive keeps its original filenames and deep links except for the new #social feature.
-      const base =
-        'https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/';
-      const localized = 'https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/en/';
-      const groups = [
-        [
-          'Web apps',
-          [
-            ['grafana', 'Grafana Play', 'Change the time range', 'saas/02-grafana-play'],
-            ['excalidraw', 'Excalidraw', 'Connect two nodes', 'saas/04-excalidraw-whiteboard'],
-            ['hoppscotch', 'Hoppscotch', 'Inspect a JSON response', 'saas/03-hoppscotch-api'],
-            ['plausible', 'Plausible', 'Filter traffic by source', 'saas/01-plausible-analytics'],
-            ['github', 'GitHub Issues', 'Find an issue', 'saas/05-github-issues'],
-            ['tailwind', 'Tailwind Play', 'Build a button', 'saas/06-tailwind-play'],
-          ],
-        ],
-        [
-          'One task, two cuts',
-          [
-            ['lumo', 'Lumo Tasks', 'Create a task and find it', 'v2/lumo-16x9'],
-            ['lumo-portrait', 'Lumo Tasks', 'Create a task and find it', 'v2/lumo-9x16', '9:16'],
-          ],
-        ],
-        [
-          'Compare the templates',
-          [
-            ['keynote', 'Keynote Minimal', 'Lumo Tasks', 'keynote-minimal_16x9'],
-            ['gradient', 'Gradient Launch', 'Lumo Tasks', 'gradient-launch_16x9'],
-            ['dark', 'Dark Devtool', 'Lumo Tasks', 'dark-devtool_16x9'],
-            ['editorial', 'Editorial Warm', 'Lumo Tasks', 'editorial-warm_16x9'],
-            ['material', 'Material Light', 'Lumo Tasks', 'material-light_16x9'],
-            ['social-vertical', 'Social Vertical', 'Lumo Tasks', 'social-vertical_9x16', '9:16'],
-            [
-              'keynote-square',
-              'Keynote Minimal',
-              'Lumo Tasks',
-              'aspects/keynote-minimal_1x1',
-              '1:1',
-            ],
-            [
-              'gradient-square',
-              'Gradient Launch',
-              'Lumo Tasks',
-              'aspects/gradient-launch_1x1',
-              '1:1',
-            ],
-          ],
-        ],
-      ];
-      const byId = (id) => document.getElementById(id);
-      const video = document.querySelector('video');
-      const sound = byId('sound');
-      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-      const entries = new Map();
-      const pad = (n) => String(n).padStart(2, '0');
-      for (const [i, film] of films.entries()) {
-        const link = document.createElement('a');
-        link.href = '#' + film.id;
-        link.className = 'film';
-        const thumb = new Image(448, 252);
-        thumb.src = 'films/' + film.slug + '-sm.webp';
-        thumb.alt = '';
-        const copy = document.createElement('span');
-        copy.className = 'copy';
-        const name = document.createElement('strong');
-        name.textContent = film.name;
-        const topic = document.createElement('small');
-        topic.textContent = film.topic;
-        const length = document.createElement('span');
-        length.className = 'length';
-        length.textContent = film.length;
-        copy.append(name, topic, length);
-        link.append(thumb, copy);
-        byId('featured').append(link);
-        entries.set(film.id, {
-          ...film, link, number: i + 1, url: media + film.slug + '.mp4',
-          poster: 'films/' + film.slug + '.webp',
-        });
-      }
-      for (const [heading, items] of groups) {
-        const h = document.createElement('h3');
-        h.textContent = heading;
-        byId('archive').append(h);
-        for (const [id, title, description, file, ratio = '16:9'] of items) {
-          const link = document.createElement('a');
-          link.href = '#' + id;
-          const tag = document.createElement('small');
-          tag.textContent = ratio;
-          link.append(title, tag);
-          byId('archive').append(link);
-          const isLumo = file.startsWith('v2/');
-          entries.set(id, {
-            title, description, link, ratio,
-            url: (isLumo ? localized + file.slice(3) : base + file) + '.mp4',
-            poster: isLumo ? localized + 'lumo.webp' : base + file + '.poster.png',
-          });
-        }
-      }
-      function select() {
-        const entry = entries.get(location.hash.slice(1)) || entries.get('social');
-        const featured = Boolean(entry.number);
-        for (const { link } of entries.values()) link.removeAttribute('aria-current');
-        entry.link.setAttribute('aria-current', 'true');
-        byId('category').textContent = featured ? 'Showcase' : 'V2 archive';
-        byId('count').textContent = featured ? pad(entry.number) + ' / ' + pad(films.length) : '';
-        byId('title').textContent = entry.title;
-        byId('description').textContent = entry.description;
-        byId('facts').textContent = featured
-          ? entry.template + ' · 16:9 · 1080p60'
-          : entry.ratio + ' · 60 fps · MP4';
-        byId('source').textContent = entry.source || 'Recorded with walkthrough-video V2.';
-        byId('error').hidden = true;
-        byId('more').open = !featured;
-        if (!featured) {
-          const archive = byId('archive');
-          archive.scrollTop += entry.link.getBoundingClientRect().top - archive.getBoundingClientRect().top - 36;
-        }
-        document.title = entry.title + ' · walkthrough-video';
-        video.pause();
-        video.poster = entry.poster;
-        video.src = byId('file').href = entry.url;
-        if (featured && !reduced.matches && !navigator.connection?.saveData) {
-          video.play().catch(() => { /* Native controls remain available when autoplay is blocked. */ });
-        }
-        if (document.querySelector('.stage').getBoundingClientRect().top < 0) {
-          byId('category').scrollIntoView({ block: 'start' });
-        }
-      }
-      function updateSound() {
-        const active = !video.muted && video.volume > 0;
-        sound.setAttribute('aria-pressed', String(active));
-        sound.querySelector('span').textContent = active ? 'Mute' : 'Enable sound';
-      }
-      sound.addEventListener('click', () => {
-        video.muted = !video.muted && video.volume > 0;
-        if (!video.muted) {
-          if (video.volume === 0) video.volume = 1;
-          if (video.paused) video.play().catch(() => {});
-        }
-      });
-      video.addEventListener('volumechange', updateSound);
-      video.addEventListener('error', () => { byId('error').hidden = false; });
-      window.addEventListener('hashchange', select);
-      updateSound();
-      select();
-    </script>
+    <template id="card">
+      <a class="film" aria-haspopup="dialog">
+        <span class="frame">
+          <img width="768" height="432" loading="lazy" alt="">
+          <span class="duration"></span>
+          <span class="start"><svg aria-hidden="true"><use href="#play"/></svg></span>
+        </span>
+        <span class="title"></span>
+        <span class="topic"></span>
+      </a>
+    </template>
+    <dialog id="player" aria-labelledby="title" aria-describedby="description">
+      <article>
+        <div class="bar">
+          <h2 id="title" aria-live="polite"></h2>
+          <div class="tools">
+            <button id="previous" aria-label="Previous film"><svg aria-hidden="true"><use href="#next"/></svg></button>
+            <button id="next-film" aria-label="Next film"><svg aria-hidden="true"><use href="#next"/></svg></button>
+            <button id="close" aria-label="Close player" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></svg></button>
+          </div>
+        </div>
+        <div class="stage">
+          <video aria-labelledby="title" muted playsinline controls preload="none"></video>
+        </div>
+        <p id="error" role="alert" hidden>Playback failed. Try opening the MP4 directly.</p>
+        <div class="bar info">
+          <span id="facts"></span>
+          <div class="tools">
+            <button id="sound" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 9h4l5-4v14l-5-4H3z"/>
+                <path class="mute" d="m16 9 6 6m0-6-6 6"/>
+                <path class="volume" d="M16 8q4 4 0 8M19 5q7 7 0 14"/>
+              </svg><span>Enable sound</span>
+            </button>
+            <a id="file" target="_blank" rel="noopener">Open MP4 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+        </div>
+        <p id="description"></p>
+        <p id="source"></p>
+      </article>
+    </dialog>
   </body>
 </html>
