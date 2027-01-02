@@ -60,6 +60,8 @@ try {
       console.log(JSON.stringify({samples:span.observed.length,elapsed:span.end-span.start,shown:span.seconds}));
     }
     if (!spatial) {
+      if (process.platform==='linux' && process.env.GITHUB_ACTIONS)
+        assert.equal(tl.calibration.source,'Private Xvfb');
       assert.deepEqual(tl.capture,{width:2880,height:1800});
       assert.ok(!tl.calibration.spatialDrags && !tl.meta.spatialDrags);
       const [down,up] = tl.events.filter(e=>e.type==='drag');
@@ -67,7 +69,7 @@ try {
       const ticks=(events:{t:number}[])=>events.filter(within).map(e=>Math.round((e.t-down.t)*1000));
       const pointer=ticks(tl.events.filter(e=>e.type==='cursor'));
       const images=ticks(tl.frames.filter((f,i)=>f.file!==tl.frames[i-1]?.file));
-      console.log(JSON.stringify({liveMs:Math.round((up.t-down.t)*1000),pointer,images}));
+      console.log(JSON.stringify({source:tl.calibration.source,liveMs:Math.round((up.t-down.t)*1000),pointer,images}));
     }
     let pixelRate: number | undefined;
     if (!spatial) {

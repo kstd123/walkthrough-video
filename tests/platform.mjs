@@ -2,6 +2,7 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {execFileSync} from 'node:child_process';
 const browser = await chromium.launch(
   process.env.WV_BROWSER_PATH
     ? { executablePath: process.env.WV_BROWSER_PATH }
@@ -123,4 +124,8 @@ try {
   await browser.close();
 }
 
-if (process.platform==='linux' && process.env.GITHUB_ACTIONS) await import('./x-test.mjs');
+// Exercise the private display at full resolution before slower media jobs.
+if (process.platform==='linux' && process.env.GITHUB_ACTIONS)
+  execFileSync(process.execPath,['tests/director-camera-browser.ts'],{
+    stdio:'inherit',env:{...process.env,WV_OFFLINE:'1'}
+  });

@@ -73,7 +73,7 @@ export function packCli(destination) {
       throw Error('Missing or invalid packed CLI. Check the output directory and npm dry-run settings.');
     if (artifact.bundled.length !== pkg.bundleDependencies.length ||
         !pkg.bundleDependencies.every((name) => artifact.bundled.includes(name)) ||
-        !['dist/cli.mjs', 'dist/THIRD-PARTY.txt'].every((name) => artifact.files.some((f) => f.path === name)))
+        !['dist/cli.mjs', 'dist/display-frames.mjs', 'dist/THIRD-PARTY.txt'].every((name) => artifact.files.some((f) => f.path === name)))
       throw Error('Incomplete offline engine');
     return artifact;
   } finally {

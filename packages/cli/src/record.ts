@@ -6,6 +6,7 @@ import { localOptions, guardContext, assertLocalTarget } from './local-guard.ts'
 import { copy, resolveLocale, detectLocale } from './locale.ts';
 import { visibility } from './visibility.ts';
 import { autoPacing } from './pacing.ts';
+import { hasPrivateDisplay, privateDisplay } from './linux-display.ts';
 import { sessionBrowser } from './browser.ts';
 import { type Page, type Locator } from 'playwright-core';
 import { createGestures, installClipboard, type GestureProof } from './gestures.ts';
@@ -199,6 +200,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
   assertLocalTarget(board.url, board.serve);
   // Never probe an untrusted URL outside the guarded context, even for a health check.
   const server = tour || directed || board.url.startsWith('file:') ? null : await ensureServer(board, base);
+  let display: Awaited<ReturnType<typeof privateDisplay>> | undefined;
   let browser: import('playwright-core').BrowserContext | import('playwright-core').Browser | undefined,
     source: Awaited<ReturnType<typeof acquire>> | undefined,
     timer: NodeJS.Timeout | undefined;
@@ -247,7 +249,10 @@ export async function record(input: Options, dir: string, base: string, opts: Op
         });
       }
     } else {
-      const standard = await sessionBrowser({
+      if (directed && zoom===1 && Number(opts.fps??60)===60 &&
+          board.steps.some((s:Options)=>s.action==='drag' && !s.spatial) && hasPrivateDisplay())
+        display=await privateDisplay(vp);
+      const standard = display?.browser ?? await sessionBrowser({
         headless: true,
         // DPR alone scales screenshots. Chromium's compositor also needs dense
         // backing pixels for the continuous stream (including all movement).
@@ -261,6 +266,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
         acceptDownloads: false,
       });
       page = await browser.newPage();
+      await display?.calibrate(page);
     }
     await guardContext(page.context());
     if (directed) await installClipboard(page);
@@ -302,7 +308,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
     const offsets = await clock(page);
     const title = await page.title();
     try {
-      source = await acquire(page, dir, tl, windowSize);
+      source = display ? await display.startCapture(dir,tl) : await acquire(page, dir, tl, windowSize);
     } catch (e) {
       if (requested !== 'auto' || mode !== 'native') throw e;
       const reason = 'Native setup failed before first action: ' + (e as Error).message;
@@ -751,6 +757,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
     process.off('SIGTERM', cancel);
     source?.cancel();
     await browser?.close().catch(() => {});
+    await display?.close();
     stopServer(server);
   }
 }

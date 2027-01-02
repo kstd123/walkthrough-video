@@ -50,6 +50,7 @@ for (const name of ['ios', 'android'].map(exampleSource)) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.copyFileSync(path.join('examples/mobile', name), file);
 }
+fs.copyFileSync('packages/cli/src/display-frames.mjs',path.join(out,'display-frames.mjs'));
 const target = path.join(out, 'cli.mjs');
 fs.writeFileSync(target + '.tmp', result.outputFiles[0].contents, { mode: 0o755 });
 fs.renameSync(target + '.tmp', target);
