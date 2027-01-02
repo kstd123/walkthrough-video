@@ -7,7 +7,7 @@
 Automatische Bedienung, intelligente Kameraführung, präzise Untertitel und realistische Soundeffekte.<br>
 Ob im Web oder in der App, die KI führt dein Produkt vor und die Kamera setzt es in Szene.
 
-[![Stabile Version V4.1.0 · WebCodecs](https://img.shields.io/badge/V4.1.0-WebCodecs-6554EF)](#install)
+[![Stabile Version V5.0.0 · WebCodecs](https://img.shields.io/badge/V5.0.0-WebCodecs-6554EF)](#install)
 [![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-23976A)](LICENSE)
 
@@ -95,7 +95,7 @@ Sechs Web-Apps, mit V2 im nativen Modus in 1080p60 aufgenommen. Klicke auf eine 
 
 ## Installation
 
-Mit Node.js 22.20+, npm und Git genügt ein Befehl. Beim ersten Start lädt der Skill die CLI von [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v4.1.0), prüft sie und speichert sie lokal.
+Mit Node.js 22.20+, npm und Git genügt ein Befehl. Beim ersten Start lädt der Skill die CLI von [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v5.0.0), prüft sie und speichert sie lokal.
 
 ```sh
 npx --yes skills@1.12.2 add kstd123/walkthrough-video
@@ -106,10 +106,10 @@ Wähle Codex, Claude Code oder Cursor. **Global** aktiviert den Skill projektüb
 <details>
 <summary>Aus dem Quellcode installieren oder ohne Agent testen</summary>
 
-Ohne Node entpacke das [Skill-ZIP](https://github.com/kstd123/walkthrough-video/releases/download/v4.1.0/walkthrough-video-skill-4.1.0.zip) und führe unter macOS oder Linux `sh install.command` aus, unter Windows `.\walkthrough.cmd --install-skill`. Der Starter lädt eine portable Node-Version und prüft ihren Hash.
+Ohne Node entpacke das [Skill-ZIP](https://github.com/kstd123/walkthrough-video/releases/download/v5.0.0/walkthrough-video-skill-5.0.0.zip) und führe unter macOS oder Linux `sh install.command` aus, unter Windows `.\walkthrough.cmd --install-skill`. Der Starter lädt eine portable Node-Version und prüft ihren Hash.
 
 ```sh
-git clone --depth 1 --branch v4.1.0 https://github.com/kstd123/walkthrough-video.git
+git clone --depth 1 --branch v5.0.0 https://github.com/kstd123/walkthrough-video.git
 cd walkthrough-video
 npm ci --ignore-scripts
 npm run build

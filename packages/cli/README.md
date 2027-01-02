@@ -35,6 +35,6 @@ walkthrough-video mobile run --platform android --app dev.example.demo --device 
 
 Replace the package and emulator IDs with your test target. Use an explicitly approved device for hardware tests. Consult the included Skill's mobile guide for signing, device approval, review and masking.
 
-[Guide](https://github.com/kstd123/walkthrough-video/blob/v4.1.0/skill/references/guide.md) · [Native capture](https://github.com/kstd123/walkthrough-video/blob/v4.1.0/packages/NATIVE.md) · [Project](https://github.com/kstd123/walkthrough-video)
+[Guide](https://github.com/kstd123/walkthrough-video/blob/v5.0.0/skill/references/guide.md) · [Native capture](https://github.com/kstd123/walkthrough-video/blob/v5.0.0/packages/NATIVE.md) · [Project](https://github.com/kstd123/walkthrough-video)
 
 The CLI is MIT licensed. See dist/THIRD-PARTY.txt, assets/Inter-OFL.txt and assets/sfx/NOTICE for included software, fonts and audio samples.

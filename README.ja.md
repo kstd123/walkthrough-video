@@ -7,7 +7,7 @@
 自動操作、見せ場を捉えるカメラワーク、ぴたりと合う字幕、リアルな効果音。<br>
 Web からモバイルまで、デモは AI に、演出はカメラにおまかせ。
 
-[![安定版 V4.1.0 · WebCodecs](https://img.shields.io/badge/V4.1.0-WebCodecs-6554EF)](#install)
+[![安定版 V5.0.0 · WebCodecs](https://img.shields.io/badge/V5.0.0-WebCodecs-6554EF)](#install)
 [![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-23976A)](LICENSE)
 
@@ -95,7 +95,7 @@ Web の横長と縦長の動画には、同じ録画を使っています。モ�
 
 ## インストール
 
-Node.js 22.20 以降、npm、Git があれば、次のコマンドでインストールできます。初回起動時に [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v4.1.0) から CLI を取得し、検証後にキャッシュします。
+Node.js 22.20 以降、npm、Git があれば、次のコマンドでインストールできます。初回起動時に [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v5.0.0) から CLI を取得し、検証後にキャッシュします。
 
 ```sh
 npx --yes skills@1.12.2 add kstd123/walkthrough-video
@@ -106,10 +106,10 @@ Codex、Claude Code、Cursor から選んでください。複数のプロジェ
 <details>
 <summary>ソースからインストール、または CLI だけを試す</summary>
 
-Node がない場合は[Skill ZIP](https://github.com/kstd123/walkthrough-video/releases/download/v4.1.0/walkthrough-video-skill-4.1.0.zip) をダウンロードして展開し、macOS と Linux では `sh install.command`、Windows では `.\walkthrough.cmd --install-skill` を実行します。起動時にポータブル版 Node を取得し、検証します。
+Node がない場合は[Skill ZIP](https://github.com/kstd123/walkthrough-video/releases/download/v5.0.0/walkthrough-video-skill-5.0.0.zip) をダウンロードして展開し、macOS と Linux では `sh install.command`、Windows では `.\walkthrough.cmd --install-skill` を実行します。起動時にポータブル版 Node を取得し、検証します。
 
 ```sh
-git clone --depth 1 --branch v4.1.0 https://github.com/kstd123/walkthrough-video.git
+git clone --depth 1 --branch v5.0.0 https://github.com/kstd123/walkthrough-video.git
 cd walkthrough-video
 npm ci --ignore-scripts
 npm run build

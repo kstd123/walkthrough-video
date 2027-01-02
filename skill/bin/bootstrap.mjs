@@ -9,8 +9,8 @@ import { spawnSync, spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
-const version = '4.1.0';
-const integrity = 'sha512-aGYRVM4doei8DZovmf6VscGxch1j9BoU/FOnNJx+MPpGMGmUSTHGciAYkR3MZq8LcxWIuIzLABJixDljkRfkeA==';
+const version = '5.0.0';
+const integrity = 'sha512-H/GPXxAWsLp6VKGTPO6g7qdBvAh0aWTjPJZD/vyGngye28e+PlqdT03B/etKoLE4Z9ne08nHXLdfEhsGdAebYA==';
 const base = process.env.LOCALAPPDATA || process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache');
 const home = path.resolve(process.env.WV_HOME || path.join(base, 'walkthrough-video'));
 const prefix = path.join(home, 'engines', version, process.platform + '-' + process.arch);

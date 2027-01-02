@@ -7,7 +7,7 @@
 Automated actions, smart camera moves, precise captions, and lifelike sound effects.<br>
 From web to mobile, let AI run the demo and the camera tell the story.
 
-[![Stable version V4.1.0 · WebCodecs](https://img.shields.io/badge/V4.1.0-WebCodecs-6554EF)](#install)
+[![Stable version V5.0.0 · WebCodecs](https://img.shields.io/badge/V5.0.0-WebCodecs-6554EF)](#install)
 [![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-23976A)](LICENSE)
 
@@ -126,7 +126,7 @@ Six real web apps recorded in V2 native mode at 1080p60. Select a preview to wat
 
 ## Install
 
-With Node.js 22.20+, npm and Git, install the Skill in one command. On first use it verifies the CLI from [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v4.1.0) and caches it locally.
+With Node.js 22.20+, npm and Git, install the Skill in one command. On first use it verifies the CLI from [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v5.0.0) and caches it locally.
 
 ```sh
 npx --yes skills@1.12.2 add kstd123/walkthrough-video
@@ -137,10 +137,10 @@ Choose Codex, Claude Code or Cursor. Pick **Global** for use across projects. St
 <details>
 <summary>Install from source or try without an agent</summary>
 
-If Node is missing, unpack the [Skill ZIP](https://github.com/kstd123/walkthrough-video/releases/download/v4.1.0/walkthrough-video-skill-4.1.0.zip) and run `sh install.command` on macOS or Linux. On Windows run `.\walkthrough.cmd --install-skill`. The launcher verifies a portable Node download before use.
+If Node is missing, unpack the [Skill ZIP](https://github.com/kstd123/walkthrough-video/releases/download/v5.0.0/walkthrough-video-skill-5.0.0.zip) and run `sh install.command` on macOS or Linux. On Windows run `.\walkthrough.cmd --install-skill`. The launcher verifies a portable Node download before use.
 
 ```sh
-git clone --depth 1 --branch v4.1.0 https://github.com/kstd123/walkthrough-video.git
+git clone --depth 1 --branch v5.0.0 https://github.com/kstd123/walkthrough-video.git
 cd walkthrough-video
 npm ci --ignore-scripts
 npm run build

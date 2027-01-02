@@ -7,7 +7,7 @@
 自动操作、智能运镜、精准字幕、真实音效。<br>
 从网页到移动端，把你的产品交给 AI，剩下的交给镜头。
 
-[![稳定版 V4.1.0 · WebCodecs](https://img.shields.io/badge/V4.1.0-WebCodecs-6554EF)](#install)
+[![稳定版 V5.0.0 · WebCodecs](https://img.shields.io/badge/V5.0.0-WebCodecs-6554EF)](#install)
 [![WebCodecs CI](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml/badge.svg?branch=main)](https://github.com/kstd123/walkthrough-video/actions/workflows/webcodecs.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-23976A)](LICENSE)
 
@@ -114,7 +114,7 @@
 
 ## 安装
 
-已安装 Node.js 22.20+、npm 和 Git 时，一条命令即可安装。首次使用会从 [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v4.1.0) 下载 CLI，校验通过后缓存到本机。
+已安装 Node.js 22.20+、npm 和 Git 时，一条命令即可安装。首次使用会从 [GitHub Releases](https://github.com/kstd123/walkthrough-video/releases/tag/v5.0.0) 下载 CLI，校验通过后缓存到本机。
 
 ```sh
 npx --yes skills@1.12.2 add kstd123/walkthrough-video
@@ -125,10 +125,10 @@ npx --yes skills@1.12.2 add kstd123/walkthrough-video
 <details>
 <summary>从源码安装，或直接用命令行体验</summary>
 
-没有 Node 时，下载并解压 [Skill 安装包](https://github.com/kstd123/walkthrough-video/releases/download/v4.1.0/walkthrough-video-skill-4.1.0.zip)。在 macOS 或 Linux 运行 `sh install.command`，Windows 运行 `.\walkthrough.cmd --install-skill`。启动器会下载便携版 Node 并校验哈希。
+没有 Node 时，下载并解压 [Skill 安装包](https://github.com/kstd123/walkthrough-video/releases/download/v5.0.0/walkthrough-video-skill-5.0.0.zip)。在 macOS 或 Linux 运行 `sh install.command`，Windows 运行 `.\walkthrough.cmd --install-skill`。启动器会下载便携版 Node 并校验哈希。
 
 ```sh
-git clone --depth 1 --branch v4.1.0 https://github.com/kstd123/walkthrough-video.git
+git clone --depth 1 --branch v5.0.0 https://github.com/kstd123/walkthrough-video.git
 cd walkthrough-video
 npm ci --ignore-scripts
 npm run build

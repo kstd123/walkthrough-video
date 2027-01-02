@@ -1,7 +1,7 @@
 {
   "name": "walkthrough-video",
   "walkthroughExample": "lumo-tasks",
-  "version": "4.1.0",
+  "version": "5.0.0",
   "description": "Render mobile UI scenes from code or record real web and mobile workflows. Export product videos locally with WebCodecs.",
   "type": "module",
   "license": "MIT",
@@ -33,9 +33,9 @@
     "jpeg-js": "0.4.4"
   },
   "optionalDependencies": {
-    "@walkthrough-video/capture-darwin-arm64": "4.1.0",
-    "@walkthrough-video/capture-darwin-x64": "4.1.0",
-    "@walkthrough-video/capture-win32-x64": "4.1.0"
+    "@walkthrough-video/capture-darwin-arm64": "5.0.0",
+    "@walkthrough-video/capture-darwin-x64": "5.0.0",
+    "@walkthrough-video/capture-win32-x64": "5.0.0"
   },
   "publishConfig": {
     "access": "public",
