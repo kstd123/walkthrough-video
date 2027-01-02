@@ -10,7 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const version = '5.0.0';
-const integrity = 'sha512-1/V8EblHGMAIEv30bkJV6bIUriJBTf/MCf8+ogWcizNsf4NrlZY8+Kc5Fsbq7LdikHJxh/SdqF+N8gnZX/wfng==';
+const integrity = 'sha512-Sf8vueC6soa/EXMQZ1Xp+znxaAYiuWVYZogtWcV4hBYn8JIt2eUm9+bdA2Zaw5vNJzKxvF4S0aEZDJi4slXqGQ==';
 const base = process.env.LOCALAPPDATA || process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache');
 const home = path.resolve(process.env.WV_HOME || path.join(base, 'walkthrough-video'));
 const prefix = path.join(home, 'engines', version, process.platform + '-' + process.arch);
