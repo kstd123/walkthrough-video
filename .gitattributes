@@ -1,3 +1,11 @@
 # The source-bound examples verify the actual bytes on every platform.
 examples/mobile/ios/Lumo.swift text eol=lf
 examples/mobile/android/LumoActivity.java text eol=lf
+
+# Generated pages are checked byte for byte on Windows as well as Unix.
+scripts/pages/home.html text eol=lf
+docs/index.html text eol=lf
+docs/watch/*/index.html text eol=lf
+docs/compare/index.html text eol=lf
+docs/compare/benchmark.json text eol=lf
+docs/sitemap.xml text eol=lf

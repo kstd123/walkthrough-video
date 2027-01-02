@@ -72,6 +72,12 @@ test('URL walkthrough evidence in synthetic pages', { skip: process.env.WV_TEST_
       [{transform:'translateX(0px)'},{transform:'translateX(200px)'}], { duration:900, iterations:Infinity }));
     await assert.rejects(verifyOutcome(page, before, search, 240));
     await page.locator('#result').evaluate(el => el.getAnimations().forEach(a => a.cancel()));
+    // Equal positions while a parent animation waits to start must not pass.
+    await page.locator('main').evaluate(el=>{el.animate([{translate:'0px'},{translate:'150px'}],
+      {delay:1500,duration:100,iterations:Infinity});});
+    await assert.rejects(verifyOutcome(page,before,search,330));
+    await page.locator('main').evaluate(el=>el.getAnimations().forEach(a=>a.cancel()));
+    await assert.rejects(verifyOutcome(page,before,search,70));
     assert.equal((await verifyOutcome(page, before, search)).label, 'Orion set');
     assert.doesNotMatch(JSON.stringify(before), /masked|HiddenName/);
   });

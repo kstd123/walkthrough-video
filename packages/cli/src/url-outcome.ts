@@ -77,7 +77,24 @@ function observe({ action, selectors }: { action?: Pick<Action, 'kind' | 'target
     if (!el.contains(document.elementFromPoint(x + w / 2, y + h / 2))) return;
     return { x, y, w, h };
   }
-  type Block = { text: string; groups: Group[]; box: Box; heading: boolean; result: boolean; inScope: boolean; control?: boolean };
+  // Two equal positions alone can alias a repeating motion. Read the
+  // actual effect on the candidate and its ancestors without suppressing
+  // unrelated opacity / color effects or changing the result-set counts.
+  const motion = new Map<Element,boolean>();
+  function moves(node:Element):boolean {
+    if (!action) return false;
+    if (motion.has(node)) return motion.get(node)!;
+    const active=node.getAnimations().some(a=>{
+      if (a.playState!=='running' && !a.pending) return false;
+      if (!(a.effect instanceof KeyframeEffect)) return false;
+      return a.effect.getKeyframes().some(keys=>Object.keys(keys).some(k=>
+        /^(transform|translate|scale|rotate|left|top|bottom|right|width|height|inset|margin|padding|offsetPath|offsetDistance|fontSize|lineHeight)/.test(k)
+      ));
+    }) || (!!node.parentElement && moves(node.parentElement));
+    motion.set(node,active);
+    return active;
+  }
+  type Block = { moving:boolean; text: string; groups: Group[]; box: Box; heading: boolean; result: boolean; inScope: boolean; control?: boolean };
   const blocks = new Map<Element, Block>();
   const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
@@ -97,6 +114,7 @@ function observe({ action, selectors }: { action?: Pick<Action, 'kind' | 'target
     const block = title ?? el.closest(row + ',a,p,dd,dt,div,section,main,[role=tabpanel],details') ?? el;
     const previous = blocks.get(block);
     if (previous) {
+      previous.moving ||= moves(el);
       previous.text = (previous.text + text).slice(0, 512);
       const b = previous.box;
       const x = Math.min(b.x, box.x), y = Math.min(b.y, box.y);
@@ -104,7 +122,7 @@ function observe({ action, selectors }: { action?: Pick<Action, 'kind' | 'target
       continue;
     }
     blocks.set(block, {
-      text: text.slice(0, 512), box, heading: !!title, result: !!(item || link),
+      moving:moves(el), text: text.slice(0, 512), box, heading: !!title, result: !!(item || link),
       groups: groups(el), inScope: !!scope?.contains(el),
     });
   }
@@ -117,7 +135,7 @@ function observe({ action, selectors }: { action?: Pick<Action, 'kind' | 'target
       const text = el.getAttribute('aria-label') || el.getAttribute('title') || el.querySelector('svg title')?.textContent;
       if (!text || blocks.has(el) || hidden(el) || el.closest('header,aside,form,[role=search]')) continue;
       const box = visibleBox(el, el.getBoundingClientRect());
-      if (box) blocks.set(el, { text: text.slice(0, 180), box, heading: false, result: true,
+      if (box) blocks.set(el, { moving:moves(el), text: text.slice(0, 180), box, heading: false, result: true,
         groups: groups(el), control: true, inScope: false });
     }
   }
@@ -157,7 +175,7 @@ function identify(before: ViewEvidence, view: Observation, action: Action, url: 
   const term = normalize(action.term || '');
   const after = items(view);
   const candidates = view.blocks.map((b, i) => ({ ...b, ...after[i], text: b.text.trim() }))
-    .filter(b => /\p{L}/u.test(b.text) && !noise.test(b.text));
+    .filter(b => !b.moving && /\p{L}/u.test(b.text) && !noise.test(b.text));
   if (action.kind === 'link') candidates.sort((a, b) => Number(b.heading) - Number(a.heading));
   for (const b of candidates) {
     const old = before.items.filter(item => item.key === b.key);
@@ -205,17 +223,22 @@ export async function verifyOutcome(page: Page, before: ViewEvidence, action: Ac
   const deadline = Date.now() + timeoutMs;
   const selectors = masks.get(before)?.selectors || [];
   let previous: ReturnType<typeof identify>;
+  let observedAt = 0;
   while (!page.isClosed() && Date.now() < deadline) {
     const view = await page.evaluate(observe, { action: { kind: action.kind, target: action.target }, selectors })
       .catch(() => null); // Navigation may replace the execution context.
     const current = view ? identify(before, view, action, new URL(page.url())) : undefined;
-    if (current && previous?.key === current.key && previous.label === current.label &&
+    const now = Date.now();
+    if (now > deadline) break;
+    if (current && now - observedAt >= 90 && previous?.key === current.key && previous.label === current.label &&
         (['x', 'y', 'w', 'h'] as const).every(k => Math.abs(current.box[k] - previous!.box[k]) <= 1)) {
       const { label, box, proof } = current;
       return { label, box, proof };
     }
     previous = current;
-    await wait(Math.min(100, Math.max(0, deadline - Date.now())));
+    observedAt = now;
+    if (deadline - now < 90) break;
+    await wait(100);
   }
   throw Error('No stable visible outcome for ' + action.kind);
 }

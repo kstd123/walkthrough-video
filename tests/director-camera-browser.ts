@@ -67,7 +67,12 @@ try {
       quality: report.director, frames: output.output.decodedFrames, peak: output.output.audio?.peak }));
     assert.ok(report.director?.passed, report.director?.failures.join(', '));
     const solid = output.decodedResults.find(c => c.effect === 'style');
-    assert.ok(solid && solid.contrast < 16);
+    // Edge ringing can raise maximum contrast on software H.264 encoders.
+    // Verify every interior sample against the actual #123456 fill instead.
+    assert.equal(solid?.swatch?.length, 36);
+    assert.ok(solid!.swatch!.every((channel, i) => Math.abs(channel - [18, 52, 86][i % 3]) <= 8));
+    const flat = output.decodedResults.map(c => c.effect ? { ...c, contrast: 0 } : c);
+    assert.ok(deliveryQuality(q, { ...output, decodedResults: flat }, opts).director?.passed);
     const masked = output.decodedResults.map(c => c.effect ? { ...c, swatch: Array(36).fill(0) } : c);
     assert.equal(deliveryQuality(q, { ...output, decodedResults: masked }, opts).status, 'blocked');
     const unchanged = output.sourceChanges.map(c => c.effect ? { ...c, changed: 0 } : c);
