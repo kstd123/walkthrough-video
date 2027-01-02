@@ -74,6 +74,9 @@ export async function acquire(page: Page, dir: string, tl: Timeline, windowSize 
       prev = '',
       pending = 0;
     const writes = new Set<Promise<void>>();
+    // Repeated pixels must not acquire fresh identities through file naming,
+    // out-of-order callbacks or the later privacy mask pass.
+    const identities = new Map<string,number>();
     let failed: Error | undefined;
     // playwright-core uses CDP Page.startScreencast here. The callback-only mode
     // keeps JPEGs and native presentation timestamps, with no video recorder.
@@ -112,7 +115,9 @@ export async function acquire(page: Page, dir: string, tl: Timeline, windowSize 
             });
           writes.add(p);
         }
-        tl.frames.push({ idx, t: round((timestamp - start) / 1000), file: last });
+        const imageId = identities.get(key) ?? idx;
+        identities.set(key,imageId);
+        tl.frames.push({ idx, t: round((timestamp - start) / 1000), file: last, imageId });
       },
     });
     for (let retry = 0; (!start || pending) && retry < 100; retry++) await wait(50);

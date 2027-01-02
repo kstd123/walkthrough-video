@@ -69,6 +69,50 @@ try {
       const images=ticks(tl.frames.filter((f,i)=>f.file!==tl.frames[i-1]?.file));
       console.log(JSON.stringify({liveMs:Math.round((up.t-down.t)*1000),pointer,images}));
     }
+    if (!spatial) {
+      // Independently inspect the actual sealed source pixels. Pointer
+      // metadata, JPEG noise and camera motion cannot move this rectangle.
+      const [down,up]=tl.events.filter(e=>e.type==='drag');
+      const page=await (await sessionBrowser()).newPage();
+      try {
+        await page.context().setOffline(true);
+        const positions=new Map<number,number>();
+        for (const frame of tl.frames) {
+          if (frame.hd || frame.t<down.t || frame.t>up.t) continue;
+          const data=fs.readFileSync(path.join(dir,'safe',frame.file)).toString('base64');
+          const x=await page.evaluate(async data=>{
+            const image=new Image();
+            image.src='data:image/jpeg;base64,'+data;
+            await image.decode();
+            const canvas=document.createElement('canvas');
+            canvas.width=image.width;
+            canvas.height=image.height;
+            const ctx=canvas.getContext('2d')!;
+            ctx.drawImage(image,0,0);
+            const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+            const scale=image.width/1440;
+            for(let y=Math.round(200*scale);y<400*scale;y+=4){
+              for(let x=Math.round(160*scale);x<730*scale;x++){
+                const p=4*(y*canvas.width+x);
+                if (pixels[p]<130 && pixels[p+1]<110 && pixels[p+2]>205) return x/scale;
+              }
+            }
+            return -1;
+          },data);
+          assert.ok(x>0);
+          if (!positions.has(x)) positions.set(x,frame.t);
+        }
+        const samples=[...positions];
+        const span=samples.at(-1)![0]-samples[0][0];
+        assert.ok(span>315);
+        // Ignore only subpixel easing at the two endpoints. The full trace
+        // is also evaluated independently by the source clock gate below.
+        const moving=samples.filter(([x])=>x>samples[0][0]+2 && x<samples.at(-1)![0]-2);
+        const rate=(moving.length-1)/(moving.at(-1)![1]-moving[0][1]);
+        console.log(JSON.stringify({observedPositions:samples.length,pixelRate:rate,span}));
+        assert.ok(rate>=57);
+      } finally {await page.close();}
+    }
     const edit = buildEditTimeline({ timeline: tl, storyboard: board, storyboardPath: '',
       outDir: tmp, captureDir: dir });
     Object.assign(edit.source, { captureId: tl.captureId });
@@ -81,6 +125,7 @@ try {
     assert.ok(q.director && q.director.peakZoom > 1.1);
     assert.equal(q.director?.passed, true, q.director?.failures.join(', '));
     assert.equal(q.director.drags[0].visible, 1);
+    if (!spatial) assert.equal(q.director.drags[0].source?.passed,true);
     assert.equal(q.director.results, 3);
     assert.ok(q.director.motionFrames > 0);
     const stem = path.join(tmp, 'check');

@@ -20,9 +20,36 @@ export function dragCadence(frames: Plan['frames'], first: number, last: number,
   return {maxHold, stalled};
 }
 
+// Measure changes on the original compositor clock, never the output
+// timeline. Include every interval intersecting the moving pointer, not the
+// intentional holds before the first pixel and after the last one.
+export function sourceCadence(tl:Timeline, step:number) {
+  const events=tl.events.filter(e=>e.step===step);
+  const {start,end}=dragBounds(events);
+  const cursor=events.filter(e=>e.type==='cursor' && e.t>=start.t && e.t<=end.t);
+  const first=cursor.find(e=>Math.hypot(e.x!-start.x!,e.y!-start.y!)>=1);
+  const last=cursor.findLast(e=>Math.hypot(e.x!-end.x!,e.y!-end.y!)>=1);
+  const seen=new Set<string|number>();
+  const timestamps:number[]=[];
+  for (const frame of tl.frames) {
+    if (frame.t<start.t || frame.t>end.t || frame.hd) continue;
+    const key=frame.imageId ?? frame.file;
+    if (seen.has(key) || frame.t<=(timestamps.at(-1)??-Infinity)) continue;
+    seen.add(key);
+    timestamps.push(frame.t);
+  }
+  const invalid={passed:false,images:timestamps.length,sourceFps:0,maxGapMs:null};
+  if (!first || !last || last.t<=first.t || timestamps.length<2) return invalid;
+  const from=Math.min(first.t,timestamps[0]), to=Math.max(last.t,timestamps.at(-1)!);
+  const hz=(timestamps.length-1)/(to-from);
+  let gap=Math.max(timestamps[0]-first.t,last.t-timestamps.at(-1)!);
+  for (let i=1;i<timestamps.length;i++) gap=Math.max(gap,timestamps[i]-timestamps[i-1]);
+  return {passed:hz>=57 && gap<=0.034,images:timestamps.length,sourceFps:round(hz),maxGapMs:round(gap*1000)};
+}
+
 function auditDirector(p: Plan, tl: Timeline, pan: number, zoom: number) {
   const failures = new Set<string>();
-  const drags: {step: number; first: number; last: number; visible: number; maxHold?: number}[] = [];
+  const drags: {step: number; first: number; last: number; visible: number; maxHold?: number; source?: ReturnType<typeof sourceCadence>}[] = [];
   const required: Pick<Check, 'step' | 'track' | 'at' | 'effect'>[] = [];
   const hasMasks = tl.privacy.samples.some(s => s.boxes.length);
   let taps = 0, results = 0;
@@ -90,7 +117,10 @@ function auditDirector(p: Plan, tl: Timeline, pan: number, zoom: number) {
       if (!(visible >= 0.999) || last <= first) failures.add('Incomplete drag at step ' + (seg.step + 1));
       const {maxHold, stalled} = dragCadence(p.frames,first,last,p.fps);
       if (stalled) failures.add('Stalled drag source at step ' + (seg.step + 1));
-      drags.push({ step: seg.step, first, last, visible, maxHold });
+      const spatial=tl.calibration.spatialDrags?.some((s:Options)=>s.step===seg.step);
+      const source=p.fps===60 && tl.mode==='standard' && !spatial ? sourceCadence(tl,seg.step) : undefined;
+      if (source && !source.passed) failures.add('Insufficient live source cadence at step ' + (seg.step + 1));
+      drags.push({ step: seg.step, first, last, visible, maxHold, source });
     }
   }
   if (!(p.stats.coverage >= 0.999)) failures.add('Insufficient source pixels');

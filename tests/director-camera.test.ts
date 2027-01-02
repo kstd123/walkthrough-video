@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { read, root, type Ev, type Timeline } from '../packages/cli/src/common.ts';
 import { compile } from '../packages/cli/src/plan.ts';
-import { quality, deliveryQuality } from '../packages/cli/src/quality.ts';
+import { quality, deliveryQuality, sourceCadence } from '../packages/cli/src/quality.ts';
 import { localModel } from '../packages/cli/src/editor.ts';
 import { projectedBox } from '../packages/cli/src/visual.ts';
 
@@ -86,6 +86,10 @@ test('drag camera includes the entire bow and both endpoints for every pressed f
       { type: 'result', t: 3.4, box: { x: 45, y: 180, w: 777, h: 100 } },
     ]],
   ], 6);
+  assert.equal(sourceCadence(tl,1).passed,false);
+  assert.equal(quality(compile(tl,{},tpl,opts),tl).status,'blocked');
+  tl.frames = Array.from({length:360},(_, idx)=>({idx,file:idx+'.jpg',t:idx/60}));
+  assert.equal(sourceCadence(tl,1).passed,true);
   for (const fps of [30, 60]) for (const aspect of ['16:9', '9:16', '1:1']) {
     const p = compile(tl, {}, tpl, { ...opts, aspect, fps }), q = quality(p, tl);
     assert.equal(q.director?.passed, true, q.director?.failures.join(', '));
@@ -203,4 +207,27 @@ test('a privacy mask cannot satisfy a flat color change', () => {
   tl.privacy.samples = tl.frames.map(f => ({t: f.t, boxes: [e.box!]}));
   const p = compile(tl, {}, tpl, opts);
   assert.ok(quality(p, tl).director?.failures.some(error => error.startsWith('Masked subject')));
+});
+
+test('a live source needs real changes at near 60 Hz throughout the motion',()=>{
+  const drag=recording([[0,'drag',[
+    {type:'drag',state:'start',t:0,x:0,y:0},
+    {type:'cursor',t:0.02,x:1,y:0},
+    {type:'cursor',t:0.98,x:299,y:0},
+    {type:'drag',state:'end',t:1,x:300,y:0},
+  ]]],1.1);
+  const frames=Array.from({length:61},(_,i)=>({t:i/60,idx:i,file:i+'.jpg',imageId:i}));
+  drag.frames=frames;
+  assert.equal(sourceCadence(drag,0).sourceFps,60);
+  assert.ok(sourceCadence(drag,0).passed);
+  drag.frames=frames.map(f=>({...f,imageId:Math.floor(f.idx/3)}));
+  assert.equal(sourceCadence(drag,0).passed,false);
+  drag.frames=frames.filter(f=>f.idx!==18 && f.idx!==19);
+  assert.equal(sourceCadence(drag,0).sourceFps,58);
+  assert.equal(sourceCadence(drag,0).passed,false);
+  drag.frames=frames.slice(20,35);
+  assert.equal(sourceCadence(drag,0).passed,false);
+  drag.frames=frames.map(f=>({...f,hd:f.idx%2===1}));
+  assert.equal(sourceCadence(drag,0).sourceFps,30);
+  assert.equal(sourceCadence(drag,0).passed,false);
 });

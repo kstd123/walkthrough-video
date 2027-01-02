@@ -19,7 +19,7 @@ export function mkdir(dir: string) {
 export type Mode = 'native' | 'standard';
 export type Options = Record<string, any>;
 export type Box = { x: number; y: number; w: number; h: number };
-export type Sample = { t: number; file: string; idx: number; hd?: boolean };
+export type Sample = { t: number; file: string; idx: number; hd?: boolean; imageId?: number };
 export type Point = { x: number; y: number };
 export type Ev = {
   type: string;
