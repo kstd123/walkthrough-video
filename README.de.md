@@ -28,6 +28,10 @@ Ob im Web oder in der App, die KI führt dein Produkt vor und die Kamera setzt e
 
 <a name="showcase"></a>
 
+## Neu in V5
+
+Nenne eine URL und ein Ziel. Der Agent [zeichnet die Interaktion auf und prüft das Ergebnis](skill/references/production.md). Eine Aufnahme lässt sich in vier Sprachen mit lokaler Sprachausgabe exportieren. [PR-Vorschau](action/README.md) · [100-Punkte-Test](docs/benchmark.md)
+
 ## Lumo in Aktion
 
 Quer- und Hochformat stammen aus derselben Webaufnahme. Die mobilen Szenen zeigen anhand des Codes in [Swift](examples/mobile/ios/Lumo.swift) und [Java](examples/mobile/android/LumoActivity.java), wie der Filter ungelesene Nachrichten anzeigt.

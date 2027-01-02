@@ -28,6 +28,10 @@
 
 <a name="showcase"></a><a name="案例展示"></a>
 
+## V5 新功能
+
+给出网址和目标，Agent 会[录制操作并验证结果](skill/references/production.md)。一次录制可导出四种语言，支持本地配音。[预览 PR 变更](action/README.md) · [查看百分制评测标准](docs/benchmark.md)
+
 ## Lumo 样片
 
 网页横竖屏来自同一次录制。移动端根据 [Swift](examples/mobile/ios/Lumo.swift) 和 [Java](examples/mobile/android/LumoActivity.java) 源码重建了点击 Filter 筛选未读消息的过程。

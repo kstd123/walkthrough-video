@@ -28,17 +28,9 @@ From web to mobile, let AI run the demo and the camera tell the story.
 
 <a name="showcase"></a>
 
-## Development preview
+## What's new in V5
 
-This branch adds [verified production and multilingual narration](skill/references/production.md), [pull request workflows](action/README.md) and a [100-point testing protocol](docs/benchmark.md). Use a local build to test these changes. The current npm release and public site do not include this preview.
-
-```sh
-npm ci --ignore-scripts
-npm run build
-node packages/cli/dist/cli.mjs produce https://heroicons.com/ --locale en --lang en,zh-CN,ja,de --voice --out out/tour
-```
-
-Use installed macOS or Windows speech packs for narration. Omit `--voice` for captions alone. See the production guide for a local neural speech server. Inspect the movie, its WebVTT and production.json before sharing.
+Start with a URL and a goal. The agent [records the interaction and checks the result](skill/references/production.md). One take can produce four languages with local narration. [Preview a pull request](action/README.md) or [inspect the 100-point benchmark](docs/benchmark.md).
 
 ## Lumo walkthroughs
 

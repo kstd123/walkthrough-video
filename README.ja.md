@@ -28,6 +28,10 @@ Web からモバイルまで、デモは AI に、演出はカメラにおまか
 
 <a name="showcase"></a><a name="ショーケース"></a>
 
+## V5 の新機能
+
+URL と目的を伝えると、エージェントが[操作を録画して結果を確認](skill/references/production.md)します。1 回の録画から 4 言語で書き出せ、ローカル音声でナレーションを追加できます。[PR プレビュー](action/README.md) · [100 点満点の評価基準](docs/benchmark.md)
+
 ## Lumo の作例
 
 Web の横長と縦長の動画には、同じ録画を使っています。モバイル版では [Swift](examples/mobile/ios/Lumo.swift) と [Java](examples/mobile/android/LumoActivity.java) のコードから、Filter をタップして未読メッセージを絞り込む操作を再現しました。
