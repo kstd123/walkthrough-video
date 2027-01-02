@@ -1,0 +1,128 @@
+{
+  "reviewed": "2027-01-02",
+  "criteria": [
+    [
+      "Auto zoom",
+      "Generate a zoom from a recorded interaction or its target without drawing a keyframe."
+    ],
+    [
+      "Captions",
+      "Add timed captions to the video or its player, including scripted captions."
+    ],
+    [
+      "Portrait cut",
+      "Reframe the same recording for a vertical export after capture."
+    ],
+    [
+      "Webcam",
+      "Record a presenter alongside the screen in one session."
+    ],
+    [
+      "MP4",
+      "Save a local MP4 from the tool."
+    ],
+    [
+      "Share link",
+      "Host a playable video link directly through the product."
+    ]
+  ],
+  "tools": [
+    {
+      "id": "screen-studio",
+      "name": "Screen Studio",
+      "use": "Mac product launches",
+      "note": "Record the screen and presenter together, then follow the pointer with automatic zooms. Switch to a vertical cut for the same launch on social media.",
+      "sources": {
+        "Recording & editing": "https://screen.studio/create/instagram-tutorials",
+        "Export": "https://screen.studio/guide/exporting-the-video",
+        "Hosting": "https://screen.studio/guide/shareable-links"
+      },
+      "checks": [
+        1,
+        1,
+        1,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "tella",
+      "name": "Tella",
+      "use": "Presenter-led tutorials",
+      "note": "Combine your camera and screen, then set the canvas to 9:16. Auto Zoom needs cursor data. Use the desktop recorder or a supported Chrome tab capture for that step.",
+      "sources": {
+        "Auto Zoom": "https://help.tella.com/help/editing/add-a-zoom",
+        "Subtitles": "https://help.tella.com/help/editing/style-subtitles",
+        "Canvas": "https://help.tella.com/help/editing/change-canvas-size",
+        "Capture": "https://help.tella.com/help/recording/choose-what-to-record",
+        "Sharing & export": "https://help.tella.com/help/sharing/share-and-download-a-video"
+      },
+      "checks": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        5
+      ]
+    },
+    {
+      "id": "loom",
+      "name": "Loom",
+      "use": "Team feedback by link",
+      "note": "Record a screen and camera update and share the player link for captions. Check the download before handing it off. Loom says its closed captions are omitted from downloaded MP4s.",
+      "sources": {
+        "Capture": "https://support.atlassian.com/loom/docs/use-looms-different-capture-modes",
+        "Captions": "https://support.atlassian.com/loom/docs/loom-video-transcription-and-closed-captions",
+        "Downloads": "https://support.atlassian.com/loom/docs/download-your-loom-video/",
+        "Sharing": "https://support.atlassian.com/loom/docs/share-your-recording/"
+      },
+      "checks": [
+        null,
+        2,
+        null,
+        1,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "walkthrough-video",
+      "name": "walkthrough-video",
+      "use": "Developer demos from a prompt",
+      "note": "Ask a coding agent to run a demo, then export wide and portrait cuts locally. Captions can come from scripted steps. MP4 depends on codec support, with WebM as a fallback. Arrange hosting separately.",
+      "sources": {
+        "Camera planner": "https://github.com/kstd123/walkthrough-video/blob/v4.1.0/packages/cli/src/plan.ts#L101-L112",
+        "Captions": "https://github.com/kstd123/walkthrough-video/blob/v4.1.0/skill/SKILL.md#L12",
+        "Formats & codecs": "https://github.com/kstd123/walkthrough-video/blob/v4.1.0/README.md#L155-L178"
+      },
+      "checks": [
+        1,
+        2,
+        3,
+        null,
+        3,
+        null
+      ]
+    },
+    {
+      "id": "obs",
+      "name": "OBS Studio",
+      "use": "Live scene control",
+      "note": "Build a scene with a display and webcam, then record to Hybrid MP4. Consider OBS when you want to control the composition during capture. Live mixing and plug-ins fall outside this editing checklist.",
+      "sources": {
+        "Sources": "https://obsproject.com/kb/quick-start-guide",
+        "Recording": "https://obsproject.com/kb/hybrid-mp4"
+      },
+      "checks": [
+        null,
+        null,
+        null,
+        1,
+        2,
+        null
+      ]
+    }
+  ]
+}

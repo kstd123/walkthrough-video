@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    {{head}}
+    <link rel="icon" href="films/mark.svg?v=cat1">
+    <link rel="stylesheet" href="showcase.css?v=cat1">
+    <script defer src="director.js"></script>
+    <script defer src="showcase.js?v=links1"></script>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.2C6 3 7.2 2.5 8.2 3L21 10.8c.9.5.9 1.9 0 2.4L8.2 21c-1 .5-2.2 0-2.2-1.2z"/></symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    </svg>
+    <header>
+      <a class="brand" href="https://github.com/kstd123/walkthrough-video">
+        <img width="31" height="31" alt="" src="films/mark.svg?v=cat1">walkthrough-video
+      </a>
+      <nav aria-label="Main">
+        <a href="#try">Try it</a>
+        <a href="#films">Films</a>
+        <a href="compare/">Compare</a>
+        <a href="https://github.com/kstd123/walkthrough-video">GitHub <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </nav>
+      <a class="mobile-try" href="#try">Try it</a>
+      <a class="install" href="#install">Get the skill</a>
+    </header>
+    <main>
+      <section class="hero" aria-labelledby="headline">
+        <div class="intro">
+          <span class="kicker">Free skill for Codex &amp; Claude Code</span>
+          <h1 id="headline">Film your app.</h1>
+          <p>One sentence. A cinematic product walkthrough.<br><span>For web, iOS and Android.</span></p>
+          <a class="watch" href="watch/social/" data-open="social" aria-haspopup="dialog">
+            <span>“Sync a task across three screens.”</span>
+            <strong><svg aria-hidden="true"><use href="#play"/></svg>Watch 0:15</strong>
+          </a>
+          <a class="browse" href="#films">See all {{total}} films <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a>
+        </div>
+        <div class="portrait">
+          <div class="director">
+            <img alt="A white cat resting its chin on its paws beside a cinema camera." width="2172" height="724" src="films/director.webp" fetchpriority="high">
+            <div class="optics" aria-hidden="true">
+              <div class="iris left"></div>
+              <div class="iris right"></div>
+              <div class="glass"></div>
+              <div class="eyelids"></div>
+              <div class="tally"></div>
+            </div>
+            <button id="cat" aria-label="Make the cat blink" title="Say hello"></button>
+            <a href="watch/social/" data-open="social" id="lens" aria-label="Watch Lumo across devices" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#play"/></svg></a>
+          </div>
+        </div>
+        <noscript><style>.requests,.steps,.sample,#cat{display:none}</style><a href="#films">Browse all films</a></noscript>
+      </section>
+      <section id="try" class="studio panel" aria-labelledby="try-title">
+        <div class="inner">
+          <div class="heads">
+            <h2 id="try-title">You call<br>the shots.</h2>
+            <p>Choose a demo, then jump to any step. Watch the camera follow the action and copy the prompt to try it yourself.</p>
+          </div>
+          <div class="requests" role="group" aria-label="Choose a recorded example">
+            <button data-film="shadcn" aria-pressed="true">Design a theme</button>
+            <button data-film="tldraw" aria-pressed="false">Draw a diagram</button>
+            <button data-film="social" aria-pressed="false">Sync a task</button>
+          </div>
+          <div class="monitor">
+            <div class="monitor-head">
+              <span id="demo-name">shadcn/ui</span>
+              <a id="demo-full" href="watch/shadcn/" data-open="shadcn" aria-haspopup="dialog">Open film <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+            </div>
+            <video id="demo" src="{{demo}}" aria-labelledby="demo-name" aria-describedby="prompt" poster="films/shadcn.webp" controls muted playsinline preload="none"></video>
+            <p id="demo-error" role="alert" hidden>Preview unavailable. Try opening the full film.</p>
+          </div>
+          <div class="steps" role="group" aria-label="Jump to a shot"></div>
+          <div class="sample">
+            <p id="prompt" aria-live="polite"></p>
+            <button data-copy="prompt">Copy prompt</button>
+          </div>
+        </div>
+      </section>
+      <section id="films" class="library panel" aria-labelledby="library-title">
+        <div class="inner">
+          <div class="heads">
+            <h2 id="library-title">The screening<br>room.</h2>
+            <p>Explore product demo videos for web, iOS and Android. Open a film for sound, or use the arrow keys to switch films.</p>
+          </div>
+          <div id="featured">{{featured}}</div>
+          <details id="more">
+            <summary>Film archive <span id="count">{{count}} films</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></svg></summary>
+            <div id="archive">{{archive}}</div>
+          </details>
+        </div>
+      </section>
+      <section id="questions" class="panel" aria-labelledby="faq-title">
+        <div class="inner heads">
+          <div><h2 id="faq-title">Before<br>you roll.</h2>
+            <p style="margin-top:24px"><a href="compare/">Compare five screen recording tools ↗</a></p></div>
+          <div>
+            <details open>
+              <summary>How do I make a product demo video?</summary>
+              <p>Describe what you want to show and point Codex or Claude Code at a running app or a mobile project. Try the built-in Lumo demo first if you want to see the result without setting up an app.</p>
+            </details>
+            <details>
+              <summary>Do I need a phone?</summary>
+              <p>You can build a simulated walkthrough from iOS or Android source and a Git diff. To show what a running app actually does, record it on a simulator, emulator or phone.</p>
+            </details>
+            <details>
+              <summary>Can I change the edit?</summary>
+              <p>Yes. Keep the recording and ask your agent to adjust the timing, camera moves, captions or sound. You can also export the same take in landscape, portrait and square formats.</p>
+            </details>
+            <details>
+              <summary>How much does it cost?</summary>
+              <p>The skill is free and open source under the <a href="https://github.com/kstd123/walkthrough-video/blob/main/LICENSE">MIT license</a>. Your coding agent’s own usage fees may apply.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+      <section class="panel" id="install" aria-labelledby="get-title">
+        <div class="inner">
+          <h2 id="get-title">Your turn.</h2>
+          <p>Run this in your terminal and choose your agent.</p>
+          <div class="command">
+            <code id="command">npx --yes skills@1.12.2 add kstd123/walkthrough-video</code>
+            <button data-copy="command">Copy command</button>
+          </div>
+          <a href="https://github.com/kstd123/walkthrough-video#install">Setup guide <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <h3>In a new chat, try this.</h3>
+          <div class="first">
+            <p id="first-prompt">Use $walkthrough-video to record the built-in Lumo demo in landscape and portrait with click and typing sounds.</p>
+            <button data-copy="first-prompt">Copy first prompt</button>
+          </div>
+        </div>
+      </section>
+      <span id="notice" class="sr-only" role="status"></span>
+    </main>
+    <footer>
+      <a href="https://github.com/kstd123/walkthrough-video">walkthrough-video</a>
+      <a href="https://github.com/kstd123/walkthrough-video#docs">Docs <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      <a href="https://github.com/kstd123/walkthrough-video">GitHub <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+    </footer>
+    <dialog id="player" aria-labelledby="title" aria-describedby="description">
+      <article>
+        <div class="bar">
+          <h2 id="title" aria-live="polite"></h2>
+          <div class="tools">
+            <button id="previous" aria-label="Previous film"><svg aria-hidden="true"><use href="#next"/></svg></button>
+            <button id="next-film" aria-label="Next film"><svg aria-hidden="true"><use href="#next"/></svg></button>
+            <button id="close" aria-label="Close player" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></svg></button>
+          </div>
+        </div>
+        <div class="stage">
+          <video aria-labelledby="title" muted playsinline controls preload="none"></video>
+        </div>
+        <p id="error" role="alert" hidden>Playback failed. Try opening the MP4 directly.</p>
+        <div class="bar info">
+          <span id="facts"></span>
+          <div class="tools">
+            <button id="sound" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 9h4l5-4v14l-5-4H3z"/>
+                <path class="mute" d="m16 9 6 6m0-6-6 6"/>
+                <path class="volume" d="M16 8q4 4 0 8M19 5q7 7 0 14"/>
+              </svg><span>Enable sound</span>
+            </button>
+            <a id="file" target="_blank" rel="noopener">Open MP4 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+        </div>
+        <p id="description"></p>
+        <p id="source"></p>
+      </article>
+    </dialog>
+  </body>
+</html>

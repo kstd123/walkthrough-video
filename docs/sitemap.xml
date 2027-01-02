@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+  <url><loc>https://kstd123.github.io/walkthrough-video/</loc></url>
+  <url><loc>https://kstd123.github.io/walkthrough-video/compare/</loc></url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/social/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/lumo-sync.webp</video:thumbnail_loc>
+      <video:title>Lumo across devices</video:title>
+      <video:description>Create a high-priority task on the web, watch both phones update, then open it on iOS.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/37259c640d12864097f5328ab6b79de45a79231b/films/lumo-sync.mp4</video:content_loc>
+      <video:duration>15</video:duration>
+      <video:publication_date>2026-12-31T11:55:46+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/shadcn/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/shadcn.webp</video:thumbnail_loc>
+      <video:title>Build a theme in shadcn/ui</video:title>
+      <video:description>Try three colors, round the corners, switch to dark mode and copy the theme CSS.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/37259c640d12864097f5328ab6b79de45a79231b/films/shadcn.mp4</video:content_loc>
+      <video:duration>17</video:duration>
+      <video:publication_date>2026-12-31T11:55:46+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/tldraw/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/tldraw.webp</video:thumbnail_loc>
+      <video:title>Draw an architecture diagram in tldraw</video:title>
+      <video:description>Connect a web app, an API server and a database, then zoom out to see the whole system.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/37259c640d12864097f5328ab6b79de45a79231b/films/tldraw.mp4</video:content_loc>
+      <video:duration>18</video:duration>
+      <video:publication_date>2026-12-31T11:55:46+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/radix/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/radix.webp</video:thumbnail_loc>
+      <video:title>Restyle a page in Radix Themes</video:title>
+      <video:description>Choose an accent color, soften the corners, preview dark mode and copy the theme configuration.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/380b2dcd64a151728d3103aadf5163e955c000ae/films/radix.mp4</video:content_loc>
+      <video:duration>11</video:duration>
+      <video:publication_date>2026-12-31T15:34:20+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/react-flow/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/react-flow.webp</video:thumbnail_loc>
+      <video:title>Rearrange a graph in React Flow</video:title>
+      <video:description>Drag three nodes into place, connect a new branch and fit the finished graph in view.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/380b2dcd64a151728d3103aadf5163e955c000ae/films/react-flow.mp4</video:content_loc>
+      <video:duration>21</video:duration>
+      <video:publication_date>2026-12-31T15:34:20+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/convex/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/convex.webp</video:thumbnail_loc>
+      <video:title>Watch a message arrive on iOS and Android</video:title>
+      <video:description>Send a launch update from the web and watch the same message appear on both mobile clients.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/380b2dcd64a151728d3103aadf5163e955c000ae/films/convex.mp4</video:content_loc>
+      <video:duration>13</video:duration>
+      <video:publication_date>2026-12-31T15:34:20+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/grafana/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/grafana.webp</video:thumbnail_loc>
+      <video:title>Grafana Play · Change the time range</video:title>
+      <video:description>Change the time window on a Grafana Play dashboard and follow the graphs as they redraw for the new interval.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/02-grafana-play.mp4</video:content_loc>
+      <video:duration>19</video:duration>
+      <video:publication_date>2026-12-24T14:42:13+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/excalidraw/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/excalidraw.webp</video:thumbnail_loc>
+      <video:title>Excalidraw · Connect two nodes</video:title>
+      <video:description>Build two nodes on a blank Excalidraw canvas, label them and draw an arrow between them.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/04-excalidraw-whiteboard.mp4</video:content_loc>
+      <video:duration>28</video:duration>
+      <video:publication_date>2026-12-24T14:42:13+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/hoppscotch/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/hoppscotch.webp</video:thumbnail_loc>
+      <video:title>Hoppscotch · Inspect a JSON response</video:title>
+      <video:description>Send a GET request in Hoppscotch and move from the endpoint to the JSON returned in the response panel.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/03-hoppscotch-api.mp4</video:content_loc>
+      <video:duration>18</video:duration>
+      <video:publication_date>2026-12-24T14:42:13+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/plausible/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/plausible.webp</video:thumbnail_loc>
+      <video:title>Plausible · Filter traffic by source</video:title>
+      <video:description>Pick a referral source in Plausible and see how the filter changes the traffic shown on the dashboard.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/01-plausible-analytics.mp4</video:content_loc>
+      <video:duration>20</video:duration>
+      <video:publication_date>2026-12-24T14:42:13+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/github/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/github.webp</video:thumbnail_loc>
+      <video:title>GitHub Issues · Find an issue</video:title>
+      <video:description>Narrow down a list of GitHub issues and follow the cursor to the matching result.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/05-github-issues.mp4</video:content_loc>
+      <video:duration>20</video:duration>
+      <video:publication_date>2026-12-24T14:42:13+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/tailwind/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/tailwind.webp</video:thumbnail_loc>
+      <video:title>Tailwind Play · Build a button</video:title>
+      <video:description>Edit a button in Tailwind Play and compare the utility classes in the editor with the rendered preview.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/saas/06-tailwind-play.mp4</video:content_loc>
+      <video:duration>23</video:duration>
+      <video:publication_date>2026-12-24T14:42:13+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/lumo/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/lumo.webp</video:thumbnail_loc>
+      <video:title>Lumo Tasks · Create a task and find it in 16:9</video:title>
+      <video:description>Create and search for a task in Lumo. This wide cut keeps the surrounding desktop layout in view. Compare the same take in portrait.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/en/lumo-16x9.mp4</video:content_loc>
+      <video:duration>18</video:duration>
+      <video:publication_date>2026-12-25T17:49:36+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/lumo-portrait/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/lumo-portrait.webp</video:thumbnail_loc>
+      <video:title>Lumo Tasks · Create a task and find it in 9:16</video:title>
+      <video:description>Follow the task form and search results in a vertical crop. Compare this phone-sized edit with the full-width recording.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/1a6c365b917eb48251082a3a2156282a893cb543/lumo/en/lumo-9x16.mp4</video:content_loc>
+      <video:duration>18</video:duration>
+      <video:publication_date>2026-12-25T17:49:36+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/keynote/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/keynote.webp</video:thumbnail_loc>
+      <video:title>Keynote Minimal · Lumo Tasks in 16:9</video:title>
+      <video:description>Watch the task workflow on a neutral canvas. Notice how the camera draws attention to the active control without a colorful backdrop.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/keynote-minimal_16x9.mp4</video:content_loc>
+      <video:duration>27</video:duration>
+      <video:publication_date>2026-12-24T15:04:17+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/gradient/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/gradient.webp</video:thumbnail_loc>
+      <video:title>Gradient Launch · Lumo Tasks in 16:9</video:title>
+      <video:description>See the Lumo task flow against a color gradient. Compare the wide framing with the square version before choosing a launch video layout.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/gradient-launch_16x9.mp4</video:content_loc>
+      <video:duration>27</video:duration>
+      <video:publication_date>2026-12-24T15:04:17+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/dark/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/dark.webp</video:thumbnail_loc>
+      <video:title>Dark Devtool · Lumo Tasks in 16:9</video:title>
+      <video:description>See how a dark surround separates the task window from its background and draws attention to controls inside the app.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/dark-devtool_16x9.mp4</video:content_loc>
+      <video:duration>27</video:duration>
+      <video:publication_date>2026-12-24T15:04:17+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/editorial/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/editorial.webp</video:thumbnail_loc>
+      <video:title>Editorial Warm · Lumo Tasks in 16:9</video:title>
+      <video:description>Preview the Lumo task workflow with a warm editorial background. Compare the contrast around the app window with Dark Devtool.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/editorial-warm_16x9.mp4</video:content_loc>
+      <video:duration>28</video:duration>
+      <video:publication_date>2026-12-24T15:04:17+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/material/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/material.webp</video:thumbnail_loc>
+      <video:title>Material Light · Lumo Tasks in 16:9</video:title>
+      <video:description>Follow the Lumo task workflow on a light background and compare the window framing with the Keynote Minimal edit.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/material-light_16x9.mp4</video:content_loc>
+      <video:duration>27</video:duration>
+      <video:publication_date>2026-12-24T15:04:17+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/social-vertical/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/social-vertical.webp</video:thumbnail_loc>
+      <video:title>Social Vertical · Lumo Tasks in 9:16</video:title>
+      <video:description>See how the camera keeps task controls visible in a narrow vertical frame made for a phone feed.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/social-vertical_9x16.mp4</video:content_loc>
+      <video:duration>26</video:duration>
+      <video:publication_date>2026-12-24T15:04:17+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/keynote-square/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/keynote-square.webp</video:thumbnail_loc>
+      <video:title>Keynote Minimal · Lumo Tasks in 1:1</video:title>
+      <video:description>Compare the square crop of the Lumo task demo with the wide Keynote Minimal version. Watch how much space remains around the active field.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/aspects/keynote-minimal_1x1.mp4</video:content_loc>
+      <video:duration>27</video:duration>
+      <video:publication_date>2026-12-24T15:04:17+08:00</video:publication_date>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://kstd123.github.io/walkthrough-video/watch/gradient-square/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://kstd123.github.io/walkthrough-video/films/gradient-square.webp</video:thumbnail_loc>
+      <video:title>Gradient Launch · Lumo Tasks in 1:1</video:title>
+      <video:description>Watch the Lumo task demo in a square frame with a gradient surround. Compare the margins with the widescreen launch cut.</video:description>
+      <video:content_loc>https://raw.githubusercontent.com/kstd123/walkthrough-video/919d3dded992a58a0702e61a89eedc636170c989/showcase/aspects/gradient-launch_1x1.mp4</video:content_loc>
+      <video:duration>27</video:duration>
+      <video:publication_date>2026-12-24T15:04:17+08:00</video:publication_date>
+    </video:video>
+  </url>
+</urlset>

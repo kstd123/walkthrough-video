@@ -1,0 +1,76 @@
+@font-face{font-family:Inter;src:url(fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{font:16px/1.5 Inter,system-ui,sans-serif;background:#070707;color:#fff;letter-spacing:-.024em;--cream:#faf3e3;--sun:#ffda72}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,h3,p,ol,dd{margin:0}
+a{color:inherit;text-underline-offset:.22em}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid #9676ff;outline-offset:3px}
+header,footer,.bar,.links,.brand,.picks,.sources,.checks{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer,main{width:min(100% - 40px,1040px);margin-inline:auto}
+header,footer{padding:25px 0;font-weight:550;font-size:15px}
+header a,footer a,.bar button{text-decoration:none}
+header a:hover,footer a:hover{text-decoration:underline}
+.brand{font-size:20px;font-weight:720;letter-spacing:-.05em;gap:9px}
+footer{border-top:1px solid #ffffff45;margin-top:64px}
+h1,h2,h3{font-weight:620;letter-spacing:-.06em;line-height:1.01;text-wrap:balance}
+h1{font-size:clamp(38px,7.2vw,86px);margin:16px 0 24px}
+h2{font-size:clamp(28px,4vw,46px)}
+h3{font-size:clamp(22px,2.8vw,32px)}
+p{max-width:68ch;text-wrap:pretty}
+.eyebrow{color:var(--sun);font-weight:600;font-size:14px}
+.mast{padding:clamp(28px,5vw,72px) 0 38px}
+.mast h1{letter-spacing:-.066em}
+.mast p:nth-of-type(2){font-size:clamp(18px,2vw,23px);max-width:51ch}
+.disclosure{margin-top:1em;font-size:14px;color:#c5c5c5;max-width:none}
+.disclosure a{color:white;white-space:nowrap}
+.board,#method{background:var(--cream);border-radius:26px;color:#261d14;padding:clamp(18px,4vw,50px)}
+.board p{font-size:14px;color:#56493d;max-width:none}
+.picks,.checks,.sources{flex-wrap:wrap;justify-content:flex-start;gap:8px}
+.picks{margin:26px 0 14px}
+button{cursor:pointer;font:inherit;font-size:14px;font-weight:580;border:1px solid #261d1477;color:inherit;background:transparent;border-radius:30px;padding:10px 15px}
+button[aria-pressed=true]{background:#261d14;color:white}
+button[aria-pressed=true]::before{content:"✓ ";color:var(--sun)}
+#reset{padding:6px 0 6px 6px;border:none;text-decoration:underline;text-underline-offset:.2em}
+ol{list-style:none;padding:0;margin:20px 0;border-bottom:1px solid #261d1438}
+li{display:grid;grid-template-columns:2.5em 1fr auto;align-items:baseline;column-gap:10px;border-top:1px solid #261d1438;padding:22px 0}
+li>a,li strong{font-weight:660;font-size:clamp(20px,2.6vw,29px);letter-spacing:-.05em;text-decoration:none;line-height:1.13}
+li>a:hover{text-decoration:underline}
+li>a span{font-size:.72em}
+li strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+.rank{font-weight:620;align-self:start;background:var(--sun);border-radius:9px;padding:4px;text-align:center}
+.use{grid-column:2/-1;color:#56493d;margin-top:4px}
+.checks{grid-column:2/-1;margin-top:14px;gap:6px 20px;font-size:14px}
+.checks span{color:#746354}
+.notes{padding:clamp(48px,7vw,82px) 0}
+.notes h2{margin-bottom:32px}
+.notes article{border-top:1px solid #ffffff45;display:grid;gap:22px;grid-template-columns:1fr 2fr;padding:30px 0;scroll-margin-top:12px}
+.notes article:target h3,.sources a,.links a{color:var(--sun)}
+.notes p,.film-page>p:not(.eyebrow){color:#d6d6d6;font-size:18px}
+.sources{font-size:14px;gap:8px 20px;margin-top:16px}
+#method{background:var(--sun)}
+#method p{max-width:78ch;margin-top:22px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:14px 24px;margin:28px 0}
+dt{font-weight:680}
+.film-page{padding-top:20px}
+.film-page h1{font-size:clamp(30px,4.2vw,52px)}
+video{background:#000;width:100%;height:min(63svh,calc((100vw - 40px)*.5625),585px);object-fit:contain;border-radius:18px;margin-bottom:26px}
+.links{margin:24px 0;flex-wrap:wrap}
+@media(max-width:700px){
+  header,footer{font-size:13px}
+  .brand{font-size:16px;gap:6px}
+  .brand img{width:25px;height:25px}
+  .board,#method{margin-inline:-10px;border-radius:18px}
+  .bar h2{font-size:25px}
+  .notes article{grid-template-columns:1fr;gap:12px}
+  li{grid-template-columns:30px minmax(0,1fr) auto;column-gap:7px}
+  li>a{font-size:clamp(16px,4.8vw,21px);overflow-wrap:anywhere}
+  li strong{font-size:17px}
+  .rank,.board p,.use,.checks,button{font-size:13px}
+  .checks{grid-column:1/-1;gap:10px 16px}
+  .picks button{padding:10px 12px}
+  dl{grid-template-columns:1fr;gap:4px}
+  dd{margin-bottom:12px}
+  video{border-radius:10px}
+  video[data-ratio="9:16"]{height:60svh}
+}
