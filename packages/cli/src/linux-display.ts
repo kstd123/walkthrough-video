@@ -70,6 +70,9 @@ export async function privateDisplay(view:Size) {
       env:{...process.env,DISPLAY:display,XAUTHORITY:auth},headless:false,
       handleSIGINT:false,handleSIGTERM:false,
       args:['--hide-scrollbars','--disable-translate','--disable-gpu','--ozone-platform=x11',
+        // Xvfb has no physical vsync. Present completed paints immediately,
+        // instead of losing fast input to a second synthetic refresh clock.
+        '--disable-frame-rate-limit',
         '--window-position=0,0','--window-size='+(view.width+70)+','+(view.height+240),
         '--force-device-scale-factor=2'],
     });

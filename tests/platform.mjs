@@ -129,3 +129,5 @@ if (process.platform==='linux' && process.env.GITHUB_ACTIONS)
   execFileSync(process.execPath,['tests/director-camera-browser.ts'],{
     stdio:'inherit',env:{...process.env,WV_OFFLINE:'1'}
   });
+if(process.env.GITHUB_ACTIONS && process.platform==='darwin' && process.arch==='arm64')
+  await import('./display-mac-probe.mjs');
