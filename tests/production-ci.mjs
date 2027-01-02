@@ -9,6 +9,6 @@ if (process.platform==='linux') run('tests/action-preview.ts');
 if (process.platform==='linux' || (process.platform==='darwin' && process.arch==='arm64')) {
   run('--test','tests/gestures.test.ts','tests/mobile-observe.test.ts');
   run('tests/director-browser.ts');
-  run('tests/director-camera-browser.ts');
+  run('tests/director-camera-browser.ts', ...(process.platform==='darwin' ? ['--compact'] : []));
   run('tests/multicam-browser.ts');
 }

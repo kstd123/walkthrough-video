@@ -15,10 +15,19 @@ import { render } from '../packages/cli/src/render.ts';
 import { quality, deliveryQuality } from '../packages/cli/src/quality.ts';
 import { buildEditTimeline } from '../packages/cli/src/timeline.mjs';
 
+// Keep the full desktop test available. A software-rendered CI VM can
+// saturate when reading a 2880x1800 surface twice during a drag. The
+// compact fixture keeps the same 800px target, drag distance and frame
+// budget, while the capture reads 1800x1200 pixels at 2x device scale.
+const compact = process.argv.includes('--compact');
+const viewport = compact ? { width: 900, height: 600 } : { width: 1440, height: 900 };
 const fixture = `<!doctype html><style>
 body {font: 22px sans-serif; margin:80px; background:linear-gradient(120deg,#eef,#fff)}
 #zone {width:800px; height:320px; background:repeating-linear-gradient(112deg,#fcfbff 0px 30px,#bdc8fc 32px 34px)}
 #position {position:relative; top:100px; left:190px; width:150px; padding:8px; background:#6343ff; color:white}
+@media(max-width:900px) {
+  body{margin:20px} h1{margin:0;font-size:30px} p{margin:8px 0}
+}
 </style><h1>Pointer path</h1>
 <div id="zone"><div id="position">Position</div></div><p>Waiting</p>
 <button id="paint">Paint</button><div id="fill" style="width:150px;height:110px;background:white"></div>
@@ -36,7 +45,7 @@ try {
     const dir = mkdir(path.join(tmp, 'source'));
     const opts = { 'no-cards': true, 'no-trim': true, aspect: '16:9', fps: 60, sfx: true };
     const { tl, board } = await record({
-      directed: true, viewport: { width: 1440, height: 900 }, title: 'Pointer path',
+      directed: true, viewport, title: 'Pointer path',
       url: 'http://127.0.0.1:45678/', endHoldMs: 1900,
       steps: [
         { action: 'wait', ms: 1600 },
@@ -56,6 +65,11 @@ try {
     Object.assign(edit.source, { captureId: tl.captureId });
     const plan = compile(tl, edit, read(root + '/templates/keynote-minimal.json'), opts);
     const q = quality(plan, tl);
+    console.log(JSON.stringify({ viewport, capture: tl.capture, samples: tl.calibration.dragSampling,
+      drags: q.director?.drags, failures: q.director?.failures }));
+    assert.equal(plan.fps, 60);
+    assert.deepEqual([plan.width,plan.height], [1920,1080]);
+    assert.ok(q.director && q.director.peakZoom > 1.1);
     assert.equal(q.director?.passed, true, q.director?.failures.join(', '));
     assert.equal(q.director.drags[0].visible, 1);
     assert.equal(q.director.results, 3);
