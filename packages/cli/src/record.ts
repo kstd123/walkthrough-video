@@ -8,8 +8,12 @@ import { visibility } from './visibility.ts';
 import { autoPacing } from './pacing.ts';
 import { sessionBrowser } from './browser.ts';
 import { type Page, type Locator } from 'playwright-core';
+import { createGestures, installClipboard, type GestureProof } from './gestures.ts';
 import { ensureServer, stopServer } from './serve.mjs';
 import { planFromTask } from './auto.mjs';
+import { bindOpportunity, openProduct, confirmProduct, sectionDistance, positionControl, outcomeCaption } from './url-tour.ts';
+import { assertOpportunity, validateEntryUrl } from './url-guard.ts';
+import { captureView, verifyOutcome, type ViewEvidence } from './url-outcome.ts';
 import { assertTaskSafe, controlSignals, unsafeAction } from './safety.mjs';
 import { publicCopy, scanPrivacyInPage } from './privacy.mjs';
 import { acquire, extractNative, seal, suppressBrowserTranslation } from './source.ts';
@@ -140,11 +144,29 @@ export function captureLayout(board: Options, opts: Options, mode: string) {
   return { viewport, windowSize, zoom };
 }
 
-export async function record(input: Options, dir: string, base: string, opts: Options) {
+export type RecordHooks = {
+  prepare?: (page: Page) => Promise<void>;
+  start?: (epochMs: number, timeline: Timeline) => Promise<void>;
+  beforeStep?: (index: number) => Promise<void>;
+  afterStep?: (index: number, step: Options, result?: GestureProof) => Promise<void>;
+  finish?: () => Promise<void>;
+};
+
+export async function record(input: Options, dir: string, base: string, opts: Options, hooks?: RecordHooks) {
   let board = input;
   if (opts.task) assertTaskSafe(opts.task);
-  const automated = !!(opts.task || board.auto || opts._?.[0] === 'launch');
-  const requested = String(opts.mode || 'auto'),
+  const tour = board.urlTour === true;
+  const directed = board.directed === true;
+  if (directed && (!hooks || tour || opts.task || board.startPath || board.serve || board.privacy === false ||
+      opts.mode === 'native' || process.env.WV_LOCAL_ORIGIN))
+    throw Error('Directed gestures require the reviewed, isolated director workflow');
+  if (tour) {
+    if (opts.task || board.serve || process.env.WV_LOCAL_ORIGIN || opts.mode === 'native' || board.privacy === false)
+      throw Error('URL walkthroughs require isolated standard capture with privacy enabled.');
+    validateEntryUrl(board.url);
+  }
+  const automated = !!(tour || opts.task || board.auto || opts._?.[0] === 'launch');
+  const requested = tour || directed ? 'standard' : String(opts.mode || 'auto'),
     raw =
       requested === 'standard'
         ? { helper: false, metal: false, permission: false, displays: 0, reason: '' }
@@ -173,7 +195,8 @@ export async function record(input: Options, dir: string, base: string, opts: Op
     privacy: { enabled: board.privacy !== false, samples: [] },
   };
   assertLocalTarget(board.url, board.serve);
-  const server = board.url.startsWith('file:') ? null : await ensureServer(board, base);
+  // Never probe an untrusted URL outside the guarded context, even for a health check.
+  const server = tour || directed || board.url.startsWith('file:') ? null : await ensureServer(board, base);
   let browser: import('playwright-core').BrowserContext | import('playwright-core').Browser | undefined,
     source: Awaited<ReturnType<typeof acquire>> | undefined,
     timer: NodeJS.Timeout | undefined;
@@ -231,12 +254,15 @@ export async function record(input: Options, dir: string, base: string, opts: Op
       browser = await standard.newContext({
         ...localOptions(),
         viewport: vp,
+        ...(tour || directed ? { serviceWorkers: 'block' as const } : {}),
         deviceScaleFactor: 2 * zoom,
         acceptDownloads: false,
       });
       page = await browser.newPage();
     }
     await guardContext(page.context());
+    if (directed) await installClipboard(page);
+    await hooks?.prepare?.(page);
     const dpr = await page.evaluate(() => devicePixelRatio);
     const inputScale = mode === 'native' ? zoom : 1;
     await page.addInitScript(() => {
@@ -259,12 +285,18 @@ export async function record(input: Options, dir: string, base: string, opts: Op
     if (mode === 'native') await page.addInitScript(suppressBrowserTranslation);
     const pace = !!opts.task && tl.mode === 'standard' && !opts['no-trim'] && !board.realtime;
     const pause = autoPacing(page, tl, pace);
-    await page.goto(board.startPath ? new URL(board.startPath, board.url).href : board.url, {
-      waitUntil: 'load',
+    if (tour) {
+      page.setDefaultTimeout(4500);
+      await openProduct(page, board.url);
+      await confirmProduct(page, board.privacy);
+    } else await page.goto(board.startPath ? new URL(board.startPath, board.url).href : board.url, {
+      waitUntil: directed ? 'domcontentloaded' : 'load',
     });
+    if (directed) await page.evaluate(() =>
+      Promise.race([document.fonts.ready.then(() => {}), new Promise<void>(done => setTimeout(done, 1500))]));
     // Auto already opens with a 1.4 s observed reading step. Start the frame
     // stream during that interval so readiness and capture setup can overlap.
-    if (!pace || board.settleMs != null) await page.waitForTimeout(board.settleMs ?? 400);
+    if (!tour && (!pace || board.settleMs != null)) await page.waitForTimeout(board.settleMs ?? 400);
     const offsets = await clock(page);
     const title = await page.title();
     try {
@@ -306,6 +338,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
     await scan();
     if (tl.privacy.samples.length) tl.privacy.samples[0].t = 0;
     timer = setInterval(scan, 85);
+    await hooks?.start?.(start, tl);
     async function anchor() {
       if (tl.mode !== 'standard' || opts['no-anchors'] || tl.capture.width >= vp.width * dpr) return;
       const t = time();
@@ -319,6 +352,13 @@ export async function record(input: Options, dir: string, base: string, opts: Op
     await anchor();
     let pos = { x: vp.width * 0.63, y: vp.height * 0.75 };
     tl.events.push({ type: 'cursor', t: 0, step: -1, ...pos });
+    const gesture = directed ? createGestures(page, {
+      viewport: vp, now: time, inputScale, masks: board.privacy?.selectors,
+      emit: event => {
+        if (event.type==='drag' && source && 'drag' in source) source.drag?.(event.state==='start');
+        tl.events.push(event);
+      },
+    }) : undefined;
     let prevPanel: Box | undefined;
     const subjects = new Map<string, number>();
     async function run(s: Options) {
@@ -376,10 +416,33 @@ export async function record(input: Options, dir: string, base: string, opts: Op
         source!.check();
         if (privacyError) throw privacyError;
         if (s.uncertain) throw Error('Unresolved action, review before recording');
+        await hooks?.beforeStep?.(i);
         if (s.caption || action === 'caption')
           log('caption', { text: String(action === 'caption' ? (s.text ?? s.caption) : s.caption) });
+        let before: ViewEvidence | undefined;
+        const opportunity = tour && s.opportunity
+          ? await bindOpportunity(page, s.opportunity, board.privacy) : undefined;
+        if (tour && !['wait', 'caption'].includes(action)) {
+          if (!opportunity || action !== (opportunity.kind === 'section' ? 'scroll' :
+              opportunity.kind === 'search' ? 'type' : 'click') || s.nth != null || s.clear || s.enter)
+            throw Error('The action differs from the observed URL plan.');
+          delete s.confirmed;
+          if (action === 'scroll') {
+            delete s.target;
+            s.y = await sectionDistance(page, opportunity);
+            before = await captureView(page, board.privacy);
+          } else {
+            await positionControl(page, opportunity, true);
+            s.target = opportunity.target;
+            if (action === 'type') s.text = opportunity.term;
+          }
+        }
         const selection = s.target || s[action];
-        if (['click', 'hover', 'type', 'clear', 'drag'].includes(action)) {
+        let proof: GestureProof | undefined;
+        if (gesture && action !== 'wait') {
+          proof = await gesture(s, i);
+          if (proof) await anchor();
+        } else if (['click', 'hover', 'type', 'clear', 'drag'].includes(action)) {
           const loc = target(selection);
           await loc.waitFor({ state: 'visible', timeout: s.timeoutMs ?? 6000 });
           await loc.scrollIntoViewIfNeeded();
@@ -432,6 +495,10 @@ export async function record(input: Options, dir: string, base: string, opts: Op
             if (automated && s.freshResult && s.resultText &&
                 await textResults(page, s.resultText, true, automated).count())
               throw Error('Expected a new, unique result. This label is already visible. No submit was attempted.');
+            if (opportunity) {
+              await assertOpportunity(page, opportunity);
+              before = await captureView(page, board.privacy);
+            }
             const down = time();
             await page.mouse.down();
             const event = await page.evaluate(() => (window as any).__wvClick).catch(() => null);
@@ -440,6 +507,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
             await wait(60);
             await page.mouse.up();
             if (action === 'type') {
+              if (opportunity) await assertOpportunity(page, opportunity);
               if (s.clear) await loc.fill('');
               log('typing', { state: 'start' });
               await loc.pressSequentially(String(s.text ?? s.type), { delay: s.delay ?? 68 });
@@ -495,7 +563,23 @@ export async function record(input: Options, dir: string, base: string, opts: Op
           else await wait(ms);
         }
         else throw Error('Unsupported action ' + action);
-        if (!['scene', 'caption', 'wait'].includes(action)) {
+        if (opportunity && before) {
+          const observed = await verifyOutcome(page, before, opportunity, opportunity.kind === 'link' ? 5500 : 3000);
+          await confirmProduct(page, board.privacy);
+          if (s.expectedProof !== observed.proof && opportunity.kind !== 'search')
+            throw Error('The recorded interaction did not reproduce the expected result.');
+          s.confirmed = { proof: observed.proof, result: observed.label };
+          const next = board.steps[i + 1];
+          if (next?.action === 'wait') next.caption = outcomeCaption(board.lang, opportunity, observed.label);
+          const tight = observed.box.w < vp.width * 0.44 && observed.box.h < vp.height * 0.4;
+          log('result', { box: observed.box, confidence: 'high', subject: 'result',
+            // A viewport-wide search box may need no zoom while typing.
+            // Direct the camera independently once the actual match is visible.
+            ...(opportunity.kind === 'search' && tight && !opts.aspect?.includes('9:16') ? { zoom: 1.45 } : {}),
+            ...(opportunity.kind === 'search' ? { kind: 'filter' } : {}) });
+          await anchor();
+          await wait(720);
+        } else if (!directed && !['scene', 'caption', 'wait'].includes(action)) {
           const text = s.resultText || s.searchText;
           const exact = text && !s.result ? textResults(page, text, true, automated) : undefined;
           let match: Ev['match'] = s.result ? 'selector' : s.resultText ? 'exact' : 'fragment';
@@ -574,10 +658,11 @@ export async function record(input: Options, dir: string, base: string, opts: Op
           }
           prevPanel = panel;
         }
-        if (s.zoomOut) log('zoomout');
+        if (s.zoomOut || (directed && i === board.steps.length - 1)) log('zoomout');
         const size = await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio]);
         if (size[0] !== vp.width || size[1] !== vp.height || size[2] !== dpr)
           throw Error('Viewport changed, calibration invalid');
+        await hooks?.afterStep?.(i, s, proof);
         step.ok = true;
       } catch (e) {
         step.error = (e as Error).message.split('\n')[0];
@@ -625,6 +710,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
     } else for (const s of board.steps) await run(s);
     if (board.endHoldMs != null || !pace) await wait(board.endHoldMs ?? 1100);
     else await pause(tl.steps.at(-1)!, 1100);
+    await hooks?.finish?.();
     tl.calibration.endClock = await clock(page);
     if (Math.abs(tl.calibration.startClock.offset - tl.calibration.endClock.offset) > 16.7)
       throw Error('Clock calibration drift exceeds one frame');
@@ -642,6 +728,8 @@ export async function record(input: Options, dir: string, base: string, opts: Op
       outro: board.outro,
       i18n: board.i18n,
       lang: board.lang,
+      ...(tour ? { urlTour: true } : {}),
+      ...(directed ? { directed: true } : {}),
     };
     if (tl.mode === 'native') {
       const ids = await extractNative(dir);

@@ -7,6 +7,7 @@ import { parseArgs } from 'node:util';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { exampleSource } from './example-sources.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -70,8 +71,7 @@ for (const locale of languages) {
     const planned = [];
     const common = ['--locale', locale, '--fps', '60', '--format', 'mp4', '--no-preview'];
     for (const platform of ['ios', 'android']) {
-      const file = platform === 'android' ? 'LumoActivity.java' : 'Lumo.swift';
-      const source = path.join(root, 'examples/mobile', platform, file);
+      const source = path.join(root, 'examples/mobile', exampleSource(platform));
       const recipe = read(path.join(examples, platform + '.json'));
       const step = recipe.steps[0];
       Object.assign(step.guide, strings.guide);

@@ -2,6 +2,7 @@ import { resultMeter } from './visual.ts';
 import { studioMeter } from './studio/meter.ts';
 import { decodeMobile } from './mobile/decode.ts';
 import { configureFilmFonts } from './canvas-film.ts';
+import { paintMulticam, type MultiJob } from './multicam-film.ts';
 import { encode, probe } from './encode.ts';
 import { decode } from './verify.ts';
 import { animator } from './animation.ts';
@@ -30,6 +31,10 @@ const bitmap = async (file: string) => createImageBitmap(await (await get(file))
 export const renderer = {
   probe,
   decodeMobile,
+  async multicam(job: MultiJob) {
+    await configureFilmFonts();
+    return paintMulticam(job, bitmap, send);
+  },
   async encode(plan: Plan, opts: Delivery) {
     await configureFilmFonts();
     return encode(plan, opts, {

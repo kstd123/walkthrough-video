@@ -9,7 +9,11 @@ import { copy, resolveLocale } from './locale.ts';
 import { splitClauses, detectIntent } from './auto.mjs';
 import { mergePrivacy } from './privacy.mjs';
 import { checkPreviewFlags } from './safety.mjs';
-import { record } from './record.ts';
+import { record, captureLayout } from './record.ts';
+import { directorOptions } from './director-plan.ts';
+import { inspectDirection } from './director-view.ts';
+import { directorBoard, filmDirection } from './director.ts';
+import { prepareTour, urlOptions } from './url-tour.ts';
 import {
   validateMobileFlags,
   mobileDoctor,
@@ -63,8 +67,9 @@ export function parse(args: string[]) {
       continue;
     }
     const [key, ...rest] = s.slice(2).split('=');
+    if (key === 'url' && Object.hasOwn(opts, key)) throw Error('Provide only one URL.');
     if (
-      (args[0] === 'mobile' || args[0] === 'studio') &&
+      (args[0] === 'mobile' || args[0] === 'studio' || args[0] === 'direct') &&
       (Object.hasOwn(opts, key) || key === '__proto__' || (flags.includes(key) && rest.length))
     )
       throw Error('Use each ' + args[0] + ' option once and pass boolean flags without a value');
@@ -188,10 +193,28 @@ async function run(args: string[]) {
   const opts = parse(args);
   if (opts.sfx && !opts['no-sfx']) opts['no-sfx'] = false;
   let [cmd, file] = opts._ as string[];
+  if (/^--url(?:=|$)/.test(args[0]) && cmd)
+    throw Error('Provide only one URL, or put the command first.');
+  if (/^https?:\/\//i.test(cmd) || (!cmd && opts.url)) {
+    if (cmd && (opts.url || opts._.length !== 1)) throw Error('Provide only one URL.');
+    opts.url ??= cmd;
+    opts._ = ['auto'];
+    cmd = 'auto';
+  }
+  if (opts['plan-only'] && !['auto', 'demo'].includes(cmd))
+    throw Error('Unsupported --plan-only for ' + cmd);
   if (cmd === 'studio') {
     if (args[0] !== 'studio') throw Error('Put studio before its options');
     console.log(JSON.stringify(await studio(opts), null, 2));
     return;
+  }
+  const direction = cmd === 'direct' ? directorOptions(opts) : undefined;
+  if (direction) {
+    if (args[0] !== 'direct') throw Error('Put direct before its options');
+    delete opts.task;
+    file = '';
+    Object.assign(opts, {template:direction.template, locale:direction.locale,
+      aspect:'16:9', mode:'standard', fps:60, sfx:true, 'no-trim':true, 'no-cards':true});
   }
   const mobile = cmd === 'mobile';
   if (mobile) {
@@ -224,7 +247,7 @@ async function run(args: string[]) {
     file = '';
   }
   if (
-    !['mobile', 'auto', 'run', 'demo', 'rerun', 'launch', 'record', 'render', 'edit', 'preview'].includes(
+    !['direct', 'mobile', 'auto', 'run', 'demo', 'rerun', 'launch', 'record', 'render', 'edit', 'preview'].includes(
       cmd,
     )
   )
@@ -233,9 +256,12 @@ async function run(args: string[]) {
     opts.locale = resolveLocale(opts.locale, opts.task, process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG);
   if (cmd === 'demo') {
     cmd = 'auto';
-    opts.url = pathToFileURL(path.join(root, 'examples/lumo-tasks/index.html')).href;
+    const demo = read(path.join(root, 'package.json')).walkthroughExample;
+    if (!/^[a-z0-9-]+$/.test(demo)) throw Error('Invalid bundled example name');
+    const base = path.join(root, 'examples', demo);
+    opts.url = pathToFileURL(path.join(base, 'index.html')).href;
     opts.task ??= copy[resolveLocale(opts.locale)].demo;
-    opts.title ??= 'Lumo Tasks';
+    opts.title ??= read(path.join(base, 'storyboard.json')).title;
     opts.template ??= 'gradient-launch';
     opts.sfx ??= !opts['no-sfx'];
   }
@@ -259,7 +285,10 @@ async function run(args: string[]) {
   if (['run', 'rerun', 'edit', 'record', 'preview'].includes(cmd) && !file)
     throw Error('A storyboard or timeline path is required');
   if (cmd === 'render' && !opts.capture) throw Error('Missing --capture directory');
-  if (cmd === 'auto' && (!opts.task || !opts.url)) throw Error('auto --url URL --task "what to show"');
+  if (cmd === 'auto' && (!opts.url || (opts.task !== undefined && !String(opts.task).trim())))
+    throw Error('auto --url URL [--task "what to show"]');
+  const discover = cmd === 'auto' && opts.task === undefined;
+  if (discover) urlOptions(opts);
   const input = file ? path.resolve(file) : '';
   let old: Options | undefined;
   if (input && read(input).kind === 'walkthrough-video/timeline') old = readEditTimeline(input);
@@ -299,7 +328,15 @@ async function run(args: string[]) {
   };
   try {
     if (mobile) checkFreshMobileOutput(out);
+    if (direction && fs.readdirSync(out).some(n=>n!=='.wv.lock')) throw Error('Use a new director output directory. No action was replayed.');
+    if (direction?.inspect) {
+      mark('inspecting');
+      await inspectDirection(direction,out);
+      mark('observed');
+      return;
+    }
     mark('preflight');
+    if (discover) save(path.join(out, 'url-plan.json'), { job, verified: false, status: 'loading' });
     let tl: Timeline, doc: Options, story, summary;
     let tlFile = path.join(out, 'timeline.edit.json');
     if (reuse) {
@@ -320,13 +357,20 @@ async function run(args: string[]) {
       } else doc = { cards: {}, steps: [] };
       const loaded = loadSource(origin);
       tl = loaded.tl;
+      if (tl.meta.urlTour) {
+        delete opts.title;
+        delete opts.tagline;
+      }
       directory = loaded.dir;
       if (tl.mode === 'mobile') opts.aspect ??= '9:16';
     } else {
       let storyPath = source?.storyboard || input || path.join(out, 'storyboard.json'),
         board: Options;
       const proposal = mobile ? planMobileJob(opts) : undefined;
-      if (proposal) {
+      if (direction) {
+        board = directorBoard(direction);
+        storyPath = path.join(out, 'storyboard.json');
+      } else if (proposal) {
         if (!proposal.story || proposal.needsReview) {
           save(path.join(out, 'mobile-plan.json'), proposal);
           mark('review');
@@ -339,7 +383,7 @@ async function run(args: string[]) {
       } else if (cmd === 'auto') {
         board = { url: opts.url, title: opts.title, lang: opts.locale };
         if (opts.serve) board.serve = { command: opts.serve, cwd: path.resolve(opts.cwd || '.') };
-        if (opts['plan-only']) {
+        if (!discover && opts['plan-only']) {
           const steps = splitClauses(opts.task).map((clause) => ({
             clause,
             intent: detectIntent(clause) ?? 'unknown',
@@ -398,6 +442,19 @@ async function run(args: string[]) {
         }
       }
       if ('privacy-rules' in opts) board.privacy = mergePrivacy(board.privacy, read(opts['privacy-rules']));
+      const tourFile = path.join(out, 'url-plan.json');
+      let tour: Awaited<ReturnType<typeof prepareTour>>;
+      if (discover) {
+        mark('discovery');
+        tour = await prepareTour(board, opts, captureLayout({ auto: true }, opts, 'standard'),
+          plan => save(tourFile, { job, ...plan }));
+        if (!tour) {
+          mark('review');
+          console.log(JSON.stringify(read(tourFile), null, 2));
+          return;
+        }
+        board = tour.board;
+      }
       const prior = path.join(out, 'timeline.edit.json');
       if (cmd === 'rerun' && !old && fs.existsSync(prior)) old = readEditTimeline(prior);
       if (!mobile && !board.url) throw Error('Missing product URL');
@@ -410,11 +467,18 @@ async function run(args: string[]) {
         path.join(out, fs.existsSync(path.join(out, 'capture')) ? 'capture-' + job : 'capture'),
       );
       mark('recording');
-      const result = proposal
+      const result = direction ? await filmDirection(direction,out,directory,board) : proposal
         ? await recordMobile(opts, proposal, directory, out)
         : await record(board, directory, path.dirname(storyPath), opts);
       tl = result.tl;
-      if (cmd === 'auto') {
+      if (tour) {
+        const verified = result.board.steps.filter((step: Options) => step.opportunity);
+        if (verified.length !== tour.job.steps.length || verified.some((step: Options) => !step.confirmed))
+          throw Error('The recorded outcome could not be verified.');
+        const steps = tour.job.steps.map((step, i) => ({ ...step, ...verified[i].confirmed }));
+        save(tourFile, { job, ...tour.job, steps, status: 'verified', verified: true });
+      }
+      if (cmd === 'auto' || direction) {
         if (fs.existsSync(storyPath)) storyPath = path.join(out, 'storyboard-' + job + '.json');
         save(storyPath, result.board);
       }
@@ -431,11 +495,22 @@ async function run(args: string[]) {
         doc.about =
           'Edit captions and framing with walkthrough edit. For new actions, review the device state and start a fresh mobile run.';
       }
+      if (direction) {
+        doc.about = tl.meta.multicam
+          ? 'The synchronized layout is sealed. Edit captions with walkthrough edit. For different actions, verify state and inspect a fresh scene.'
+          : 'Edit captions and framing with walkthrough edit. For new actions, inspect the current interface and start a fresh director run.';
+      }
       doc.version = 2;
       doc.source.captureId = tl.captureId;
       if (old) {
         copyEdits(doc, old);
         for (const [k, v] of Object.entries(old.settings || {})) opts[k] ??= v;
+      }
+      if (tl.meta.urlTour) {
+        // Only use the privacy-checked editorial copy in the storyboard.
+        // CLI overrides would otherwise reappear in both the plan and settings.
+        delete opts.title;
+        delete opts.tagline;
       }
       if (board.brand) opts.brand ??= path.resolve(path.dirname(storyPath), board.brand);
       if (opts.brand && opts.brand !== 'none') doc.brand = path.relative(out, path.resolve(opts.brand));
@@ -516,9 +591,9 @@ async function run(args: string[]) {
         report.warnings.push(...(product.typography ?? []));
         for (const check of product.sourceChanges ?? [])
           if (check.changed < Math.max(6, check.samples * 0.0002))
-            report.warnings.push('Step ' + (check.step + 1) + ' — no clear ' + check.kind + ' change in masked source');
+            report.warnings.push('Step ' + (check.step + (tl.meta.directed ? 0 : 1)) + ' — no clear ' + check.kind + ' change in masked source');
         for (const check of product.decodedResults ?? [])
-          if (check.contrast < 16)
+          if (check.contrast < 16 && !check.effect)
             report.warnings.push('Step ' + (check.step + 1) + ' — exported result is nearly blank at frame ' + check.at);
         const camera = product.decodedCamera;
         if (camera && (camera.unknown || camera.longest >= 3 || camera.stationary / camera.samples >= 0.05)) {
@@ -565,9 +640,17 @@ async function run(args: string[]) {
       elapsedMs: Date.now() - start,
     };
     save(path.join(out, cmd === 'preview' ? 'preview-report.json' : 'render-report.json'), report);
+    if (renders.some(r => r.qa.status === 'blocked'))
+      throw Error('Director verification failed. See render-report.json.');
     mark('complete', { review: renders.some((r) => r.qa.status === 'review') });
     console.log(JSON.stringify(report, null, 2));
   } catch (e) {
+    if (discover && stage && ['preflight', 'discovery', 'recording'].includes(stage)) {
+      const file = path.join(out, 'url-plan.json');
+      const prior = fs.existsSync(file) ? read(file) : {};
+      if (prior.job === job && prior.status !== 'blocked')
+        save(file, { ...prior, verified: false, status: 'failed', failedStage: stage });
+    }
     if (stage) mark('failed', { failedStage: stage, reason: (e as Error).message.split('\n')[0] });
     throw e;
   } finally {

@@ -189,6 +189,8 @@ Run `./walkthrough mobile doctor` from the unpacked ZIP to check your setup. The
 
 ## Web capture modes
 
+**From a URL alone** · In a built development checkout, run `./walkthrough "https://example.org/product"` with your public product URL. The CLI finds a read-only flow, rehearses it, records it and checks the visible result. [How it works and limits](docs/url-walkthrough.md).
+
 Both modes start a separate browser profile. `auto` can switch to standard before the first action.
 
 | Mode | Default export and requirements |

@@ -1,4 +1,5 @@
 import { filterPair, inspections, type Check } from './visual.ts';
+import { directorCamera } from './director-camera.ts';
 export { phoneWindow } from './viewport.ts';
 import type { Box, Timeline, Options, Ev } from './common.ts';
 import { clamp, round, finite } from './math.ts';
@@ -11,6 +12,7 @@ export type Frame = {
   step: number;
   camera: Camera;
   caption?: string;
+  shortcut?: { label: string; alpha: number };
   cursor?: { x: number; y: number };
   cursorOpacity?: number;
   pulse?: number;
@@ -29,6 +31,7 @@ type Hint = {
 };
 export type Plan = {
   checks?: Check[];
+  multicamMotion?: [number, number][];
   notice?: string;
   locale?: import('./locale.ts').Locale;
   studio?: import("./studio/director.ts").Studio;
@@ -330,8 +333,12 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
   const fps = Number(opts.fps || (tl.mode === 'native' ? 60 : 30));
   if (![30, 60].includes(fps)) throw Error('Expected 30 or 60 fps');
   const mobile = tl.mode === 'mobile';
+  const multicam = tl.meta.multicam === true;
+  const directed = tl.meta.directed === true && !multicam && !mobile;
+  if (multicam && width * vh !== height * vw)
+    throw Error('Recompose the tracks for the requested aspect ratio');
   const layout = tpl.layout[opts.aspect],
-    ratio = mobile ? vw / vh : tall ? 0.88 : square ? 1.22 : vw / vh;
+    ratio = mobile || directed || multicam ? vw / vh : tall ? 0.88 : square ? 1.22 : vw / vh;
   // A portrait edit uses a movable window into the desktop instead of letterboxing the entire page.
   const sourceDensity = Math.min(tl.capture.width / vw, tl.capture.height / vh);
   // Reserve enough horizontal space for a 480 CSS px dialog on a phone.
@@ -342,11 +349,12 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
   // Some streams may be only 1x. A 2x still must not authorize
   // magnifying the intervening low-resolution frames.
   const sampleWidth = Math.floor(sourceDensity * Math.min(vw, vh * ratio));
-  const ww = unit === 1 && sampleWidth >= idealWidth * 0.8 ? Math.min(idealWidth, sampleWidth) : idealWidth,
-    wh = Math.round(ww / ratio);
+  const ww = multicam ? width : unit === 1 && (directed || sampleWidth >= idealWidth * 0.8)
+    ? Math.min(idealWidth, sampleWidth) : idealWidth,
+    wh = multicam ? height : directed ? ww / ratio : Math.round(ww / ratio);
   const win = {
     x: (width - ww) / 2,
-    y: (height - wh) / 2 - (mobile ? height * 0.025 : tall ? 0 : height * 0.025),
+    y: (height - wh) / 2 - (multicam || (tall && !mobile) ? 0 : height * 0.025),
     w: ww,
     h: wh,
   };
@@ -368,15 +376,17 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
     cuts: [],
     warnings,
     decisions: [],
-    template: mobile ? { ...tpl, frame: { ...tpl.frame, style: 'phone', radius: 30 } } : tpl,
+    template: multicam ? { ...tpl, frame: { ...tpl.frame, style: 'none', radius: 0 } }
+      : mobile ? { ...tpl, frame: { ...tpl.frame, style: 'phone', radius: 30 } } : tpl,
     brand: opts.brandData || {},
     sounds: [],
     stats: {},
   };
+  const director = directed ? directorCamera(plan, limit) : undefined;
   const cards = { ...tl.meta, ...edit.cards };
   const empty = { x: vw / 2, y: vh / 2, z: 1 };
   const card = (title: string, subtitle: string, d: number, step = -1) => {
-    if (opts['no-cards'] || !title) return;
+    if (multicam || opts['no-cards'] || !title) return;
     const beat = (60 * fps) / finite(opts.bpm ?? 108, 50, 220);
     const n =
       opts['beat-sync'] && d > 0
@@ -398,7 +408,7 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
     ci = 0,
     caption = '',
     trimmed = 0;
-  const cursor = tl.events.filter((e) => e.type === 'cursor');
+  const cursor = multicam ? [] : tl.events.filter((e) => e.type === 'cursor');
   const capStart: { n: number; s: string }[] = [];
   const emitContent = (t: number, i: number) => {
     while (si + 1 < tl.frames.length && tl.frames[si + 1].t <= t + 0.00001) si++;
@@ -455,7 +465,10 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
       caption = String(text ?? '');
       capStart.push({
         n:
-          !mobile &&
+          director
+            ? before + Math.max(0, Math.round(((events.find(x =>
+              ['click','typing','key','hover'].includes(x.type))?.t ?? start) - start) * fps))
+            : !mobile && !tl.meta.urlTour &&
           events.some((x) => x.type === 'result') &&
           step.action === 'click' &&
           events.some((x) => x.subject === 'result')
@@ -481,7 +494,7 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
     const scrollStart = clamp((samples[0]?.t ?? start) - start, 0, len);
     const scrollStop = clamp((samples.at(-1)?.t ?? start) - start, scrollStart, len);
     const compression = (scrollStop - scrollStart) * (1 - 1 / playbackRate);
-    const shown = still && !opts['no-trim'] ? Math.min(len, 1.55) : len - compression;
+    const shown = still && !multicam && !opts['no-trim'] ? Math.min(len, 1.55) : len - compression;
     const sourceAt = (v: number) =>
       v + Math.min(compression, Math.max(0, v - scrollStart) * (playbackRate - 1));
     const outputAt = (v: number) =>
@@ -508,6 +521,7 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
         before,
         Math.max(before, frames.length - 1),
       );
+    director?.step(step, events, e, before, frames.length, locate);
     const manual = e.zoom === 'auto' ? undefined : e.zoom;
     if (manual === false)
       hints.push({ frame: before, end: frames.length, reset: true, subject: 'wide', step: index });
@@ -611,7 +625,8 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
     } else grouped.push(hint);
   }
   if (mobile && !grouped.some((h) => h.zoom !== undefined)) plan.wholeDevice = true;
-  direct(plan, grouped, limit);
+  if (director) director.finish();
+  else if (!multicam) direct(plan, grouped, limit);
   for (const [i, c] of capStart.entries()) {
     const end = Math.min(
       capStart[i + 1]?.n ?? contentEnd,
@@ -630,9 +645,10 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
     if (!b || hint.subject !== 'result') continue;
     for (let i = hint.frame; i < Math.min(hint.end, frames.length); i++) {
       const frame = frames[i], c = frame.cursor;
-      if (!c || frame.pulse != null || c.x < b.x - 15 || c.x > b.x + b.w ||
+      if (!c || (frame.pulse != null && !director) || c.x < b.x - 15 || c.x > b.x + b.w ||
           c.y < b.y - 20 || c.y > b.y + b.h) continue;
-      frame.cursorOpacity = 1 - smooth(clamp(Math.min(i - hint.frame, hint.end - i) / (0.15 * fps), 0, 1));
+      const fade = director && hint.end >= contentEnd ? i - hint.frame : Math.min(i - hint.frame, hint.end - i);
+      frame.cursorOpacity = 1 - smooth(clamp(fade / (0.15 * fps), 0, 1));
     }
   }
   const maxZ = frames.reduce((z, f) => Math.max(z, f.camera.z), 1);
@@ -703,6 +719,22 @@ export function compile(tl: Timeline, edit: Options, tpl: Options, opts: Options
     sourceSamples: tl.frames.length,
     readingHoldsMs: tl.steps.reduce((sum, s) => sum + (s.readHoldMs ?? 0), 0),
   };
-  plan.checks = inspections(plan, tl);
+  if (multicam) {
+    // Motion and result coordinates refer to the already composited feed.
+    // Only time mapping changes when re-exporting with holds or a new fps.
+    const index = (t: number) => {
+      const segment = segments.find(s => t < s.end);
+      return segment ? clamp(segment.first + Math.round((t - segment.start) * fps),
+        segment.first, segment.after - 1) : frames.length;
+    };
+    const sourceFps = finite(tl.meta.multicamFps ?? fps, 1, 240);
+    plan.multicamMotion = (tl.meta.multicamMotion ?? []).map(([a, b]: [number, number]) =>
+      [index(a / sourceFps), index(b / sourceFps)]);
+    const mapped = (n: number) => Math.min(index(n / sourceFps), contentEnd - 1);
+    plan.checks = tl.meta.multicamChecks?.map((c: Check) => ({
+      ...c, at: mapped(c.at), before: c.before == null ? undefined : mapped(c.before),
+    })) ?? tl.events.flatMap(e => e.type === 'result' && e.box
+      ? [{ kind: 'result', step: e.step, at: Math.min(index(e.t), contentEnd - 1), box: e.box }] : []);
+  } else plan.checks = inspections(plan, tl);
   return plan;
 }

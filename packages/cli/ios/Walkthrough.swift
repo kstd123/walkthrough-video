@@ -1,10 +1,60 @@
 import XCTest
+import Darwin
 
 // The UI test host passes a per-run plan without packaging it in the installed runner.
 private struct Plan: Decodable {
     let app: String
     let steps: [Step]
     let denied: String
+    let observe: Observation?
+}
+
+private struct Observation: Decodable {
+    let text: String
+    let detail: String?
+    let marker: String
+    let channel: DetailChannel?
+}
+
+private struct DetailChannel: Decodable {
+    let port: UInt16
+    let request: String
+    let grant: String
+
+    #if targetEnvironment(simulator)
+    // Only talk to the companion process on the host loopback interface.
+    // A stale response, timeout, short read or cancellation denies the tap.
+    func confirm(observedAt: TimeInterval) throws {
+        let denied = RecordingError("Sender did not confirm the detail action.")
+        guard port >= 1024, UUID(uuidString: request) != nil,
+              UUID(uuidString: grant) != nil, request != grant else { throw denied }
+        let fd = Darwin.socket(AF_INET, SOCK_STREAM, 0)
+        guard fd >= 0 else { throw denied }
+        defer { Darwin.close(fd) }
+        var timeout = timeval(tv_sec: 12, tv_usec: 0)
+        var on: Int32 = 1
+        guard setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size)) == 0,
+              setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size)) == 0
+            else { throw denied }
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_port = port.bigEndian
+        address.sin_addr.s_addr = UInt32(INADDR_LOOPBACK).bigEndian
+        let connected = withUnsafePointer(to: &address) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                Darwin.connect(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+            }
+        }
+        guard connected == 0 else { throw denied }
+        let message = Data("\(request) \(Int64((observedAt * 1000).rounded()))\n".utf8)
+        let written = message.withUnsafeBytes { Darwin.send(fd, $0.baseAddress, $0.count, 0) }
+        guard written == message.count else { throw denied }
+        var reply = Data(count: grant.utf8.count)
+        let received = reply.withUnsafeMutableBytes { Darwin.recv(fd, $0.baseAddress, $0.count, MSG_WAITALL) }
+        guard received == reply.count, reply == Data(grant.utf8) else { throw denied }
+    }
+    #endif
 }
 
 private struct Step: Decodable {
@@ -54,7 +104,7 @@ final class Walkthrough: XCTestCase {
         }
         defer { removeUIInterruptionMonitor(interrupt) }
         let app = XCUIApplication(bundleIdentifier: plan.app)
-        app.activate()
+        if plan.observe == nil { app.activate() }
         guard app.wait(for: .runningForeground, timeout: 8) else {
             throw RecordingError("Target app is unavailable.")
         }
@@ -104,6 +154,88 @@ final class Walkthrough: XCTestCase {
         add(anchor)
         var receipts = [Receipt]()
         Thread.sleep(forTimeInterval: 0.65)
+        if let observer = plan.observe {
+            #if targetEnvironment(simulator)
+            guard plan.steps.isEmpty else { throw RecordingError("Unexpected active steps.") }
+            // A row may repeat its child's label. In a single ancestor chain,
+            // the matching descendants are exactly 0, 1, ... from leaf to
+            // root. Two sibling matches both have zero, even if they overlap.
+            func findLabel(_ text: String, tapping: Bool = false) throws -> XCUIElement? {
+                let excluded: [XCUIElement.ElementType] = [.textField, .secureTextField, .textView, .searchField]
+                let predicate = NSPredicate(format: "label CONTAINS[c] %@ AND NOT (elementType IN %@)",
+                                            text, excluded.map { NSNumber(value: $0.rawValue) })
+                let matches = app.descendants(matching: .any).matching(predicate)
+                let candidates = matches.allElementsBoundByIndex
+                guard !candidates.isEmpty else { return nil }
+                guard candidates.count <= 16 else { throw RecordingError("Ambiguous observation.") }
+                let element: XCUIElement
+                if candidates.count == 1 {
+                    element = matches.element
+                } else {
+                    let chain = candidates.map { candidate in
+                        (element: candidate, frame: candidate.frame,
+                         nested: candidate.descendants(matching: .any).matching(predicate).count)
+                    }.sorted { $0.nested < $1.nested }
+                    var controls = 0
+                    for (index, item) in chain.enumerated() {
+                        let label = item.element.label
+                        guard item.nested == index, !item.frame.isEmpty,
+                              index == 0 || item.frame.insetBy(dx: -1, dy: -1).contains(chain[index - 1].frame),
+                              let hit = label.range(of: text, options: .caseInsensitive),
+                              label.range(of: text, options: .caseInsensitive, range: hit.upperBound..<label.endIndex) == nil
+                            else { throw RecordingError("Ambiguous observation.") }
+                        if tapping {
+                            try guardAction(item.element)
+                            if [.button, .link, .cell].contains(item.element.elementType) { controls += 1 }
+                        }
+                    }
+                    guard !tapping || controls == 1 else { throw RecordingError("Ambiguous detail control.") }
+                    element = chain[0].element
+                }
+                guard element.isHittable, !element.frame.isEmpty, viewport.contains(element.frame)
+                    else { throw RecordingError("Obscured observation.") }
+                return element
+            }
+            func awaitLabel(_ text: String, timeout: TimeInterval) throws -> XCUIElement {
+                let deadline = now() + timeout
+                while now() < deadline {
+                    try guardApp()
+                    if let element = try findLabel(text) { return element }
+                    Thread.sleep(forTimeInterval: 0.24)
+                }
+                throw RecordingError("Observation timed out.")
+            }
+            try guardApp()
+            guard try findLabel(observer.text) == nil else { throw RecordingError("Stale observation.") }
+            let armed = now()
+            XCTContext.runActivity(named: observer.marker) { _ in
+                NSLog("%@", observer.marker)
+            }
+            let found = try awaitLabel(observer.text, timeout: 35)
+            let observed = Box(found.frame)
+            receipts.append(Receipt(start: 0, action: armed, until: armed, end: now(),
+                                    target: observed, result: observed))
+            if let detail = observer.detail {
+                let start = now()
+                guard let channel = observer.channel else { throw RecordingError("Missing sender confirmation.") }
+                Thread.sleep(forTimeInterval: 1.1)
+                try channel.confirm(observedAt: startedAt + start)
+                try guardApp()
+                guard try findLabel(detail) == nil, let button = try findLabel(observer.text, tapping: true)
+                    else { throw RecordingError("Missing action or stale detail.") }
+                try guardAction(button)
+                let target = Box(button.frame)
+                let action = now()
+                button.tap()
+                let until = now()
+                let result = try awaitLabel(detail, timeout: 7)
+                receipts.append(Receipt(start: start, action: action, until: until, end: now(),
+                                        target: target, result: Box(result.frame)))
+            }
+            #else
+            throw RecordingError("Observation requires a simulator.")
+            #endif
+        }
         for step in plan.steps {
             let start = now()
             try guardApp()

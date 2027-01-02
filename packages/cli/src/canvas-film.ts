@@ -381,6 +381,33 @@ function application(
   ctx.restore();
 }
 
+function shortcut(ctx: Context, p: Plan, f: Frame, u: number) {
+  if (!f.shortcut) return;
+  // Use the margin outside the product. Captions own the lower margin.
+  const above = !!f.caption;
+  const bar = p.template.frame.style === 'browser' ? 42 * u : 0;
+  const top = above ? (p.height > p.width ? p.height * 0.18 : 0) : p.win.y + p.win.h;
+  const bottom = above ? p.win.y - bar : p.height - (p.brand.credit ? 52 * u : 0);
+  const height = Math.min(48 * u, bottom - top - 10 * u);
+  if (height < 28 * u) return;
+  ctx.save();
+  ctx.translate(p.width / 2, (bottom + top) / 2 + (1 - f.shortcut.alpha) * 4 * u);
+  ctx.globalAlpha = f.shortcut.alpha;
+  ctx.font = '620 ' + height * 0.54 + 'px "Walkthrough Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const width = Math.max(height * 1.15, ctx.measureText(f.shortcut.label).width + height * 0.78);
+  rect(ctx, -width / 2, -height / 2, width, height, 0.23 * height);
+  ctx.fillStyle = '#14151de8';
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff4d';
+  ctx.lineWidth = 1.5 * u;
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(f.shortcut.label, 0, u);
+  ctx.restore();
+}
+
 function caption(ctx: Context, p: Plan, n: number, u: number, accent: string) {
   const { width: w, height: h, template: t, win } = p;
   const text = p.frames[n].caption;
@@ -492,6 +519,7 @@ export function drawFrame(ctx: Context, p: Plan, assets: LoadedAssets, n: number
     application(ctx, p, assets.image!, n, u, accent);
     if (p.wholeDevice) ctx.restore();
     caption(ctx, p, n, u, accent);
+    shortcut(ctx, p, f, u);
   }
   if (assets.logo) logo(ctx, p, assets.logo, n, u, alpha);
   const remaining = (p.frames.length - n) / p.fps;

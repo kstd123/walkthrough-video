@@ -3,6 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyTree, packCli } from './pack-cli.mjs';
+import { exampleSource } from './example-sources.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -22,8 +23,7 @@ try {
   const digest = pkg.integrity;
   if (pkg.version !== version) throw Error('Invalid local CLI');
   for (const name of [
-    'dist/mobile/ios/Lumo.swift',
-    'dist/mobile/android/LumoActivity.java',
+    ...['ios','android'].map(platform => 'dist/mobile/' + exampleSource(platform)),
     'ios/Walkthrough.swift',
     'ios/Walkthrough.xcodeproj/project.pbxproj',
     'ios/Walkthrough.xcodeproj/xcshareddata/xcschemes/Walkthrough.xcscheme',

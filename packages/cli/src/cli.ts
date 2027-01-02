@@ -28,7 +28,14 @@ const help = `walkthrough-video — local web and mobile demos
     [--plan FILE | --target id:NAME --expect text:RESULT | --task TEXT | --repo DIR --working]
     [--diff-hash HASH] [--confirm-device ID [--team TEAM --runner BUNDLE_ID]]
   walkthrough demo [--mode standard] [--sfx] [--aspect 16:9,9:16] [--out DIR]
-  walkthrough auto --url URL --task "Create a task, then search for it" [--plan-only]
+  walkthrough https://example.org [--plan-only] [--out DIR]
+  walkthrough direct inspect [PLAN] --url URL --task SENTENCE --out NEW_DIR
+  walkthrough direct film PLAN --observed observation.json --url URL --task SENTENCE --out NEW_DIR
+    Agent-directed browser actions. Optional --local-peer http://127.0.0.1:PORT for a disposable local sync service.
+    Pin native receivers with --ios-device ID --ios-app ID or --android-device ID --android-app ID.
+  walkthrough auto --url URL [--task "Create a task, then search for it"] [--plan-only]
+    Without a task, inspect a public page and verify a read-only walkthrough in an isolated browser.
+    --plan-only observes without clicking or typing. See url-plan.json for candidate controls.
   walkthrough run FILE | record FILE | rerun FILE | launch --url URL --repo DIR
   walkthrough preview FILE | edit FILE [--changes FILE] | render --capture DIR
   walkthrough setup | doctor | authorize | templates | explore --url URL | strings | mcp

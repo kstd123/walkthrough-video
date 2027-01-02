@@ -26,7 +26,7 @@ export async function mcp(version: string) {
       throw Error('WV_MCP_ORIGIN must be a loopback HTTP origin on an unprivileged port');
   }
   const tools = [
-    tool('walkthrough_demo', 'Record the built-in offline Lumo demo in a temporary profile.', { aspect }),
+    tool('walkthrough_demo', 'Record the bundled offline example in a temporary profile.', { aspect }),
     tool(
       'walkthrough_reframe',
       'Re-export a previous capture from this session without repeating actions.',

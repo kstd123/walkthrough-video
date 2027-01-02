@@ -33,7 +33,8 @@ export function controlSignals(el) {
 export function checkPreviewFlags(args, legacy = false) {
   const cmd = args[0];
   for (const arg of args) {
-    if (arg === '--plan-only' && (cmd === 'auto' || (!legacy && cmd === 'demo'))) continue;
+    if (arg === '--plan-only' && (cmd === 'auto' ||
+        (!legacy && (cmd === 'demo' || /^https?:\/\//i.test(cmd) || /^--url(?:=|$)/.test(cmd))))) continue;
     if (arg === '--dry-run' && cmd === 'launch') continue;
     if (/^--(plan-only|dry-run)(=|$)/.test(arg))
       throw Error('Unsupported ' + arg + ' for ' + cmd + '. Use auto --plan-only or launch --dry-run.');

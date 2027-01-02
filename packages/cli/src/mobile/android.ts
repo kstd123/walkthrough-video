@@ -10,6 +10,9 @@ import { type Session, type Footage, type Receipt, execute, adbTool, appId } fro
 import { risky, type Instruction } from './plan.ts';
 
 export type AndroidNode = { attrs: Record<string, string>; box: Box };
+// Keep ancestry local to a UI Automator snapshot, never in recordings or
+// serialized results. Coincident rectangles alone do not establish ancestry.
+const parents = new WeakMap<AndroidNode, AndroidNode>();
 
 function unescapeXml(s: string) {
   return s.replace(/&(?:#(\d+)|#x([0-9a-fA-F]+)|(quot|amp|lt|gt|apos));/g, (_, num, hex, name) =>
@@ -23,7 +26,16 @@ export function readTree(xml: string, app: string) {
   if (!xml.includes('<hierarchy') || !xml.includes('</hierarchy>'))
     throw Error('No complete Android UI snapshot');
   const nodes: AndroidNode[] = [];
-  for (const tag of xml.matchAll(/<node\s+([^>]+)>/g)) {
+  const stack: (AndroidNode | undefined)[] = [];
+  for (const tag of xml.matchAll(/<node\s+([^>]+)>|<\/node\s*>/g)) {
+    if (!tag[1]) {
+      if (!stack.length) throw Error('No complete Android UI snapshot');
+      stack.pop();
+      continue;
+    }
+    const parent = stack.at(-1);
+    const open = !tag[1].trimEnd().endsWith('/');
+    if (open) stack.push(undefined);
     const attrs: Record<string, string> = Object.fromEntries(
       [...tag[1].matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], unescapeXml(m[2])]),
     );
@@ -32,8 +44,14 @@ export function readTree(xml: string, app: string) {
     const b = /^\[(\d+),(\d+)]\[(\d+),(\d+)]$/.exec(attrs.bounds);
     if (!b) continue;
     const [x, y, right, bottom] = b.slice(1).map(Number);
-    if (right > x && bottom > y) nodes.push({ attrs, box: { x, y, w: right - x, h: bottom - y } });
+    if (right > x && bottom > y) {
+      const node = { attrs, box: { x, y, w: right - x, h: bottom - y } };
+      nodes.push(node);
+      if (open) stack[stack.length - 1] = node;
+      if (parent) parents.set(node, parent);
+    }
   }
+  if (stack.length) throw Error('No complete Android UI snapshot');
   if (!nodes.length) throw Error('Expected app is no longer accessible');
   return nodes;
 }
@@ -51,6 +69,11 @@ export function matchNode(nodes: AndroidNode[], sel: string, control = false) {
   if (found.length > 1) throw Error('Ambiguous mobile selector. Use a unique accessibility ID.');
   const node = found[0];
   if (!node || !control) return node;
+  checkControl(nodes, node);
+  return node;
+}
+
+function checkControl(nodes: AndroidNode[], node: AndroidNode) {
   if (node.attrs.enabled !== 'true') throw Error('Disabled Android control');
   // A button's label can live on a child or on the clickable container.
   for (const { attrs: a, box } of nodes) {
@@ -59,6 +82,33 @@ export function matchNode(nodes: AndroidNode[], sel: string, control = false) {
         throw Error('Unsafe Android control or label');
     }
   }
+}
+
+export function observationNode(nodes: AndroidNode[], text: string, control = false) {
+  const needle = text.normalize('NFKC').toLowerCase();
+  if (!needle.trim()) throw Error('Missing observation label');
+  const found = nodes.filter(({attrs}) =>
+    !/EditText|TextField|AutoCompleteTextView/.test(attrs.class || '') &&
+    attrs.editable !== 'true' && attrs.password !== 'true' &&
+    [attrs.text, attrs['content-desc']].some(s => s?.normalize('NFKC').toLowerCase().includes(needle)));
+  if (!found.length) return;
+  // The dump is in preorder. Its final candidate is a valid leaf only if
+  // every other match is a real ancestor and encloses its descendant.
+  const node = found.at(-1)!;
+  const family = new Set<AndroidNode>();
+  for (let n: AndroidNode | undefined = node; n; n = parents.get(n)) family.add(n);
+  for (const [i, match] of found.entries()) {
+    if (!family.has(match) || (i && !contains(found[i - 1].box, match.box)) ||
+        [match.attrs.text, match.attrs['content-desc']].some(s =>
+          s?.normalize('NFKC').toLowerCase().split(needle).length > 2))
+      throw Error('Ambiguous Android observation');
+  }
+  if (!control) return node;
+  checkControl(nodes, node);
+  const controls = nodes.filter(n => n.attrs.clickable === 'true' && n.attrs.enabled === 'true' && contains(n.box, node.box));
+  if (controls.length > 1) throw Error('Ambiguous Android detail control');
+  if (!controls.length || !family.has(controls[0]))
+    throw Error('No enabled Android detail target');
   return node;
 }
 
@@ -168,8 +218,10 @@ function checkAction(nodes: AndroidNode[], step: Instruction, width: number, hei
   return node.box;
 }
 
-export async function androidCapture(session: Session): Promise<Footage> {
-  const { device, work, story, signal } = session;
+export async function androidCapture(session: Session, authorize?: (observedAt: number) => Promise<void>): Promise<Footage> {
+  const { device, work, story, signal, observe } = session;
+  if (observe && (device.physical || story.steps.length)) throw Error('Invalid emulator observation request');
+  if (observe?.detail && !authorize) throw Error('Missing sender confirmation channel');
   const app = appId(session.app);
   const file = path.join(work, 'screen.mp4'),
     mp4 = '/data/local/tmp/wv_' + randomUUID().replaceAll('-', '') + '.mp4';
@@ -188,25 +240,27 @@ export async function androidCapture(session: Session): Promise<Footage> {
     throw Error('Unconfirmed emulator identity');
   if (!(await shell('pm', 'path', app)).includes('package:'))
     throw Error('Install the target APK on the selected device.');
-  const activity = (
-    await shell(
-      'cmd',
-      'package',
-      'resolve-activity',
-      '--brief',
-      '-a',
-      'android.intent.action.MAIN',
-      '-c',
-      'android.intent.category.LAUNCHER',
-      app,
+  if (!observe) {
+    const activity = (
+      await shell(
+        'cmd',
+        'package',
+        'resolve-activity',
+        '--brief',
+        '-a',
+        'android.intent.action.MAIN',
+        '-c',
+        'android.intent.category.LAUNCHER',
+        app,
+      )
     )
-  )
-    .trim()
-    .split(/\s+/)
-    .at(-1)!;
-  if (!activity.startsWith(app + '/') || !/^[\w.-]+\/[\w.]+$/.test(activity))
-    throw Error('No safe launcher activity for target app');
-  await shell('am', 'start', '-W', '-n', activity);
+      .trim()
+      .split(/\s+/)
+      .at(-1)!;
+    if (!activity.startsWith(app + '/') || !/^[\w.-]+\/[\w.]+$/.test(activity))
+      throw Error('No safe launcher activity for target app');
+    await shell('am', 'start', '-W', '-n', activity);
+  }
   let rotation = '';
   async function tree() {
     await foreground();
@@ -235,7 +289,26 @@ export async function androidCapture(session: Session): Promise<Footage> {
     height = Number(dims[2]);
   if (Number(rotation) % 2 === 1) [width, height] = [height, width];
   const size = recorderSize(width, height);
-  checkAction(initial, story.steps[0], width, height);
+  if (observe) {
+    if (observationNode(initial, observe.text)) throw Error('Expected sync label already present');
+  } else checkAction(initial, story.steps[0], width, height);
+  // The emulator wall clock may differ from the host. Map its monotonic
+  // timestamps to the host using the shortest measured ADB round trip.
+  const clockOrigin = async () => {
+    let latency = Infinity, origin = 0;
+    for (let n = 0; n < 4; n++) {
+      const start = Date.now();
+      const deviceTime = await now();
+      const end = Date.now();
+      if (end - start < latency) {
+        origin = (start + end) / 2 - deviceTime * 1000;
+        latency = end - start;
+      }
+    }
+    if (!origin || latency > 200) throw Error('Unable to align emulator clock with this recording');
+    return origin;
+  };
+  const epoch = observe ? await clockOrigin() : undefined;
   await foreground();
   signal.throwIfAborted();
   // Neither user text nor app IDs are interpolated into recorder commands.
@@ -302,6 +375,41 @@ export async function androidCapture(session: Session): Promise<Footage> {
       return t;
     };
     await delay(700, undefined, { signal });
+    if (observe) {
+      const observeLabel = async (label: string, timeout: number) => {
+        const deadline = await active() + timeout;
+        do {
+          const node = observationNode(await tree(), label);
+          if (node) return node;
+          await delay(180, undefined, {signal});
+        } while (await active() < deadline);
+        throw Error('Android observation timed out');
+      };
+      if (observationNode(await tree(), observe.text)) throw Error('Stale Android observation');
+      const armed = await active();
+      observe.ready();
+      const observed = await observeLabel(observe.text, 35);
+      receipts.push({ start: launch, action: armed, until: armed, end: await active(),
+        target: observed.box, result: observed.box });
+      if (observe.detail) {
+        const start = await active();
+        await delay(900, undefined, {signal});
+        await authorize!(epoch! + receipts[0].end * 1000);
+        signal.throwIfAborted();
+        const screen = await tree();
+        const node = observationNode(screen, observe.text, true);
+        if (!node || observationNode(screen, observe.detail)) throw Error('Missing action or stale detail');
+        const b = node.box;
+        if (!contains({ x: 0, y: 0, w: width, h: height }, b)) throw Error('Offscreen Android target');
+        await foreground();
+        await active();
+        const action = uptime(await shell('cat /proc/uptime && input tap ' +
+          Math.round(b.x + b.w / 2) + ' ' + Math.round(b.y + b.h / 2)));
+        const until = await active();
+        const detail = await observeLabel(observe.detail, 7);
+        receipts.push({ start, action, until, end: await active(), target: b, result: detail.box });
+      }
+    }
     for (const step of story.steps) {
       const start = await active();
       const b = checkAction(await tree(), step, width, height);
@@ -335,6 +443,8 @@ export async function androidCapture(session: Session): Promise<Footage> {
     await foreground();
     const finish = await active();
     await stop();
+    if (epoch != null && Math.abs(await clockOrigin() - epoch) > 120)
+      throw Error('Emulator clock drift exceeded tolerance');
     await adb('pull', mp4, file);
     const { first, source, lastSampleSec } = readClock(file, launch, finish);
     const aligned = receipts.map((r) => ({
@@ -352,6 +462,7 @@ export async function androidCapture(session: Session): Promise<Footage> {
       receipts: aligned,
       file,
       provider: 'adb-screenrecord',
+      ...(epoch != null ? {epochMs: epoch + first * 1000} : {}),
       timing: { source, firstFrameDelayMs: Math.round((first - launch) * 1000), lastSampleSec },
     };
   } finally {

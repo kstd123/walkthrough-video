@@ -99,14 +99,15 @@ export function motionMeter(p: Plan, active: MotionInput[]) {
   };
 }
 
-// Compare decoded application pixels during actual pans and zooms. Never count
-// a held frame, a hard cut, the moving backdrop or the caption strip as evidence
-// of a smooth camera. This measures visible change, not device capture rate.
-export function cameraMeter(p: Plan) {
-  if (p.studio || p.wholeDevice || p.fps !== 60 || !p.win?.w || !p.win?.h) return;
+export function cameraSamples(p: Plan) {
   const moving = new Set<number>(), cuts = new Set(p.cuts);
+  if (p.studio || p.wholeDevice || p.fps !== 60 || !p.win?.w || !p.win?.h) return moving;
   const w = p.win.w, h = p.win.h;
   const scale = Math.max(w / p.vw, h / p.vh);
+  for (const [first, after] of p.multicamMotion ?? []) {
+    for (let n = Math.max(1, first); n < Math.min(after, p.frames.length); n++)
+      if (p.frames[n].t > p.frames[n - 1].t && !cuts.has(n)) moving.add(n);
+  }
   for (let n = 1; n < p.frames.length; n++) {
     const a = p.frames[n - 1], b = p.frames[n];
     if (a.card || b.card || cuts.has(n)) continue;
@@ -114,7 +115,16 @@ export function cameraMeter(p: Plan) {
     const zoom = Math.abs(Math.log(b.camera.z / a.camera.z)) * Math.min(w, h) * 0.32;
     if (Math.max(shift, zoom) >= 2) moving.add(n);
   }
+  return moving;
+}
+
+// Compare decoded application pixels during actual pans and zooms. Never count
+// a held frame, a hard cut, the moving backdrop or the caption strip as evidence
+// of a smooth camera. This measures visible change, not device capture rate.
+export function cameraMeter(p: Plan) {
+  const moving = cameraSamples(p);
   if (!moving.size) return;
+  const { w, h } = p.win;
   const cols = 220, rows = 144;
   const x = w * 0.03, y = h * 0.04, width = w * 0.94, height = h * 0.9;
   const mask = new Uint8Array(cols * rows);

@@ -1,5 +1,6 @@
 import type { Options, Timeline } from './common.ts';
 import type { Plan } from './plan.ts';
+import { shortcutLabel } from './director-camera.ts';
 import { finite } from './math.ts';
 
 export type Changes = { captureId: string; steps: Options[] };
@@ -42,15 +43,18 @@ export function localModel(
   const safe: Timeline = {
     ...tl,
     privacy: { enabled: tl.privacy.enabled, samples: [] },
-    meta: pick(tl.meta, ['title', 'tagline', 'outro', 'lang']),
+    meta: pick(tl.meta, ['title', 'tagline', 'outro', 'lang', 'directed', 'multicam',
+      'multicamMotion', 'multicamFps']),
     calibration: pick(tl.calibration, ['anchorWidth', 'anchorHeight']),
     steps: tl.steps.map(({ i, id, action, t, end, ok }) => ({ i, id, action, t, end, ok })),
     frames: tl.frames.filter((f) => frames.has(f.idx)).map((f, idx) => ({ ...f, idx })),
-    events: tl.events.map((e) =>
-      e.subject && !['panel', 'result', 'drag', 'scroll'].includes(e.subject)
+    events: tl.events.map((e) => {
+      if (e.type === 'key' && (tl.steps[e.step]?.action !== 'press' || !shortcutLabel(e.text)))
+        return { type: 'key', t: e.t, step: e.step };
+      return e.subject && !['panel', 'result', 'drag', 'scroll'].includes(e.subject)
         ? { ...e, subject: 'target-' + e.step }
-        : e,
-    ),
+        : e;
+    }),
   };
   const d = {
     cards: doc.cards,

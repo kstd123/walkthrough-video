@@ -21,7 +21,9 @@
     "setup": "node packages/cli/dist/cli.mjs setup",
     "test:media": "node tests/codecs-browser.ts && node tests/studio-check.ts && node tests/studio-browser.ts --ci && node tests/locale-browser.ts",
     "test:studio": "node tests/studio-browser.ts",
-    "test:guards": "node tests/check-guards.ts && node tests/visual-browser.ts && node tests/auto-browser.ts",
+    "test:guards": "node tests/check-guards.ts && node tests/visual-browser.ts && node tests/auto-browser.ts && npm run test:url",
+    "test:url": "node tests/url-browser.ts",
+    "test:director": "node tests/director-browser.ts && node tests/director-camera-browser.ts && node tests/multicam-browser.ts",
     "pack:release": "npm run build && node scripts/pack-preview.mjs --release",
     "pack:preview": "npm run build && node scripts/pack-preview.mjs",
     "pack:cli": "node scripts/pack-cli.mjs"

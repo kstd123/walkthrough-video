@@ -18,17 +18,18 @@ declare global {
   }
 }
 let source: string;
-async function renderer<T>(
+export async function renderer<T>(
   work: string,
   files: Map<string, string>,
   fn: (page: Page, server: Awaited<ReturnType<typeof gateway>>) => Promise<T>,
   movie?: string,
+  output?: 'multicam',
 ) {
   const browser = await sessionBrowser();
   const ctx = await browser.newContext({ acceptDownloads: false, serviceWorkers: 'block' });
   let service;
   try {
-    service = await gateway(work, files, (source ??= rendererJS()), movie);
+    service = await gateway(work, files, (source ??= rendererJS()), movie, output);
     const url = service.url;
     await ctx.route('**/*', (r) => (r.request().url().startsWith(url) ? r.continue() : r.abort()));
     const page = await ctx.newPage();

@@ -6,9 +6,15 @@ import { extractMobileMovie } from '../render.ts';
 import { seal } from '../source.ts';
 import type { MobileDecode } from './decode.ts';
 import type { Footage } from './devices.ts';
-import type { Story, Platform } from './plan.ts';
+import type { Instruction, Story, Platform } from './plan.ts';
 
-export function mobileRequest(movie: Footage, board: Story, fps: number): MobileDecode {
+// Passive observations originate only from the simulator driver. They are
+// never accepted as instructions in an externally supplied mobile story.
+export type CapturedStory = Omit<Story, 'steps'> & {
+  steps: (Instruction | {action: 'observe'; caption?: never})[];
+};
+
+export function mobileRequest(movie: Footage, board: CapturedStory, fps: number): MobileDecode {
   const { width, height, offset, duration, receipts } = movie;
   if (
     ![width, height, duration, offset].every(Number.isFinite) ||
@@ -57,14 +63,15 @@ export function mobileRequest(movie: Footage, board: Story, fps: number): Mobile
       )
     )
       throw Error('Result would be hidden by a privacy mask');
-    return { action: r.action, end: r.end, area };
+    return { action: r.action, end: r.end, area,
+      ...(board.steps[i].action === 'observe' ? { passive: true } : {}) };
   });
   return { offset, duration, width, height, fps, checks, masks: board.masks };
 }
 
 export function mobileTimeline(
   movie: Footage,
-  board: Story,
+  board: CapturedStory,
   platform: Platform,
   physical: boolean,
   decoded: {
@@ -91,6 +98,13 @@ export function mobileTimeline(
     const xy = { x: target.x + target.w / 2, y: target.y + target.h / 2 };
     const emit = (type: string, t: number, details: Partial<Ev> = {}) =>
       events.push({ type, t: round(t), step: i, ...details });
+    if (s.action === 'observe') {
+      const onset = decoded.onsets?.[i];
+      if (i !== 0 || onset == null || !Number.isFinite(onset) || onset < r.action || onset > r.end + 0.35)
+        throw Error('Missing or late pixel evidence for passive device observation');
+      emit('result', onset, { box: result, subject: 'result', fontSize: 17 });
+      return { i, id: 'mobile-observe', action: 'observe', t: 0, end: round(r.end), ok: true };
+    }
     const focus = Math.max(i ? r.start : 0, r.action - 0.62);
     if (s.caption) emit('caption', focus, { text: s.caption });
     emit('focus', focus, { box: target, subject: s.action === 'swipe' ? 'drag' : 'target', fontSize: 17 });
@@ -139,6 +153,7 @@ export function mobileTimeline(
     events,
     steps,
     calibration: {
+      ...(movie.epochMs != null ? {epochMs: movie.epochMs} : {}),
       platform,
       physical,
       provider: movie.provider,
@@ -152,7 +167,8 @@ export function mobileTimeline(
       assertionTimes: movie.receipts.map((r) => r.end),
       changedPixels: decoded.changed,
       maskCount: board.masks.length,
-      actionTimeBasis: 'automation dispatch, not a hardware touch timestamp',
+      actionTimeBasis: board.steps[0].action === 'observe' ? 'observer armed, then decoded result onset'
+        : 'automation dispatch, not a hardware touch timestamp',
     },
     meta: { title: board.title },
     warnings: [],
@@ -165,7 +181,7 @@ export function mobileTimeline(
 export async function importMobile(
   dir: string,
   movie: Footage,
-  board: Story,
+  board: CapturedStory,
   platform: Platform,
   physical: boolean,
   fps: number,

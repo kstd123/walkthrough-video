@@ -8,10 +8,13 @@ import { safeMedia } from './media.ts';
 
 // One transient origin per export. No static directory, wildcard filesystem route,
 // authentication cookie, proxy, CORS grant, or connection to the recorded site.
-export async function gateway(work: string, files: Map<string, string>, script: string, video?: string) {
+export async function gateway(
+  work: string, files: Map<string, string>, script: string, video?: string, output?: 'multicam',
+) {
+  if (output && video) throw Error('A composition does not accept a movie input');
   const token = '/' + randomBytes(24).toString('hex') + '/';
   const movie = video || path.join(work, 'partial');
-  let descriptor = video ? null : fs.openSync(movie, 'wx', 0o600);
+  let descriptor = video || output ? null : fs.openSync(movie, 'wx', 0o600);
   const seal = () => {
     if (descriptor !== null) {
       fs.fsyncSync(descriptor);
@@ -44,10 +47,12 @@ export async function gateway(work: string, files: Map<string, string>, script: 
     try {
       if (req.method === 'POST') {
         if (req.headers.origin !== 'http://' + host) return fail(403);
-        const match = /^write\/(\d{1,12})$/.exec(key);
+        const match = !output && /^write\/(\d{1,12})$/.exec(key);
         const size = Number(req.headers['content-length']);
         if (!Number.isSafeInteger(size) || size < 1 || size > 128 * 1024 * 1024) return fail(413);
-        const allowed = /^(poster\.png|\d{6,9}\.png|gif|webp)$/.test(key);
+        const allowed = output === 'multicam'
+          ? /^\d{6,9}\.jpg$/.test(key)
+          : /^(poster\.png|\d{6,9}\.png|gif|webp)$/.test(key);
         if (!match && !allowed) return fail();
         if (match && (descriptor === null || size > 16 * 1024 * 1024 || Number(match[1]) > 64 * 1024 ** 3))
           return fail(409);
@@ -84,7 +89,7 @@ export async function gateway(work: string, files: Map<string, string>, script: 
         res.end(script);
         return;
       }
-      const source = key === 'movie' && descriptor === null ? movie : files.get(key);
+      const source = !output && key === 'movie' && descriptor === null ? movie : files.get(key);
       if (!source) return fail();
       const length = fs.statSync(source).size;
       const range = req.headers.range;

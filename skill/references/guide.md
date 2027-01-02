@@ -12,6 +12,24 @@ The ZIP and source installers stage the pinned `skills` registration tool in a t
 
 A separately installed shell can use a trusted, absolute `WV_CLI_TARBALL` path once to populate the same cache. `WV_HOME` overrides the cache directory. A missing Node runtime triggers an official Node 24.12.0 download with SHA-256 verification. The portable Node runtime includes npm. The extracted Skill ZIP supports `sh install.command` on macOS and Linux and `walkthrough.cmd --install-skill` on Windows. Nothing changes shell startup files or system PATH.
 
+## Start with a public URL
+
+```sh
+walkthrough "https://example.org/product"
+```
+
+Replace the example with a public URL you can demonstrate or a loopback preview that is already running. In a built checkout use `./walkthrough`. The command accepts `auto --url URL` and `--url URL` as aliases. With no task, it inspects visible headings, links, controls and example items, rehearses a read-only flow and verifies it again during recording. It uses standard mode and click and typing sounds. No account, API key or source checkout of the target product is needed.
+
+Output defaults to `demo-out`. Use a fresh `--out DIR` for each take. Add `--plan-only` to observe the page without interaction or rendering. Check `url-plan.json` for the product summary, proposed action, skipped alternatives and recorded evidence. Check `job.json` and `render-report.json` for export status and warnings.
+
+The isolated browser uses direct GET and HEAD requests with no session credentials. Same-site navigation is guarded. Sites requiring POST for reads, proxies, login or CAPTCHA may stop before recording. A scroll is a content tour. Never claim it proves a workflow. When the goal is a specific, authorized operation in a test app, use the task workflow below.
+
+## Give the agent one outcome
+
+Name the product and what the viewer should see. Follow [Direct a product film](director.md) for multi-step interactions, shortcuts, drag gestures, clipboard feedback or synchronized screens. The agent observes the current interface and authors a temporary data-only plan. Public sites allow anonymous read-only requests and reversible local interactions.
+
+Cross-screen recording requires an authorized local test service and running receivers. Web viewports, iOS simulators and Android emulators are reported separately. Check `direction.json` for action evidence, `job.json` for completion and `render-report.json` for decoded results. Check the actual state before repeating an uncertain action. The combined layout is sealed.
+
 ## Capture
 
 ```sh

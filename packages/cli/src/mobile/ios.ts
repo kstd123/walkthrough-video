@@ -1,4 +1,7 @@
 import fs from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { createServer, type Socket } from 'node:net';
 import path from 'node:path';
 import { root, read } from '../common.ts';
 import { DANGER } from '../safety.mjs';
@@ -60,6 +63,7 @@ export function iosFootage(dir: string, device: string, stepCount: number): Foot
     throw Error('Mobile capture clocks or iOS action receipts do not match');
   return {
     provider: 'xctest',
+    epochMs: startedAt * 1000,
     file: movie.file,
     initial: initial.file,
     width,
@@ -108,7 +112,59 @@ export function iosArguments(session: Session, runnerDir: string) {
   return args;
 }
 
-export function prepareIosRunner(runner: string, { app, story }: Session) {
+type DetailChannel = { port: number; request: string; grant: string };
+
+// Only the simulator test process receives these nonces, via its private
+// scheme. The local endpoint exchanges a timestamp and a single permission,
+// never the app's labels or any user-controlled commands.
+export async function openDetailChannel(signal: AbortSignal, authorize: (observedAt: number) => Promise<void>) {
+  signal.throwIfAborted();
+  const request = randomUUID(), grant = randomUUID();
+  const clients = new Set<Socket>();
+  let used = false;
+  const server = createServer(socket => {
+    if (used || signal.aborted) return socket.destroy();
+    clients.add(socket);
+    socket.on('error', () => socket.destroy());
+    socket.once('close', () => clients.delete(socket));
+    socket.setTimeout(12000, () => socket.destroy());
+    let message = '';
+    socket.on('data', chunk => {
+      message += chunk.toString('utf8');
+      if (message.length > 64 || used) return socket.destroy();
+      if (!message.includes('\n')) return;
+      if (!message.startsWith(request + ' ') || !/^\d{13}\n$/.test(message.slice(request.length + 1)))
+        return socket.destroy();
+      used = true;
+      socket.pause();
+      void authorize(Number(message.slice(request.length + 1))).then(() => {
+        if (signal.aborted || socket.destroyed) socket.destroy();
+        else socket.end(grant);
+      }, () => socket.destroy());
+    });
+  });
+  const close = () => {
+    signal.removeEventListener('abort', close);
+    for (const c of clients) c.destroy();
+    if (server.listening) server.close();
+  };
+  server.maxConnections = 8;
+  try {
+    server.listen({port: 0, host: '127.0.0.1'});
+    await once(server, 'listening');
+    signal.throwIfAborted();
+    signal.addEventListener('abort',close,{once:true});
+    const address = server.address();
+    if (!address || typeof address === 'string') throw Error('Missing simulator confirmation channel');
+    return { config: {port: address.port, request, grant}, close };
+  } catch (e) { close(); throw e; }
+}
+
+export function prepareIosRunner(
+  runner: string, { app, story, observe, device }: Session, marker?: string, channel?: DetailChannel,
+) {
+  if (observe && (!marker || device.physical || story.steps.length))
+    throw Error('Invalid simulator observation request');
   // Xcode can leave its helper installed after the test. Keep user data out of
   // that binary. Base64 in a private scheme also prevents XML or build-setting interpolation.
   const payload = Buffer.from(
@@ -122,6 +178,7 @@ export function prepareIosRunner(runner: string, { app, story }: Session) {
         direction,
       })),
       denied: DANGER.source + '|' + sensitive.source,
+      observe: observe && { text: observe.text, detail: observe.detail, marker, channel },
     }),
   ).toString('base64');
   fs.cpSync(path.join(root, 'ios'), runner, { recursive: true, errorOnExist: true, force: false });
@@ -137,8 +194,10 @@ export function prepareIosRunner(runner: string, { app, story }: Session) {
   fs.writeFileSync(scheme, xml.replace('__WALKTHROUGH_PLAN__', payload));
 }
 
-export async function iosCapture(session: Session): Promise<Footage> {
+export async function iosCapture(session: Session, authorize?: (observedAt: number) => Promise<void>): Promise<Footage> {
   if (process.platform !== 'darwin') throw Error('iOS automation requires a Mac with Xcode.');
+  if (session.observe?.detail && (!authorize || session.device.physical))
+    throw Error('Missing simulator sender confirmation channel');
   const { app, work, signal, story, device } = session;
   const runner = path.resolve(work, 'runner');
   const args = iosArguments(session, runner);
@@ -151,8 +210,12 @@ export async function iosCapture(session: Session): Promise<Footage> {
       throw Error('Install the test app on the selected iOS simulator before recording.');
     }
   }
-  prepareIosRunner(runner, session);
-  await execute('xcodebuild', args, signal, 270000);
+  const ready = session.observe && {marker: 'WV_ARMED_' + randomUUID(), notify: session.observe.ready};
+  const channel = session.observe?.detail ? await openDetailChannel(signal, authorize!) : undefined;
+  try {
+    prepareIosRunner(runner, session, ready?.marker, channel?.config);
+    await execute('xcodebuild', args, signal, 270000, ready);
+  } finally { channel?.close(); }
   const dir = path.join(work, 'attachments');
   await execute(
     'xcrun',
@@ -168,5 +231,5 @@ export async function iosCapture(session: Session): Promise<Footage> {
     signal,
     45000,
   );
-  return iosFootage(dir, device.id, story.steps.length);
+  return iosFootage(dir, device.id, session.observe ? (session.observe.detail ? 2 : 1) : story.steps.length);
 }

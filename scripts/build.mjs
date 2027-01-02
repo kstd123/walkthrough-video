@@ -1,6 +1,7 @@
 import { build } from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
+import { exampleSource } from './example-sources.mjs';
 const out = 'packages/cli/dist';
 const bundle = async (entry) =>
   (
@@ -44,7 +45,7 @@ const result = await build({
 });
 fs.mkdirSync(out, { recursive: true });
 // Native capture examples are separate assets. Studio only reads user-selected inputs.
-for (const name of ['ios/Lumo.swift', 'android/LumoActivity.java']) {
+for (const name of ['ios', 'android'].map(exampleSource)) {
   const file = path.join(out, 'mobile', name);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.copyFileSync(path.join('examples/mobile', name), file);

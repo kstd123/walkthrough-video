@@ -14,6 +14,7 @@ export type Session = {
   signal: AbortSignal;
   team?: string;
   runner?: string;
+  observe?: { text: string; detail?: string; ready: () => void };
 };
 export type Receipt = {
   start: number;
@@ -32,6 +33,7 @@ export type Footage = {
   duration: number;
   receipts: Receipt[];
   provider: string;
+  epochMs?: number;
   timing?: { source: string; firstFrameDelayMs: number; lastSampleSec: number | null };
 };
 export const appId = (s: unknown) => {
@@ -44,6 +46,7 @@ export function execute(
   args: string[],
   signal?: AbortSignal,
   timeout = 15000,
+  ready?: { marker: string; notify: () => void },
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     signal?.throwIfAborted();
@@ -72,10 +75,22 @@ export function execute(
     const cancel = () => stop('cancelled');
     const deadline = setTimeout(() => stop('timeout'), timeout);
     signal?.addEventListener('abort', cancel, { once: true });
-    const collect = (chunks: Buffer[]) => (b: Buffer) => {
-      bytes += b.length;
-      if (bytes > 12 * 1024 * 1024) stop('output exceeded limit');
-      else chunks.push(b);
+    let notified = false;
+    const collect = (chunks: Buffer[]) => {
+      let suffix = '';
+      return (b: Buffer) => {
+        bytes += b.length;
+        if (bytes > 12 * 1024 * 1024) stop('output exceeded limit');
+        else chunks.push(b);
+        if (ready && !notified && !failure) {
+          const window = suffix + b.toString('utf8');
+          suffix = window.slice(-ready.marker.length);
+          if (window.includes(ready.marker)) {
+            notified = true;
+            try { ready.notify(); } catch { stop('readiness failed'); }
+          }
+        }
+      };
     };
     child.stdout.on('data', collect(stdout));
     child.stderr.on('data', collect(stderr));
@@ -87,6 +102,7 @@ export function execute(
       clearTimeout(force);
       signal?.removeEventListener('abort', cancel);
       const out = Buffer.concat(stdout).toString('utf8');
+      if (ready && !notified && code === 0) failure ||= 'missing observer handshake';
       if (!failure && code === 0) return resolve(out);
       // Return controlled diagnostics only. Never log UI trees, signing
       // credentials, UDIDs, or the raw command output.

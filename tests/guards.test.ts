@@ -102,3 +102,15 @@ test('auto --plan-only writes only an unverified draft even for an unreachable U
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('URL-only preview refuses conflicting commands, unsafe targets and duplicate input before loading', async () => {
+  const url = 'https://example.org/';
+  for (const args of [
+    ['--url', url, 'run', 'unsafe.json', '--plan-only'],
+    ['--url=' + url, 'record', 'unsafe.json', '--plan-only'],
+    [url, 'other', '--plan-only'], [url, '--url', url],
+    ['auto', '--url', url, '--url', url], ['auto', '--url', url, '--task='],
+    [url, '--serve', 'false'], [url, '--mode', 'native'],
+    ['auto', '--url', 'file:///private/index.html'], ['--url', 'https://example.org/?session=123'],
+  ]) await assert.rejects(main(args), /Provide only one URL|auto --url|standard mode|public read-only/);
+});

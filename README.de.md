@@ -153,6 +153,8 @@ Prüfe die Testumgebung im entpackten ZIP mit `./walkthrough mobile doctor`. Der
 
 ## Aufnahmemodi
 
+**Eine URL genügt** · Führe im gebauten Entwicklungsstand `./walkthrough "https://example.org/product"` mit deiner öffentlichen Produkt-URL aus. Die CLI wählt eine schreibgeschützte Interaktion, probt sie, nimmt sie auf und prüft das sichtbare Ergebnis. [Ablauf und Grenzen](docs/url-walkthrough.md).
+
 Beide Modi verwenden ein separates Browserprofil. `auto` kann vor der ersten Aktion auf den Standardmodus wechseln.
 
 | Modus | Standardausgabe und Voraussetzungen |

@@ -49,6 +49,13 @@ jobs:
         run: node tests/fallback-browser.ts
       - name: Exercise action guards and masked pixels
         run: npm run test:guards
+      - name: Verify agent plans, gestures, motion and synchronized views
+        if: runner.os == 'Linux' || (runner.os == 'macOS' && runner.arch == 'ARM64')
+        env:
+          WV_TEST_GESTURES: '1'
+        run: |
+          node --test tests/gestures.test.ts tests/mobile-observe.test.ts
+          npm run test:director
       - name: Round-trip a capture through the MCP stdio transport
         if: runner.os == 'Linux'
         run: node tests/mcp-live.mjs

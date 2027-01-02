@@ -3,7 +3,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
-import type { Page } from 'playwright-core';
+import type { CDPSession, Page } from 'playwright-core';
 import { imageSizeFromFile } from 'image-size/fromFile';
 import jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
@@ -123,12 +123,44 @@ export async function acquire(page: Page, dir: string, tl: Timeline, windowSize 
       epochMs: start,
       deviceScale,
     };
+    // Compositor screencasts may skip a small moving region for a quarter
+    // second. During a drag, also sample the same unmodified surface. Never
+    // insert a read across a native sample or infer missing pixels.
+    let session: CDPSession | undefined, dragging = false, loop: Promise<void> | undefined;
+    const stills: {begin:number; end:number; data:Buffer}[] = [];
+    let attempts = 0, bufferedBytes = 0;
+    const sample = async () => {
+      session ??= await page.context().newCDPSession(page);
+      while (dragging && !failed) {
+        const begin = Date.now();
+        const {data} = await session.send('Page.captureScreenshot',
+          {format:'jpeg',quality:95, optimizeForSpeed:true, captureBeyondViewport:false});
+        const end = Date.now();
+        attempts++;
+        // Discard known overlaps immediately. Bound memory independently of
+        // the number of drag steps and the complexity of the application.
+        if (end >= begin && end-begin <= 80 && bufferedBytes+data.length <= 64*1024*1024 &&
+            !tl.frames.slice(-12).some(f => f.t*1000+start >= begin && f.t*1000+start <= end)) {
+          const bytes = Buffer.from(data,'base64');
+          bufferedBytes += bytes.length;
+          stills.push({begin, end, data:bytes});
+        }
+        if (end-begin < 15) await wait(15-(end-begin));
+      }
+    };
     return {
       start,
+      drag: (active:boolean) => {
+        dragging = active;
+        if (active && !loop) loop = sample().catch(e => { failed = e; }).finally(() => { loop = undefined; });
+      },
       check: () => {
         if (failed) throw failed;
       },
       stop: async () => {
+        dragging = false;
+        await loop;
+        await session?.detach();
         await page.screencast.stop();
         await Promise.all(writes);
         if (failed) throw failed;
@@ -141,8 +173,27 @@ export async function acquire(page: Page, dir: string, tl: Timeline, windowSize 
           }
         }
         indexStandardFrames(tl, tl.calibration.anchorWidth ? anchors : []);
+        if (attempts) {
+          const extra: Sample[] = [];
+          let i = 0;
+          for (const s of stills) {
+            while (i+1 < tl.frames.length && tl.frames[i+1].t*1000+start <= s.begin) i++;
+            const a = tl.frames[i], b = tl.frames[i+1];
+            const mid = round(((s.begin + s.end)/2-start)/1000);
+            if (!b || b.t-a.t < 0.04 || b.t*1000+start <= s.end || Math.min(mid-a.t,b.t-mid) < 0.009) continue;
+            const idx = tl.frames.length + tl.calibration.beforeStart + extra.length;
+            const file = idx + '.jpg';
+            await fs.promises.writeFile(path.join(raw,file),s.data,{flag:'wx',mode:0o600});
+            extra.push({idx,file,t:mid});
+          }
+          tl.calibration.dragSampling = {sampled:attempts, used:extra.length, timestamp:'read-midpoint'};
+          tl.frames.push(...extra);
+          tl.frames.sort((a,b) => a.t-b.t);
+          tl.frames.forEach((f,idx)=>{f.idx=idx;});
+          stills.length = 0;
+        }
       },
-      cancel: () => {},
+      cancel: () => { dragging = false; },
     };
   }
   if (!native) throw Error('Native capture helper is unavailable');
@@ -302,9 +353,14 @@ export async function seal(dir: string, tl: Timeline) {
     if (!fs.lstatSync(src).isFile()) throw Error('Source must be a direct frame file');
     const name = f.idx + (boxes.length ? '.png' : path.extname(f.file));
     const dest = path.join(safe, name);
-    if (!boxes.length)
+    if (!boxes.length) {
+      // A screencast can briefly capture the dimensions of a simultaneous
+      // screenshot. The same geometry invariant applies to unmasked frames.
+      const meta = await imageSizeFromFile(src);
+      if (meta.width !== w || meta.height !== h)
+        throw Error('Private frame dimensions changed at ' + f.t + 's');
       await fs.promises.copyFile(src, dest, fs.constants.COPYFILE_EXCL | fs.constants.COPYFILE_FICLONE);
-    else {
+    } else {
       // Source files are uncropped private pixels. Only fully opaque, sealed
       // copies leave this boundary. A size change invalidates all DOM coordinates.
       const bytes = await fs.promises.readFile(src);
