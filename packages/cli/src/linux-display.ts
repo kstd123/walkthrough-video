@@ -26,7 +26,7 @@ export function displayLayout(data:Buffer, screen:Size, view:Size, rgb:Buffer):L
     throw Error('Cannot locate isolated viewport');
   for(const row of [0,view.height-1]) for(const col of [0,view.width-1]) {
     const i=index+row*stride+col*4;
-    if (!data.subarray(i,i+3).equals(marker)) throw Error('Viewport is obscured');
+    if (!data.subarray(i,i+3).equals(marker)) throw Error('Viewport is obscured at '+col+','+row+' origin '+(x/4)+','+y);
   }
   return {...view,offset:index,stride};
 }
@@ -74,6 +74,16 @@ export async function privateDisplay(view:Size) {
         '--force-device-scale-factor=2'],
     });
     const calibrate=async(page:Page)=>{
+      // Playwright sizes the outer window using a platform estimate.
+      // Chrome's real title and tab bars can leave the final rows clipped.
+      // Enlarge only the backing window and verify the full CSS viewport.
+      const session=await page.context().newCDPSession(page);
+      try {
+        const {windowId}=await session.send('Browser.getWindowForTarget');
+        await session.send('Browser.setWindowBounds',{windowId,bounds:{
+          left:0,top:0,width:view.width+70,height:view.height+240,
+        }});
+      } finally { await session.detach(); }
       const rgb=randomBytes(3);
       await page.setContent('<style>html{background:#'+rgb.toString('hex')+'}</style>');
       for (let i=0;i<25;i++) {
