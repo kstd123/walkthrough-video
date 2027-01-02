@@ -22,6 +22,8 @@ Write one local object with a steps array. No app code, installation, navigation
 
 Run `walkthrough direct film PLAN.json --observed OBS/observation.json --url URL --task TASK --locale LANGUAGE --out FILM` with the same starting observation, URL and request. Use a new directory for every attempt. The default is 1080p60 with interaction sounds. A drag selects the minimal template, a multi-screen scene the dark template, and other flows the gradient template.
 
+For a standard, single-screen 60 fps live drag, inspect `qa.director.drags[].source`. The moving interval needs at least 57 distinct source images per second and no gap longer than 34 ms. A 60 fps export, cursor animation or extra stills cannot make up for missing updates. If the check fails, keep the original report and stop. Close competing workloads or use a faster capture host for a new authorized recording. Do not replay a product action to retry the capture.
+
 Read job.json, direction.json (verified actions), render-report.json (including qa.director) and inspect decoded frames at the start, each important result and the end. A blocked film must stay local and cannot be delivered as successful. Fix the general cause and repeat only in a fresh disposable state. Never weaken proof to get a green check. Retain failures and describe actual source cadence, review warnings, unresolved outcomes and any missing features. Deliver the MP4, offline player and editable timeline.
 
 ## Concurrent screens

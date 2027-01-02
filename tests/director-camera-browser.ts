@@ -69,6 +69,7 @@ try {
       const images=ticks(tl.frames.filter((f,i)=>f.file!==tl.frames[i-1]?.file));
       console.log(JSON.stringify({liveMs:Math.round((up.t-down.t)*1000),pointer,images}));
     }
+    let pixelRate: number | undefined;
     if (!spatial) {
       // Independently inspect the actual sealed source pixels. Pointer
       // metadata, JPEG noise and camera motion cannot move this rectangle.
@@ -108,9 +109,9 @@ try {
         // Ignore only subpixel easing at the two endpoints. The full trace
         // is also evaluated independently by the source clock gate below.
         const moving=samples.filter(([x])=>x>samples[0][0]+2 && x<samples.at(-1)![0]-2);
-        const rate=(moving.length-1)/(moving.at(-1)![1]-moving[0][1]);
-        console.log(JSON.stringify({observedPositions:samples.length,pixelRate:rate,span}));
-        assert.ok(rate>=57);
+        assert.ok(moving.length>=2, 'Not enough distinct moving positions');
+        pixelRate=(moving.length-1)/(moving.at(-1)![1]-moving[0][1]);
+        console.log(JSON.stringify({observedPositions:samples.length,pixelRate,span}));
       } finally {await page.close();}
     }
     const edit = buildEditTimeline({ timeline: tl, storyboard: board, storyboardPath: '',
@@ -120,6 +121,10 @@ try {
     const q = quality(plan, tl);
     console.log(JSON.stringify({ viewport, capture: tl.capture, samples: tl.calibration.dragSampling,
       drags: q.director?.drags, failures: q.director?.failures }));
+    // Emit both measurements even on a failing runner. No export can
+    // proceed on the strength of one measurement alone.
+    if (!spatial) assert.ok(Number.isFinite(pixelRate) && pixelRate! >= 57,
+      'Observed object motion below 57 fps: ' + pixelRate);
     assert.equal(plan.fps, 60);
     assert.deepEqual([plan.width,plan.height], [1920,1080]);
     assert.ok(q.director && q.director.peakZoom > 1.1);
