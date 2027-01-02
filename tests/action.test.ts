@@ -201,6 +201,14 @@ test('installer uses reviewed pins, separates write permission and preserves edi
     execFileSync('git',['init','-q',dir]);
     const opts={repo:dir,pin:head,comment:true};
     assert.throws(()=>install({...opts,pin:'main'}));
+    const nested=path.join(dir,'sub project');
+    fs.mkdirSync(nested);
+    assert.throws(()=>install({...opts,repo:nested}),/repository root/);
+    assert.equal(fs.existsSync(path.join(nested,'.github')),false);
+    const workflowLink=path.join(dir,'.github');
+    fs.symlinkSync(nested,workflowLink,process.platform==='win32'?'junction':'dir');
+    assert.throws(()=>install(opts),/real workflow directories/);
+    fs.unlinkSync(workflowLink);
     const [record,link]=install(opts);
     assert.deepEqual(install(opts),[record,link]);
     const yml=fs.readFileSync(record,'utf8');
