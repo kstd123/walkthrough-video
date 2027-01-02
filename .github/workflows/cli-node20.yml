@@ -2,7 +2,7 @@ name: CLI Node 20
 on:
   pull_request:
   push:
-    branches: [main, feature/v5-walkthrough]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
