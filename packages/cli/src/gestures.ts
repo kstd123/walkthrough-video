@@ -1,4 +1,4 @@
-import type { Page, Locator, ElementHandle } from 'playwright-core';
+import type { Page, Locator, ElementHandle, CDPSession } from 'playwright-core';
 import { controlSignals, unsafeAction } from './safety.mjs';
 import { wait, clamp, round, type Ev, type Box, type Options, type Point } from './common.ts';
 import { prepareProof, selector, type GestureProof } from './gesture-proof.ts';
@@ -83,7 +83,7 @@ async function checkElement(handle: ElementHandle, submit = false) {
   } finally { await handle.dispose(); }
 }
 
-async function checkHit(loc: Locator, point: Point, bounds: Box) {
+async function checkHit(loc: Locator, point: Point, bounds: Box, inspectDrag = false) {
   const hit = await loc.evaluateHandle((el, { point, bounds }) => {
     const target = document.elementFromPoint(point.x, point.y);
     const r = el.getBoundingClientRect();
@@ -93,7 +93,35 @@ async function checkHit(loc: Locator, point: Point, bounds: Box) {
       throw Error('Pointer missed target, or target obscured or moved');
     return target;
   }, {point, bounds}, {timeout: 1500});
+  const nativeDrag = inspectDrag && await hit.evaluate(node => {
+    for (let e: Element|null=node; e; e=e.parentElement) {
+      if ((e instanceof HTMLElement && e.draggable) || e.hasAttribute('draggable') && e.getAttribute('draggable')!=='false') return true;
+    }
+    return false;
+  });
   await checkElement(hit);
+  return nativeDrag;
+}
+
+// Playwright probes every frame for HTML dragstart on every pressed move.
+// For pointer-driven gestures send Chromium the same trusted mouse input
+// directly. Limit outstanding events and never replay a missed deadline.
+export async function liveMoves(duration:number, send:(progress:number)=>Promise<void>) {
+  const start=performance.now(), pending = new Set<Promise<void>>();
+  let failure:Error|undefined;
+  try {
+    for (;;) {
+      if (pending.size>=4) await Promise.race(pending);
+      if (failure) throw failure;
+      const elapsed=performance.now()-start;
+      if (elapsed>=duration) break;
+      const ack=send(elapsed/duration).catch(e=>{failure??=e instanceof Error ? e : Error(String(e));}).finally(()=>pending.delete(ack));
+      pending.add(ack);
+      const next = Math.min(duration, (Math.floor(elapsed*120/1000)+1)*1000/120);
+      await wait(Math.max(1,Math.ceil(start+next-performance.now())));
+    }
+  } finally { await Promise.all(pending); }
+  if (failure) throw failure;
 }
 
 type GestureSettings = {
@@ -124,7 +152,7 @@ export function createGestures(page: Page, settings: GestureSettings = {}) {
     const { action, expect } = step;
     const log = (type: string, detail: Partial<Ev> = {}) =>
       settings.emit?.({ type, step: index, t: now(), ...detail });
-    const move = async (to: Point, dragging = false) => {
+    const move = async (to: Point, dragging = false, stream?: CDPSession) => {
       if (to.x < 0 || to.y < 0 || to.x >= size.width || to.y >= size.height)
         throw Error('Target outside viewport');
       const from = pos, distance = Math.hypot(to.x - from.x, to.y - from.y);
@@ -140,6 +168,19 @@ export function createGestures(page: Page, settings: GestureSettings = {}) {
           const observed = await settings.samplePath(index,i,count);
           log('cursor', { ...pos,t:observed });
         }
+        return;
+      }
+      if (stream) {
+        await liveMoves(ms, async u=>{
+          pos=cursorArc(from,to,size,u,true);
+          log('cursor',pos);
+          await stream.send('Input.dispatchMouseEvent', { type:'mouseMoved',
+            button:'left', buttons:1, force:0.5, x:pos.x*scale, y:pos.y*scale });
+        });
+        // Keep the Playwright mouse at the exact release point.
+        pos=to;
+        await page.mouse.move(pos.x*scale,pos.y*scale);
+        log('cursor',pos);
         return;
       }
       while (true) {
@@ -196,20 +237,24 @@ export function createGestures(page: Page, settings: GestureSettings = {}) {
       await wait(55);
       if (action !== 'hover') await prepare();
       if (expect?.kind === 'clipboard') copyLabel = await visibleLabel();
-      await checkHit(loc, pos, bounds);
+      const nativeDrag = await checkHit(loc, pos, bounds, !!dest && !step.spatial);
       if (action === 'hover') log('hover', {box: actionBox, ...pos});
       else {
         if (dest) await checkHit(dest.loc, dest.point, dest.bounds);
         log('click', { ...pos, box: actionBox });
-        if (dest) log('drag', {state: 'start', ...pos});
-        await page.mouse.down();
+        const stream = dest && !nativeDrag && !step.spatial
+          ? await page.context().newCDPSession(page) : undefined;
         try {
-          await wait(44);
-          if (dest) {
-            await move(dest.point, true);
-            await wait(48);
-          }
-        } finally { await page.mouse.up(); }
+          if (dest) log('drag', {state: 'start', ...pos});
+          await page.mouse.down();
+          try {
+            await wait(44);
+            if (dest) {
+              await move(dest.point, true, stream);
+              await wait(48);
+            }
+          } finally { await page.mouse.up(); }
+        } finally { await stream?.detach().catch(()=>{}); }
         if (dest) log('drag', {state: 'end', ...pos});
         if (action === 'doubleClick') {
           await wait(42);

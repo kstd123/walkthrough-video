@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { launchIsolated, withBrowserPool } from '../packages/cli/src/browser.ts';
 import { type Ev } from '../packages/cli/src/common.ts';
-import { cursorArc, gestureKey, normalizedPoint, createGestures, installClipboard } from '../packages/cli/src/gestures.ts';
+import { liveMoves, cursorArc, gestureKey, normalizedPoint, createGestures, installClipboard } from '../packages/cli/src/gestures.ts';
 import { prepareProof, pixelChange, selector } from '../packages/cli/src/gesture-proof.ts';
 import { record } from '../packages/cli/src/record.ts';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -121,4 +121,39 @@ test('recording hooks align with capture and evidence and only run once', {skip}
     assert.equal(tl.steps[0].ok,true);
     assert.ok(tl.frames.length > 1 && tl.events.some(e=>e.type==='zoomout'));
   });
+});
+
+test('failed live input drains outstanding moves and never replays them',async()=>{
+  let active=0, peak=0;
+  const sent:number[]=[];
+  await assert.rejects(liveMoves(500,async u=>{
+    active++;
+    peak=Math.max(peak,active);
+    sent.push(u);
+    const n=sent.length;
+    try {
+      if(n===2) throw Error('input lost');
+      await new Promise(done=>setTimeout(done,40));
+    } finally {active--;}
+  }),/input lost/);
+  assert.equal(active,0);
+  assert.equal(sent.length,2);
+  assert.ok(peak<=4 && sent[1]>sent[0]);
+});
+
+test('HTML draggable ancestors still use browser drag and drop',{skip},async t=>{
+  const browser=await launchIsolated();
+  t.after(()=>browser.close());
+  const page=await browser.newPage();
+  await page.setContent(`<div draggable="true" style="width:120px;height:60px"><span id="source">Move</span></div>
+    <section style="margin-left:350px;height:180px">Drop</section><p>Pending</p>
+    <script>
+    document.querySelector('div').ondragstart=e=>e.dataTransfer.setData('text/plain','Moved');
+    const zone=document.querySelector('section');
+    zone.ondragover=e=>e.preventDefault();
+    zone.ondrop=e=>{ e.preventDefault(); document.querySelector('p').textContent=e.dataTransfer.getData('text/plain') };
+    </script>`);
+  await createGestures(page)({action:'drag',target:'#source',to:'section',
+    expect:{kind:'text',target:'p',text:'Moved'}});
+  assert.equal(await page.locator('p').textContent(),'Moved');
 });

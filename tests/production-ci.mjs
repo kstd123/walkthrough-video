@@ -11,6 +11,6 @@ if (process.platform==='linux' || (process.platform==='darwin' && process.arch==
   run('tests/director-browser.ts');
   // Spatial capture waits for each real frame. It is never a live fps measurement.
   run('tests/director-camera-browser.ts','--spatial');
-  run('tests/director-camera-browser.ts','--probe-realtime');
+  run('tests/director-camera-browser.ts');
   run('tests/multicam-browser.ts');
 }

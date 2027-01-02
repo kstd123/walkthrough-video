@@ -358,10 +358,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
     const gesture = directed ? createGestures(page, {
       viewport: vp, now: time, inputScale, masks: board.privacy?.selectors,
       samplePath: spatialCapture(page,dir,time,spatial),
-      emit: event => {
-        if (event.type==='drag' && !board.steps[event.step]?.spatial && source && 'drag' in source) source.drag?.(event.state==='start');
-        tl.events.push(event);
-      },
+      emit: event => { tl.events.push(event); },
     }) : undefined;
     let prevPanel: Box | undefined;
     const subjects = new Map<string, number>();

@@ -59,6 +59,16 @@ try {
       assert.ok(tl.meta.spatialDrags);
       console.log(JSON.stringify({samples:span.observed.length,elapsed:span.end-span.start,shown:span.seconds}));
     }
+    if (!spatial) {
+      assert.deepEqual(tl.capture,{width:2880,height:1800});
+      assert.ok(!tl.calibration.spatialDrags && !tl.meta.spatialDrags);
+      const [down,up] = tl.events.filter(e=>e.type==='drag');
+      const within=(e:{t:number})=>e.t>=down.t && e.t<=up.t;
+      const ticks=(events:{t:number}[])=>events.filter(within).map(e=>Math.round((e.t-down.t)*1000));
+      const pointer=ticks(tl.events.filter(e=>e.type==='cursor'));
+      const images=ticks(tl.frames.filter((f,i)=>f.file!==tl.frames[i-1]?.file));
+      console.log(JSON.stringify({liveMs:Math.round((up.t-down.t)*1000),pointer,images}));
+    }
     const edit = buildEditTimeline({ timeline: tl, storyboard: board, storyboardPath: '',
       outDir: tmp, captureDir: dir });
     Object.assign(edit.source, { captureId: tl.captureId });
@@ -69,30 +79,16 @@ try {
     assert.equal(plan.fps, 60);
     assert.deepEqual([plan.width,plan.height], [1920,1080]);
     assert.ok(q.director && q.director.peakZoom > 1.1);
-    // A real-time probe is a separate measurement on shared runners.
-    // Never encode or call a stalled capture a successful real-time film.
-    if (!spatial && process.argv.includes('--probe-realtime') && !q.director?.passed) {
-      assert.deepEqual(q.director?.failures, ['Stalled drag source at step 2']);
-      assert.equal(q.status, 'blocked');
-      const drag = q.director.drags[0];
-      const movingHold = plan.frames.slice(drag.first,drag.last+1).some((f,i,frames) => {
-        // Independently verify one continuous hold against the real
-        // directed cursor positions, rejecting unrelated capture failures.
-        let end=i;
-        for (let j=i+1;j<frames.length && frames[j].file===f.file;j++) end=j;
-        return end-i>=4 && Math.hypot(f.cursor!.x-frames[end].cursor!.x,
-          f.cursor!.y-frames[end].cursor!.y)>4;
-      });
-      assert.ok(movingHold);
-      console.warn('::warning::Real-time drag blocked. No real-time performance credit. Spatial export tested separately.');
-      return;
-    }
     assert.equal(q.director?.passed, true, q.director?.failures.join(', '));
     assert.equal(q.director.drags[0].visible, 1);
     assert.equal(q.director.results, 3);
     assert.ok(q.director.motionFrames > 0);
     const stem = path.join(tmp, 'check');
     const output = await render(plan, dir, stem + '.mp4', opts, tl);
+    assert.deepEqual([output.output.width,output.output.height],[1920,1080]);
+    assert.equal(output.output.decodedFrames,plan.frames.length);
+    assert.equal(output.output.avg_frame_rate,'60/1');
+    assert.ok(output.output.maxPtsError <= (output.output.format==='webm' ? 0.000501 : 0.0002));
     const report = deliveryQuality(q, output, opts);
     console.log(JSON.stringify({ camera: output.decodedCamera, results: output.decodedResults,
       quality: report.director, frames: output.output.decodedFrames, peak: output.output.audio?.peak }));
