@@ -120,23 +120,112 @@
   el('count').textContent = (entries.size - featured.length) + ' films';
   const ids = Array.from(entries.keys());
 
-  // Only this layer maps individual films to artwork. The three scrolling
-  // strips and the keyboard-accessible gallery both open the same player.
-  const rows = [
-    ['shadcn', 'social:devices', 'github', 'react-flow', 'radix'],
-    ['grafana', 'convex:messages', 'tailwind', 'lumo', 'shadcn:night'],
-    ['radix:daylight', 'tldraw', 'hoppscotch', 'plausible', 'social'],
-  ].map(row => row.map(key => {
-    const [id, cover] = key.split(':');
-    return {id, image: cover ? still(cover) : entries.get(id).poster};
-  }));
-  const coverWall = marquee(document.querySelector('.wall'), rows, el('motion'), film => open(film.id));
-  const watch = document.querySelector('.watch');
-  watch.addEventListener('click', event => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    open(watch.hash.slice(1));
-  });
+  // Each cue is an actual timestamp in the corresponding published take.
+  const examples = {
+    shadcn: {
+      prompt: 'Use $walkthrough-video to change the theme in shadcn/ui, round the corners, switch to dark mode and copy the CSS.',
+      cues: [[0, 'Pick a color'], [8.2, 'Round corners'], [10.9, 'Go dark'], [13.7, 'Copy CSS']],
+    },
+    tldraw: {
+      prompt: 'Use $walkthrough-video to draw a web app, an API server and a database in tldraw. Connect them and fit the diagram in view.',
+      cues: [[0, 'Draw a node'], [5.9, 'Connect API'], [9.6, 'Add database'], [15.9, 'Fit to view']],
+    },
+    social: {
+      prompt: 'Use $walkthrough-video to add a high-priority task on the web, show it on both phones and open it on iOS.',
+      cues: [[0, 'Create task'], [6.2, 'Show phones'], [9.7, 'Open task'], [12.8, 'All screens']],
+    },
+  };
+  const demo = el('demo');
+  const steps = document.querySelector('.steps');
+  const choices = document.querySelectorAll('[data-film]');
+  let current, cues, onscreen = false, started = false;
+
+  function runPreview() {
+    if (active || document.hidden) return;
+    started = true;
+    demo.play().catch(() => { /* Controls remain available if autoplay is blocked. */ });
+  }
+  function syncPreview() {
+    if (active || !onscreen || document.hidden) demo.pause();
+    else if (!started && !reduced.matches && !navigator.connection?.saveData) runPreview();
+  }
+  function progress() {
+    const time = demo.currentTime;
+    cues.forEach(([start], i) => {
+      const end = cues[i + 1]?.[0] ?? (demo.duration || Infinity);
+      const fraction = Math.min(1, Math.max(0, (time - start) / (end - start)));
+      const button = steps.children[i];
+      button.style.setProperty('--fill', String(fraction));
+      button.setAttribute('aria-pressed', String(time >= start && (time < end || i === cues.length - 1)));
+    });
+  }
+  function selectExample(id, requested = false) {
+    if (id === current) { runPreview(); return; }
+    current = id;
+    const item = entries.get(id);
+    const example = examples[id];
+    cues = example.cues;
+    started = false;
+    demo.pause();
+    el('demo-error').hidden = true;
+    el('demo-name').textContent = item.name + '  /  ' + item.duration;
+    el('demo-full').href = '#' + id;
+    el('prompt').textContent = example.prompt;
+    choices.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.film === id)));
+    steps.replaceChildren(...cues.map(([time,label]) => {
+      const button = document.createElement('button');
+      const stamp = document.createElement('span');
+      stamp.textContent = '0:' + String(Math.floor(time)).padStart(2, '0');
+      button.append(stamp, label);
+      button.addEventListener('click', () => { demo.currentTime = time; runPreview(); });
+      return button;
+    }));
+    demo.poster = item.poster;
+    demo.src = item.url;
+    progress();
+    if (requested) runPreview();
+  }
+  choices.forEach(button => button.addEventListener('click', () => selectExample(button.dataset.film, true)));
+  demo.addEventListener('timeupdate', progress);
+  demo.addEventListener('play', () => { started = true; });
+  demo.addEventListener('error', () => { if (demo.error) el('demo-error').hidden = false; });
+  document.addEventListener('visibilitychange', syncPreview);
+  selectExample('shadcn');
+  new IntersectionObserver(([entry]) => {
+    onscreen = entry.intersectionRatio >= .4;
+    syncPreview();
+  }, {threshold:[0,.4]}).observe(demo);
+
+  for (const link of document.querySelectorAll('a[aria-haspopup="dialog"][href^="#"]')) {
+    if (link.classList.contains('film')) continue;
+    link.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      open(link.hash.slice(1));
+    });
+  }
+  for (const button of document.querySelectorAll('[data-copy]')) {
+    const label = button.textContent;
+    let reset;
+    button.addEventListener('click', async () => {
+      const target = el(button.dataset.copy);
+      try {
+        await navigator.clipboard.writeText(target.textContent);
+        button.textContent = 'Copied!';
+        el('notice').textContent = label + ' — copied to clipboard.';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        button.textContent = 'Text selected';
+        el('notice').textContent = 'Clipboard unavailable. Copy the selected text manually.';
+      }
+      clearTimeout(reset);
+      reset = setTimeout(() => { button.textContent = label; el('notice').textContent = ''; }, 2000);
+    });
+  }
 
   function play() {
     video.play().catch(() => { /* Native controls remain available if autoplay is blocked. */ });
@@ -164,7 +253,7 @@
       video.removeAttribute('src');
       video.load();
       document.title = homeTitle;
-      coverWall(false);
+      syncPreview();
       return;
     }
     item.link.setAttribute('aria-current', 'true');
@@ -179,7 +268,7 @@
     video.poster = item.poster;
     video.src = el('file').href = item.url;
     if (!player.open) {
-      coverWall(true);
+      syncPreview();
       player.showModal();
     }
     player.scrollTop = 0;
