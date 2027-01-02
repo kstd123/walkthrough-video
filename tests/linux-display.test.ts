@@ -26,7 +26,7 @@ test('display calibration excludes chrome and rejects missing corners or unsuppo
   assert.throws(layout,/geometry/);
 });
 
-test('private sampler journals only changes and preserves pixel identity and original time',async()=>{
+test('private sampler journals only changes and preserves pixel identity and original time',{timeout:5000},async()=>{
   const scratch=fs.mkdtempSync(path.join(os.tmpdir(),'wv-test-deltas-'));
   const surface=path.join(scratch,'screen');
   const {data,layout}=fixture();
@@ -43,12 +43,13 @@ test('private sampler journals only changes and preserves pixel identity and ori
       for(const blue of [29,238]) {
         const previous=fs.statSync(path.join(scratch,'changes')).size;
         fs.writeSync(fd,Buffer.from([blue]),0,1,140+32);
+        worker.postMessage('change');
         for(let i=0;i<200 && fs.statSync(path.join(scratch,'changes')).size===previous;i++) await wait(5);
       }
     } finally { fs.closeSync(fd); }
     const done=once(worker,'message');
     Atomics.store(control,0,1);
-    Atomics.notify(control,0);
+    worker.postMessage('stop');
     const [{frames}]=await done;
     assert.deepEqual(frames.map((f:{imageId:number})=>f.imageId),[0,1,0]);
     assert.ok(frames[0].t===0 && frames[1].t>0 && frames[2].t>frames[1].t);
@@ -62,7 +63,7 @@ test('private sampler journals only changes and preserves pixel identity and ori
   }
 });
 
-test('short display reads fail without exporting a partial image',async()=>{
+test('short display reads fail without exporting a partial image',{timeout:5000},async()=>{
   const scratch=fs.mkdtempSync(path.join(os.tmpdir(),'wv-test-partial-'));
   const surface=path.join(scratch,'screen');
   const {data,layout}=fixture();

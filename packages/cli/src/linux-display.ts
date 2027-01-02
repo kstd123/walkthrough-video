@@ -70,9 +70,6 @@ export async function privateDisplay(view:Size) {
       env:{...process.env,DISPLAY:display,XAUTHORITY:auth},headless:false,
       handleSIGINT:false,handleSIGTERM:false,
       args:['--hide-scrollbars','--disable-translate','--disable-gpu','--ozone-platform=x11',
-        // Xvfb has no physical vsync. Present completed paints immediately,
-        // instead of losing fast input to a second synthetic refresh clock.
-        '--disable-frame-rate-limit',
         '--window-position=0,0','--window-size='+(view.width+70)+','+(view.height+240),
         '--force-device-scale-factor=2'],
     });
@@ -103,7 +100,7 @@ export async function privateDisplay(view:Size) {
       const signal=new SharedArrayBuffer(4);
       const raw=mkdir(path.join(dir,'private'));
       const sampler=worker=new Worker(new URL('./display-frames.mjs',import.meta.url),{
-        workerData:{...layout,surface,scratch,raw,signal},
+        workerData:{...layout,surface,scratch,raw,signal,display,auth},
       });
       let failure:Error|undefined, finished=false;
       sampler.on('error',e=>{failure=e as Error;});
@@ -131,7 +128,7 @@ export async function privateDisplay(view:Size) {
           const done=nextMessage(180000);
           const control=new Int32Array(signal);
           Atomics.store(control,0,1);
-          Atomics.notify(control,0);
+          sampler.postMessage('stop');
           const [{frames,reads,unstable}]=await done;
           tl.calibration.displayReads={reads,unstable};
           finished=true;
