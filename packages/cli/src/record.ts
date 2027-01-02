@@ -423,6 +423,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
         source!.check();
         if (privacyError) throw privacyError;
         if (s.uncertain) throw Error('Unresolved action, review before recording');
+        source?.check();
         await hooks?.beforeStep?.(i);
         if (s.caption || action === 'caption')
           log('caption', { text: String(action === 'caption' ? (s.text ?? s.caption) : s.caption) });

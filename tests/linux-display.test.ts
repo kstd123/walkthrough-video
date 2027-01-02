@@ -61,3 +61,21 @@ test('private sampler journals only changes and preserves pixel identity and ori
     fs.rmSync(scratch,{recursive:true,force:true});
   }
 });
+
+test('short display reads fail without exporting a partial image',async()=>{
+  const scratch=fs.mkdtempSync(path.join(os.tmpdir(),'wv-test-partial-'));
+  const surface=path.join(scratch,'screen');
+  const {data,layout}=fixture();
+  fs.writeFileSync(surface,data.subarray(0,160));
+  const worker=new Worker(new URL('../packages/cli/src/display-frames.mjs',import.meta.url),{
+    workerData:{surface,scratch,raw:scratch,signal:new SharedArrayBuffer(4),...layout()},
+  });
+  try {
+    const [error]=await once(worker,'error');
+    assert.match(error.message,/Incomplete display read/);
+    assert.equal(fs.existsSync(path.join(scratch,'0.png')),false);
+  } finally {
+    await worker.terminate();
+    fs.rmSync(scratch,{recursive:true,force:true});
+  }
+});

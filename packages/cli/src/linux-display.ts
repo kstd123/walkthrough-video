@@ -54,7 +54,7 @@ export async function privateDisplay(view:Size) {
     await worker?.terminate();
     await browser?.close().catch(()=>{});
     helper.stdin.end();
-    await Promise.race([exit,wait(3000)]);
+    await Promise.race([exit,new Promise<void>(resolve=>setTimeout(resolve,3000).unref())]);
     if (!closed) helper.kill();
     fs.rmSync(scratch,{recursive:true,force:true});
   };
@@ -108,7 +108,17 @@ export async function privateDisplay(view:Size) {
       let failure:Error|undefined, finished=false;
       sampler.on('error',e=>{failure=e as Error;});
       sampler.on('exit',()=>{if(!finished) failure??=Error('Private display sampler exited');});
-      const [{start}]=await once(sampler,'message',{signal:AbortSignal.timeout(8000)});
+      const nextMessage=async(timeout:number)=>{
+        const deadline=new AbortController();
+        const timer=setTimeout(()=>deadline.abort(),timeout);
+        try {
+          return await Promise.race([
+            once(sampler,'message',{signal:deadline.signal}),
+            once(sampler,'exit',{signal:deadline.signal}).then(()=>{throw Error('Sampler exited unexpectedly');}),
+          ]);
+        } finally {clearTimeout(timer);deadline.abort();}
+      };
+      const [{start}]=await nextMessage(8000);
       tl.capture={width:layout.width,height:layout.height};
       tl.calibration={source:'Private Xvfb',epochMs:start};
       const check=()=>{
@@ -118,7 +128,7 @@ export async function privateDisplay(view:Size) {
       return {start,check,cancel:()=>{void sampler.terminate();},
         stop:async()=>{
           check();
-          const done=once(sampler,'message',{signal:AbortSignal.timeout(180000)});
+          const done=nextMessage(180000);
           const control=new Int32Array(signal);
           Atomics.store(control,0,1);
           Atomics.notify(control,0);
