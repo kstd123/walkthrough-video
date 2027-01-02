@@ -122,3 +122,5 @@ try {
 } finally {
   await browser.close();
 }
+
+if (process.platform==='linux' || (process.platform==='darwin' && process.arch==='arm64')) await import('./drag-profile.mjs');
