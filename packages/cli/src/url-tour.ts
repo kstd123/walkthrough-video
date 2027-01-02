@@ -1,7 +1,8 @@
 import type { Page } from 'playwright-core';
 import { sessionBrowser } from './browser.ts';
 import { type Options, wait } from './common.ts';
-import { type Locale, copy } from './locale.ts';
+import {shortlist} from './production.ts';
+import { type Locale, copy, locales } from './locale.ts';
 import { observeProduct, type ProductView, type Opportunity } from './discovery.ts';
 import { guardUrlContext, assertOpportunity, validateEntryUrl, waitForGuardedPage, blockedRequests } from './url-guard.ts';
 import { captureView, verifyOutcome } from './url-outcome.ts';
@@ -76,6 +77,12 @@ export function urlOptions(opts: Options) {
   opts.template ??= 'gradient-launch';
 }
 
+// A hydrated search field can replace the server-rendered field and its
+// surrounding list. Sample the baseline after startup, in both contexts.
+async function readyForObservation(page:Page) {
+  await page.waitForLoadState('networkidle',{timeout:4000}).catch(()=>{});
+  await wait(600);
+}
 export async function openProduct(page: Page, url: string) {
   await guardUrlContext(page.context(), url);
   try {
@@ -83,7 +90,7 @@ export async function openProduct(page: Page, url: string) {
     await waitForGuardedPage(page);
     await page.waitForLoadState('load', { timeout: 4500 }).catch(() => {});
     await page.evaluate(() => Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]));
-    await wait(600);
+    await readyForObservation(page);
   } catch {
     throw Error('Could not load the page within the read-only policy. Check the URL, connectivity and redirects.');
   }
@@ -117,7 +124,7 @@ export async function sectionDistance(page: Page, action: Opportunity) {
 // Bind each take to the same observed control. Freshly rendered IDs can
 // change, but an ambiguous or renamed target cannot inherit a previous pass.
 export async function bindOpportunity(page: Page, expected: Opportunity, privacy?: Options) {
-  const view = await observeProduct(page, privacy);
+  const view = await observeProduct(page, privacy, expected.kind==='search');
   const matches = view.candidates.filter(o => o.kind === expected.kind && o.label === expected.label &&
     o.href === expected.href && o.term === expected.term);
   const action = matches.find(o => o.target === expected.target) || (matches.length === 1 ? matches[0] : undefined);
@@ -147,6 +154,12 @@ export async function positionControl(page: Page, a: Opportunity, smooth: boolea
   if (moved && smooth) await wait(900);
 }
 
+export async function exactInput(page:Page,a:Opportunity) {
+  // Return only a boolean. Never serialize the live field value.
+  return page.locator(a.target).evaluate((el,term)=>el instanceof HTMLInputElement && el.value===term,
+    a.term,{timeout:1200}).catch(()=>false);
+}
+
 async function tryBeat(page: Page, a: Opportunity, privacy?: Options) {
   await assertOpportunity(page, a);
   const loc = page.locator(a.target);
@@ -162,13 +175,30 @@ async function tryBeat(page: Page, a: Opportunity, privacy?: Options) {
   } else if (a.kind === 'search') {
     await loc.click({ timeout: 1600 });
     await assertOpportunity(page, a);
-    await loc.pressSequentially(a.term!, { delay: 110, timeout: 4500 });
+    await loc.pressSequentially(a.term!, { delay: 110, timeout: 6500 });
   } else {
     await loc.click({ timeout: 6000 });
   }
   const outcome = await verifyOutcome(page, before, a, a.kind === 'link' ? 5000 : 2400);
+  if(a.kind==='search' && !await exactInput(page,a)) throw Error('Search input changed during rehearsal.');
   const next = await confirmProduct(page, privacy);
   return { next, beat: { action: a, result: outcome.label, proof: outcome.proof } };
+}
+
+// Translate only editorial templates. Quoted UI terms and observed labels
+// remain verbatim. Derive the result captions from replay, never rehearsal.
+export function tourCopy(board: Options) {
+  return Object.fromEntries(locales.map(lang=>{
+    const pairs: [string,string][] = [[board.title,board.title]];
+    for (const [i,step] of board.steps.entries()) {
+      if (!step.opportunity) continue;
+      const a=step.opportunity;
+      pairs.push([step.caption,caption(lang,a)]);
+      if (step.confirmed && board.steps[i+1]?.caption)
+        pairs.push([board.steps[i+1].caption,outcomeCaption(lang,a,step.confirmed.result)]);
+    }
+    return [lang,Object.fromEntries(pairs)];
+  }));
 }
 
 function makeBoard(input: Options, job: Job, beats: Beat[], opts: Options) {
@@ -180,7 +210,7 @@ function makeBoard(input: Options, job: Job, beats: Beat[], opts: Options) {
   const title = short(publicCopy(opts.title, input.privacy, '') || identity || copy[lang].title, 50);
   const first = beats[0].action;
   const tagline = short(publicCopy(opts.tagline, input.privacy, '') || caption(lang, first), 64);
-  const hook = publicCopy(opts.hook, input.privacy, '') || (p.heading.length <= 42 && p.heading !== title ? p.heading : '');
+  const hook = publicCopy(opts.hook, input.privacy, '') || (!opts.production && p.heading.length <= 42 && p.heading !== title ? p.heading : '');
   const steps: Options[] = [{ action: 'wait', ms: 1550, caption: hook }];
   for (const { action, proof, result } of beats) {
     const scroll = action.kind === 'section';
@@ -210,8 +240,9 @@ export async function prepareTour(input: Options, opts: Options, layout: {viewpo
     page.setDefaultTimeout(4500);
     await openProduct(page, input.url);
     const landedUrl = page.url();
-    const view = await observeProduct(page, input.privacy);
-    const { candidates, blocked, ...product } = view;
+    const view = await observeProduct(page, input.privacy, opts.production);
+    const { candidates: observed, blocked, ...product } = view;
+    const candidates=shortlist(observed,opts.focus);
     const job: Job = { product, candidates: candidates.slice(0, 12).map(({kind, label, term}) => ({kind, label, term})),
       verified: false, steps: [], skipped: [], alternatives: [], status: 'observed' };
     const refuse = (reason: string): never => {
@@ -219,8 +250,13 @@ export async function prepareTour(input: Options, opts: Options, layout: {viewpo
       throw Error(reason);
     };
     if (blocked) return refuse(blocked);
+    if (!candidates.length && opts.focus) return refuse('No safe visible control matches the requested focus.');
     if (!candidates.length) return refuse('No safe, visible product controls or sections. Use a public demo or a reviewed storyboard.');
     const first = candidates[0];
+    if (opts.production && opts.autoStyle) {
+      opts.template = first.kind === 'search' ? 'gradient-launch'
+        : first.kind === 'section' || first.kind === 'detail' ? 'editorial-warm' : 'keynote-minimal';
+    }
     const evidence = { search: 'A matching result or a narrower list', tab: 'New content in the selected panel',
       link: 'New visible content at the same-site destination', detail: 'New text inside an open disclosure',
       section: 'The named heading moves into reading position' };
@@ -232,6 +268,13 @@ export async function prepareTour(input: Options, opts: Options, layout: {viewpo
     // submission. If a follow-up fails, keep just the verified first beat.
     const started = Date.now();
     const queue = candidates.slice(0, 4);
+    // Keep at most two alternative observed terms for the same safe field.
+    // Never repeat a failed query or change a requested focus.
+    if(opts.production && first.kind==='search') {
+      for(const item of candidates.filter(c=>c.target===first.target && c.kind==='search').slice(1,3)) {
+        if (!queue.includes(item)) queue.push(item);
+      }
+    }
     const section = candidates.find(c => c.kind === 'section');
     if (section && !queue.includes(section)) queue.push(section);
     for (const candidate of queue) {
@@ -239,7 +282,7 @@ export async function prepareTour(input: Options, opts: Options, layout: {viewpo
       if (job.skipped.length) {
         await page.goto(landedUrl, {waitUntil:'domcontentloaded',timeout:15000});
         await waitForGuardedPage(page);
-        await wait(700);
+        await readyForObservation(page);
       }
       try {
         const a = await bindOpportunity(page, candidate, input.privacy);

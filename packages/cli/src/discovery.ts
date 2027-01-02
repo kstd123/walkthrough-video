@@ -209,7 +209,11 @@ const stop = /^(?:the|and|of|on|in|for|to|from|all|new|our|your|my|with|see|view
 const allowed = (s: string, privacy: Privacy) => !!publicCopy(s, privacy, '') &&
   !/https?:\/\/|[\w-]{32,}/i.test(s) && isReadOnlyLabel(s) && !junk.test(s);
 
-export function searchTerm(samples: Sample[], { hint, limit = -1, minimum = -1 }: Signals, privacy: Privacy = {}) {
+export function searchTerm(samples: Sample[], field:Signals, privacy:Privacy={}) {
+  return rankedTerms(samples,field,privacy)[0];
+}
+
+function rankedTerms(samples: Sample[], { hint, limit = -1, minimum = -1 }: Signals, privacy: Privacy = {}) {
   const example = hint?.match(/(?:\be\.g\.|\bfor example|\btry\b|例如|比如|例[:：]|z\.\s?b\.)[\s:：,，"'“「]*(.+)/i)?.[1];
   const sources = example ? [{ value: example, score: 100 }, ...samples] : samples;
   const seen = new Set<string>();
@@ -230,10 +234,10 @@ export function searchTerm(samples: Sample[], { hint, limit = -1, minimum = -1 }
   // A common prefix present in every row won't narrow the list.
   const rank = ({ score, count }: { score: number; count: number }) =>
     score + (count < 2 ? 0 : count === seen.size ? -8 : 3);
-  return [...terms.values()].sort((a, b) => rank(b) - rank(a))[0]?.text;
+  return [...terms.values()].sort((a, b) => rank(b) - rank(a)).slice(0,3).map(term=>term.text);
 }
 
-export async function observeProduct(page: Page, privacy: Privacy = {}): Promise<ProductView> {
+export async function observeProduct(page: Page, privacy: Privacy = {}, alternatives=false): Promise<ProductView> {
   const raw = await page.evaluate(snapshot, privacy.selectors || []);
   const safe = (s: string) => publicCopy(s, privacy, '') as string;
   const copy = (s: string, limit: number) => {
@@ -249,13 +253,17 @@ export async function observeProduct(page: Page, privacy: Privacy = {}): Promise
   const identities = new Set([view.title, view.heading].flatMap(s => s.toLowerCase().split(/\s+[|·–—-]\s+/)));
   const samples = raw.samples.filter(s => !identities.has(s.value.toLowerCase())).sort((a, b) => b.score - a.score);
   const seen = new Set<string>();
+  const extra: Opportunity[]=[];
   raw.rows.sort((a, b) => b.score - a.score);
   for (const { kind, target, label, score, href, signals, action, ...field } of raw.rows) {
     if (!safe(target) || !allowed(signals, privacy) || chromeLabel.test(label) || (action && !url(action))) continue;
     if (href && (!url(href) || identities.has(label.toLowerCase()) || junk.test(new URL(href).pathname))) continue;
     const entry: Opportunity = { kind, target, label: copy(label, 78), score };
     if (kind === 'search') {
-      entry.term = searchTerm(samples, field, privacy);
+      const [first,...others]=rankedTerms(samples,field,privacy);
+      entry.term = first;
+      if(alternatives) for(const term of others)
+        extra.push({...entry,label:entry.label || term,term,score:score-5});
       if (!entry.term) continue;
       if (!entry.label) entry.label = entry.term;
     }
@@ -265,6 +273,9 @@ export async function observeProduct(page: Page, privacy: Privacy = {}): Promise
     if (seen.has(key)) continue;
     seen.add(key);
     view.candidates.push(entry);
+  }
+  for(const item of extra) {
+    if(!view.candidates.some(c=>c.target===item.target && c.term===item.term)) view.candidates.push(item);
   }
   return view;
 }

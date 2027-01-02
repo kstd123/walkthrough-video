@@ -2,6 +2,12 @@
 
 Capture a visible new button, tab or input. The read-only job produces a checked WebM and a poster in a seven-day GitHub artifact. It leaves the raw capture, DOM, diff, storyboard and logs out of the upload. No comment is posted by default.
 
+## Install a pinned workflow
+
+With Node 24, run `node action/install.mjs --repo /path/to/target --pin REVIEWED_COMMIT_SHA` from a reviewed walkthrough-video checkout. Use the full 40-character SHA from this repository. The installer writes local files only. It refuses conflicting workflows. Review and commit them in the target repository when authorized. Add `--comment` only if the owner wants a separate privileged workflow to create or refresh a single PR comment. No publishing happens during installation.
+
+A new head cancels an older capture. The optional link workflow checks the current SHA again, retires old links when the new head has no verified preview, and leaves a successful link intact on a delayed failed rerun for the same SHA. A draft, closed or fork PR is skipped. The artifact expires in seven days. Rerun capture to refresh an expired link.
+
 ## Start with a standalone page
 
 Save the following as `.github/workflows/walkthrough.yml`. Replace `REVIEWED_COMMIT_SHA` with a reviewed 40-character commit from this repository. The runner needs Node 24 and a locally installed Chrome or Chromium. The action builds its own pinned CLI in the Actions tool directory.

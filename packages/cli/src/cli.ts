@@ -28,6 +28,9 @@ const help = `walkthrough-video — local web and mobile demos
     [--plan FILE | --target id:NAME --expect text:RESULT | --task TEXT | --repo DIR --working]
     [--diff-hash HASH] [--confirm-device ID [--team TEAM --runner BUNDLE_ID]]
   walkthrough demo [--mode standard] [--sfx] [--aspect 16:9,9:16] [--out DIR]
+  walkthrough produce URL [--focus VISIBLE_LABEL] [--lang en,zh-CN,ja,de] [--voice] --out NEW_DIR
+  walkthrough produce edit TIMELINE [--script TRANSLATION_PACKET] --out NEW_DIR
+    --neural-url http://127.0.0.1:PORT/v1/audio/speech [--voice-model MODEL] [--voice-name NAME]
   walkthrough https://example.org [--plan-only] [--out DIR]
   walkthrough direct inspect [PLAN] --url URL --task SENTENCE --out NEW_DIR
   walkthrough direct film PLAN --observed observation.json --url URL --task SENTENCE --out NEW_DIR

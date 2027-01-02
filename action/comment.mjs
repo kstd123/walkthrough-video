@@ -21,13 +21,13 @@ async function api(method, route, body) {
   return response.json();
 }
 
-export async function comment(event, repo, request = api, publish = false) {
+export async function comment(event, repo, request = api, publish = false, retire = false) {
   const run = event.workflow_run;
   if (
     !/^[\w.-]+\/[\w.-]+$/.test(repo) ||
     event.action !== 'completed' ||
     run?.event !== 'pull_request' ||
-    run.conclusion !== 'success' ||
+    (run.conclusion !== 'success' && !(retire && ['failure','timed_out'].includes(run.conclusion))) ||
     run.path !== '.github/workflows/walkthrough.yml' ||
     run.repository?.full_name !== repo ||
     run.head_repository?.full_name !== repo ||
@@ -43,7 +43,8 @@ export async function comment(event, repo, request = api, publish = false) {
   const matches = info.artifacts.filter(
     (a) => a.name === 'walkthrough-' + run.head_sha && !a.expired && positive(a.id),
   );
-  if (matches.length !== 1) return 'skipped';
+  const unavailable = run.conclusion !== 'success' || !matches.length;
+  if (matches.length > 1 || (unavailable && !retire)) return 'skipped';
   const thread = prefix + '/issues/' + number + '/comments';
   let previous;
   for (let page = 1; page <= 10; page++) {
@@ -63,6 +64,16 @@ export async function comment(event, repo, request = api, publish = false) {
     (previous && !positive(previous.id))
   )
     return 'skipped';
+  // Only retire a link to a previous head. A delayed failed rerun must
+  // never erase a successful preview of the same head or create a comment.
+  if (unavailable) {
+    if (!previous || !previous.body.includes('/artifacts/') || previous.body.endsWith('for '+run.head_sha.slice(0,8)+'.')) return 'skipped';
+    if (!publish) return 'dry-run';
+    await request('PATCH', prefix+'/issues/comments/'+previous.id, {
+      body: marker+'\nNo verified preview for '+run.head_sha.slice(0,8)+'. Check the PR walkthrough run.'
+    });
+    return 'retired';
+  }
   const url = 'https://github.com/' + repo + '/actions/runs/' + run.id + '/artifacts/' + matches[0].id;
   const body =
     marker +
@@ -82,5 +93,5 @@ if (import.meta.main) {
   if (process.env.GITHUB_EVENT_NAME !== 'workflow_run')
     throw Error('Use only in a trusted workflow_run job.');
   const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
-  console.log(await comment(event, process.env.GITHUB_REPOSITORY, api, process.argv[2] === '--publish'));
+  console.log(await comment(event, process.env.GITHUB_REPOSITORY, api, process.argv.includes('--publish'), process.argv.includes('--retire-stale')));
 }

@@ -1,7 +1,7 @@
 name: WebCodecs
 on:
   push:
-    branches: [feature/webcodecs-v3, main]
+    branches: [feature/webcodecs-v3, feature/v5-walkthrough, main]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -27,6 +27,11 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run build
       - run: npm run check
+      - name: Validate generated site, rubric and PR recording
+        if: runner.os == 'Linux'
+        run: |
+          node scripts/pages/build.mjs --check
+          node tests/action-preview.ts
       - name: Round trip numbered frames at 1080p60
         run: node tests/platform.mjs
       - name: Build Windows Graphics Capture helper

@@ -11,7 +11,7 @@ import { type Page, type Locator } from 'playwright-core';
 import { createGestures, installClipboard, type GestureProof } from './gestures.ts';
 import { ensureServer, stopServer } from './serve.mjs';
 import { planFromTask } from './auto.mjs';
-import { bindOpportunity, openProduct, confirmProduct, sectionDistance, positionControl, outcomeCaption } from './url-tour.ts';
+import { exactInput, tourCopy, bindOpportunity, openProduct, confirmProduct, sectionDistance, positionControl, outcomeCaption } from './url-tour.ts';
 import { assertOpportunity, validateEntryUrl } from './url-guard.ts';
 import { captureView, verifyOutcome, type ViewEvidence } from './url-outcome.ts';
 import { assertTaskSafe, controlSignals, unsafeAction } from './safety.mjs';
@@ -63,9 +63,11 @@ export function textResults(page: Page, text: string, exact: boolean, automated:
 // Sample while the existing wait runs. A pointer-down highlight can precede
 // the actual modal by many frames. Only a visible panel may trigger its cut.
 async function visiblePanel(page: Page, observeMs = 0) {
-  return page.evaluate(async (ms) => {
-    const stop = performance.now() + ms;
-    do {
+  // Script-free PR previews cannot advance a timer inside the document.
+  // Keep the observation deadline on the recorder's clock.
+  const stop = Date.now() + observeMs;
+  do {
+    const panel = await page.evaluate(() => {
       const panels = document.querySelectorAll(
         'dialog[open],[role=dialog],[aria-modal=true],[role=menu],[role=listbox],.modal,.dialog,.overlay > :first-child',
       );
@@ -76,11 +78,10 @@ async function visiblePanel(page: Page, observeMs = 0) {
             el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
           return { x: b.x, y: b.y, w: b.width, h: b.height };
       }
-      const left = stop - performance.now();
-      if (left <= 0) return;
-      await new Promise(resolve => setTimeout(resolve, Math.min(16, left)));
-    } while (true);
-  }, observeMs);
+    });
+    if (panel || Date.now() >= stop) return panel;
+    await wait(16);
+  } while (true);
 }
 async function stable(loc: Locator, ms = 4000) {
   const until = Date.now() + ms;
@@ -566,6 +567,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
         if (opportunity && before) {
           const observed = await verifyOutcome(page, before, opportunity, opportunity.kind === 'link' ? 5500 : 3000);
           await confirmProduct(page, board.privacy);
+          if(opportunity.kind==='search' && !await exactInput(page,opportunity)) throw Error('Search input changed in the recording.');
           if (s.expectedProof !== observed.proof && opportunity.kind !== 'search')
             throw Error('The recorded interaction did not reproduce the expected result.');
           s.confirmed = { proof: observed.proof, result: observed.label };
@@ -726,7 +728,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
       title: publicCopy(board.title || title, board.privacy, copy[resolveLocale(undefined, '', board.lang)].title),
       tagline: board.tagline || '',
       outro: board.outro,
-      i18n: board.i18n,
+      i18n: tour && opts.production ? tourCopy(board) : board.i18n,
       lang: board.lang,
       ...(tour ? { urlTour: true } : {}),
       ...(directed ? { directed: true } : {}),

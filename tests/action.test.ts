@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import {execFileSync} from 'node:child_process';
+import {install} from '../action/install.mjs';
 import { comment } from '../action/comment.mjs';
 import { hasMatch, plan, previewUrl, stage } from '../action/run.mjs';
 import { assertLocalTarget, localOptions } from '../packages/cli/src/local-guard.ts';
@@ -181,8 +183,32 @@ test('optional comments verify the workflow and current head, update once, and s
       'skipped',
     );
   }
+  assert.equal(await comment(event,repo,request,true,true),'skipped');
+  body=body.replace(head.slice(0,8),base.slice(0,8));
+  assert.equal(await comment(event,repo,request,true,true),'retired');
+  assert(!body.includes('/artifacts/'));
+  assert.equal(await comment(event,repo,request,true,true),'skipped');
   assert.deepEqual(calls, [
     'POST /repos/' + repo + '/issues/5/comments',
     'PATCH /repos/' + repo + '/issues/comments/7',
+    'PATCH /repos/' + repo + '/issues/comments/7',
   ]);
+});
+
+test('installer uses reviewed pins, separates write permission and preserves edited workflows',()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wv-workflow-'));
+  try {
+    execFileSync('git',['init','-q',dir]);
+    const opts={repo:dir,pin:head,comment:true};
+    assert.throws(()=>install({...opts,pin:'main'}));
+    const [record,link]=install(opts);
+    assert.deepEqual(install(opts),[record,link]);
+    const yml=fs.readFileSync(record,'utf8');
+    assert.ok(yml.includes('/action@'+head) && yml.includes('synchronize'));
+    assert.doesNotMatch(yml,/write|pull_request_target/);
+    assert.match(fs.readFileSync(link,'utf8'),/--retire-stale/);
+    fs.writeFileSync(record,'custom');
+    assert.throws(()=>install(opts));
+    assert.equal(fs.readFileSync(record,'utf8'),'custom');
+  } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 });

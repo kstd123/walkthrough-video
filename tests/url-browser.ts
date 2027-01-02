@@ -113,6 +113,12 @@ try {
   assert.ok(hits.filter(s => s === 'GET /signal/changing').length >= 2, JSON.stringify(hits));
   console.log('A successful rehearsal cannot certify a broken recording');
 
+  // A focus may select observed controls, never replace an absent goal.
+  const absent=path.join(tmp,'absent');
+  await assert.rejects(run(process.execPath,[cli,'produce','http://127.0.0.1:'+address.port+'/catalog',
+    '--focus','absent target','--out',absent],{env:{...process.env,WV_OFFLINE:'1'},timeout:60000}));
+  assert.equal(read(absent,'url-plan.json').status,'blocked');
+  assert.ok(!fs.existsSync(path.join(absent,'capture')));
   const out = path.join(tmp, 'movie');
   await invoke('/catalog', out, '--no-preview', '--title', 'private@example.org', '--tagline', 'private@example.org');
   for (const file of ['storyboard.json', 'timeline.edit.json', 'gradient-launch_16x9.plan.json']) {
@@ -133,6 +139,17 @@ try {
     assert.equal(movie.output.decodedFrames, movie.frames);
     assert.ok(movie.decodedResults.length > 0, 'No result inspected in the exported file');
     assert.equal(movie.review, undefined);
+  }
+  if(process.platform==='linux' || process.platform==='darwin') {
+    const production=path.join(tmp,'production');
+    await run(process.execPath,[cli,'produce','http://127.0.0.1:'+address.port+'/catalog','--focus','Find constellations',
+      '--lang','en,de','--locale','en','--no-preview','--out',production],
+      {env:{...process.env,WV_OFFLINE:'1'},timeout:240000,maxBuffer:4*1024*1024});
+    const receipt=read(production,'production.json');
+    assert.equal(receipt.status,'checked');
+    assert.equal(receipt.files.length,2);
+    assert.match(fs.readFileSync(receipt.files[1].subtitles,'utf8'),/suchen/);
+    assert.notEqual(receipt.files[0].file,receipt.files[1].file);
   }
   console.log('URL-only CLI rehearsed and captured a real filter, then decoded', report.renders[0].output.decodedFrames, 'frames');
   await assert.rejects(invoke('/missing', out, '--plan-only'));

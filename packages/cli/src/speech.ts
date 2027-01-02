@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
-export function speakToWave(text: string, dest: string, name?: string) {
+export function speakToWave(text: string, dest: string, name?: string, locale?: string) {
   if (process.platform === 'darwin') {
-    const voice = name || (/[\u3400-\u9fff]/.test(text) ? 'Tingting' : 'Samantha');
+    const voices:Record<string,string> = {en:'Samantha','zh-CN':'Tingting',ja:'Kyoko',de:'Anna'};
+    const voice = name || voices[locale || ''] || (/[\u3400-\u9fff]/.test(text) ? 'Tingting' : 'Samantha');
     return spawnSync(
       '/usr/bin/say',
       ['-v', voice, '-r', '225', '--file-format=WAVE', '--data-format=LEI16@48000', '-o', dest, '-f', '-'],
@@ -17,6 +18,7 @@ export function speakToWave(text: string, dest: string, name?: string) {
     '$item = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd())) | ConvertFrom-Json',
     '$voice = New-Object System.Speech.Synthesis.SpeechSynthesizer',
     'try { if ($item.name) { $voice.SelectVoice($item.name) }',
+    'elseif ($item.locale) { $v = $voice.GetInstalledVoices() | Where-Object { $_.Enabled -and $_.VoiceInfo.Culture.Name -like $item.locale } | Select-Object -First 1; if (!$v) {throw "Missing voice for requested language"}; $voice.SelectVoice($v.VoiceInfo.Name) }',
     '$fmt = [System.Speech.AudioFormat.SpeechAudioFormatInfo]::new(48000, [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen, [System.Speech.AudioFormat.AudioChannel]::Mono)',
     '$voice.SetOutputToWaveFile($item.dest,$fmt)',
     '$voice.Speak([string]$item.text) } finally { $voice.Dispose() }',
@@ -25,7 +27,7 @@ export function speakToWave(text: string, dest: string, name?: string) {
     'powershell.exe',
     ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')],
     {
-      input: Buffer.from(JSON.stringify({ text, dest, name })).toString('base64'),
+      input: Buffer.from(JSON.stringify({ text, dest, name, locale:locale==='zh-CN'?locale:locale && locale+'-*' })).toString('base64'),
       windowsHide: true,
       timeout: 25000,
     },

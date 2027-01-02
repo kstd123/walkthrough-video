@@ -20,7 +20,8 @@ function speech(opts: Options, text: string): Buffer {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wv-voice-'));
   const file = path.join(temp, 'speech.wav');
   try {
-    const result = speakToWave(text, file, opts['voice-name']);
+    if (opts['neural-url']) throw Error('Missing neural speech cue.');
+    const result = speakToWave(text, file, opts['voice-name'], opts.speechLocale);
     if (result.status !== 0 || !fs.existsSync(file))
       throw Error('Local voice unavailable. Check --voice-name or use captions only.');
     const pcm = pcmData(fs.readFileSync(file));

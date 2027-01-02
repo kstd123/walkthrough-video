@@ -13,6 +13,8 @@ import { record, captureLayout } from './record.ts';
 import { directorOptions } from './director-plan.ts';
 import { inspectDirection } from './director-view.ts';
 import { directorBoard, filmDirection } from './director.ts';
+import { missingText, improve, subtitles, verdict } from './production.ts';
+import { primeSpeech, neuralEndpoint } from './narrator.ts';
 import { prepareTour, urlOptions } from './url-tour.ts';
 import {
   validateMobileFlags,
@@ -110,7 +112,7 @@ export function copyEdits(next: Options, old: Options) {
   for (const k of ['camera', 'cards', 'brand', 'settings']) if (old[k]) next[k] = old[k];
 }
 
-function present(tl: Timeline, edit: Options, opts: Options, template: string, language: string) {
+async function present(tl: Timeline, edit: Options, opts: Options, template: string, language: string) {
   const tplPath = path.join(root, 'templates', template + '.json');
   if (!/^[a-z0-9-]+$/.test(template) || !fs.existsSync(tplPath))
     throw Error('Unknown template ' + template);
@@ -130,7 +132,7 @@ function present(tl: Timeline, edit: Options, opts: Options, template: string, l
   if (brand.intro?.enabled === false) tpl.intro.duration = 0;
   if (brand.outro?.enabled === false) tpl.outro.duration = 0;
   const dict = opts.translations ? read(opts.translations) : {};
-  const lookup = dict[language] || tl.meta.i18n?.[language] || dict;
+  const lookup = opts.scriptRows?.[language] || dict[language] || tl.meta.i18n?.[language] || dict;
   const translate = (o: Options | undefined, keys: string[]) => {
     if (o) for (const k of keys) if (o[k] && typeof lookup[o[k]] === 'string') o[k] = lookup[o[k]];
   };
@@ -151,11 +153,13 @@ function present(tl: Timeline, edit: Options, opts: Options, template: string, l
   const localized = { ...tl, meta: { ...tl.meta, lang: locale } };
   let plan = compile(localized, doc, tpl, { ...opts, brandData });
   if (opts.voice) {
+    opts.speechLocale=locale;
+    await primeSpeech(plan,opts,locale);
     prepareSpeech(plan, doc, opts);
     plan = compile(localized, doc, tpl, { ...opts, brandData });
   }
   if (!opts['no-preview'] || opts._[0] === 'preview') opts.editor = localModel(localized, doc, opts, plan);
-  if (language && language !== tl.meta.lang && !dict[language] && !tl.meta.i18n?.[language])
+  if (!opts.scriptRows && language && language !== tl.meta.lang && !dict[language] && !tl.meta.i18n?.[language])
     plan.warnings.push('Check translations for ' + language);
   return plan;
 }
@@ -189,8 +193,30 @@ export async function main(args: string[]) {
   return withBrowserPool(() => run(args));
 }
 async function run(args: string[]) {
+  const production=args[0]==='produce';
+  if(production) {
+    args=args.slice(1);
+    if(!/^https?:\/\//i.test(args[0]) && !['demo','edit','launch'].includes(args[0]))
+      throw Error('Use produce URL, produce demo, produce edit TIMELINE or produce launch.');
+    if(args.some(s=>/^--(task|plan-only|dry-run|serve|cwd|no-timeline|translations|capture|timeline|url)(=|$)/.test(s) &&
+        !(args[0]==='launch' && /^--url(=|$)/.test(s))))
+      throw Error('Use a single source. For custom tasks use direct inspect and direct film.');
+  }
   checkPreviewFlags(args);
   const opts = parse(args);
+  if (production && (opts._.length !== (args[0]==='edit' ? 2 : 1) ||
+      (opts.script && args[0]!=='edit') || ('focus' in opts && !String(opts.focus).trim())))
+    throw Error('Use one production source and a nonempty focus. Apply a script only to an existing edit.');
+  if (production && (!opts.out || /\.(mp4|webm)$/i.test(opts.out))) throw Error('Use a fresh output directory for produce.');
+  if (!production && (opts.script || opts.focus || opts['neural-url'] || opts['voice-model']))
+    throw Error('Use produce for production options.');
+  opts.production=production;
+  opts.autoStyle=!opts.template;
+  const speechServer=opts['neural-url'];
+  if (speechServer) {
+    neuralEndpoint(opts['neural-url']);
+    opts.voice=true;
+  } else if (opts['voice-model']) throw Error('Select a local neural speech endpoint.');
   if (opts.sfx && !opts['no-sfx']) opts['no-sfx'] = false;
   let [cmd, file] = opts._ as string[];
   if (/^--url(?:=|$)/.test(args[0]) && cmd)
@@ -267,7 +293,7 @@ async function run(args: string[]) {
   }
   if (opts.music) throw Error('Pass --audio-file with your own mono PCM WAV instead of --music.');
   if (opts['audio-file']) pcmData(fs.readFileSync(opts['audio-file']));
-  if (opts.voice && !['darwin', 'win32'].includes(process.platform))
+  if (opts.voice && !opts['neural-url'] && !['darwin', 'win32'].includes(process.platform))
     throw Error('Local voice requires macOS or Windows. Use captions or --audio-file.');
   if (opts.changes && !['edit', 'preview'].includes(cmd)) throw Error('--changes requires edit or preview');
   if (opts.mode && !['auto', 'native', 'standard'].includes(opts.mode)) throw Error('Unknown capture mode');
@@ -288,6 +314,7 @@ async function run(args: string[]) {
   if (cmd === 'auto' && (!opts.url || (opts.task !== undefined && !String(opts.task).trim())))
     throw Error('auto --url URL [--task "what to show"]');
   const discover = cmd === 'auto' && opts.task === undefined;
+  if (opts.focus && !discover) throw Error('Use --focus with a URL.');
   if (discover) urlOptions(opts);
   const input = file ? path.resolve(file) : '';
   let old: Options | undefined;
@@ -327,6 +354,8 @@ async function run(args: string[]) {
     save(state, { job, stage, capture: directory, elapsedMs: Date.now() - start, ...extra });
   };
   try {
+    if (production && fs.readdirSync(out).some(n=>n!=='.wv.lock'))
+      throw Error('Use a fresh production directory. Existing output was preserved.');
     if (mobile) checkFreshMobileOutput(out);
     if (direction && fs.readdirSync(out).some(n=>n!=='.wv.lock')) throw Error('Use a new director output directory. No action was replayed.');
     if (direction?.inspect) {
@@ -562,6 +591,31 @@ async function run(args: string[]) {
         save(tlFile, doc);
       }
     }
+    // An edit may supply presentation settings, never a speech server.
+    if (speechServer) opts['neural-url']=speechServer;
+    else delete opts['neural-url'];
+    opts.production=production;
+    if (production && (opts.lang || opts.script)) {
+      const packet=opts.script ? read(opts.script) : undefined;
+      if (!opts.lang && packet?.translations) opts.lang=Object.keys(packet.translations).join(',');
+      if (!opts.lang) throw Error('Choose output languages with --lang.');
+      const locales = String(opts.lang).split(',');
+      if (opts.voice && opts['voice-name'] && locales.length>1)
+        throw Error('Use automatic voices for a multilingual batch or name one voice per export.');
+      if (new Set(locales).size !== locales.length) throw Error('Duplicate output languages.');
+      const {request,missing}=missingText(doc,locales,tl.meta.lang,tl.meta.i18n,packet);
+      if(missing.length) {
+        const requestFile = path.join(out,'translation-request.json');
+        save(requestFile,request);
+        mark('translation-required',{missing,requestFile,edit:tlFile});
+        console.log(JSON.stringify({stage:'translation-required',missing,requestFile,edit:tlFile}));
+        process.exitCode=2;
+        return;
+      }
+      opts.scriptRows=request.translations;
+    }
+    if (production && opts.voice && !speechServer && !['darwin','win32'].includes(process.platform))
+      throw Error('Install a local neural service or use an available system voice.');
     const jobs = variants(opts);
     if (explicitMovie && jobs.length > 1) throw Error('Use an output directory for multiple videos');
     const concurrency = workers(opts, jobs.length, out);
@@ -573,7 +627,26 @@ async function run(args: string[]) {
         : path.join(dest, template + '_' + aspect.replace(':', 'x'));
       mark('planning');
       if (o['no-sfx']) o.sfx = false;
-      const plan = present(tl, doc, o, template, lang);
+      // Select the least invasive camera correction before synthesis/encoding.
+      // Never change a directed gesture, user lock or the recorded source.
+      let edit=doc;
+      let decisions;
+      if(production && tl.meta.urlTour && !doc.camera?.maxScale && !doc.steps.some((s:Options)=>s.lock)) {
+        const draft={...o,voice:false,'no-preview':true};
+        const candidates = new Map<number,Options>();
+        const base = quality(await present(tl,doc,draft,template,lang),tl);
+        if (base.warnings.length) {
+          for(const limit of [1.35,1.12]) {
+            const cut={...doc,camera:{...doc.camera,maxScale:limit}};
+            candidates.set(limit,{cut,qa:quality(await present(tl,cut,draft,template,lang),tl)});
+          }
+        }
+        const {attempts,selected}=improve(base,limit=>candidates.get(limit)!.qa);
+        const limit=attempts[selected].maxScale;
+        if(limit) edit=candidates.get(limit)!.cut;
+        decisions={attempts,selected};
+      }
+      const plan = await present(tl,edit,o,template,lang);
       const report = quality(plan, tl);
       plan.warnings = report.warnings;
       save(stem + '.plan.json', plan);
@@ -611,7 +684,10 @@ async function run(args: string[]) {
         }
         mark('verifying');
       }
+      if(production) fs.writeFileSync(stem+'.vtt',subtitles(plan),{mode:0o600});
       return {
+        ...(production?{plannedFrames:plan.frames.length,subtitles:stem+'.vtt',decisions,
+          narration:o.voice?(o['neural-url']?'local-neural':'system'):'off'}:{}),
         template,
         aspect,
         lang,
@@ -640,6 +716,19 @@ async function run(args: string[]) {
       elapsedMs: Date.now() - start,
     };
     save(path.join(out, cmd === 'preview' ? 'preview-report.json' : 'render-report.json'), report);
+    if(production) {
+      const status=verdict(renders,jobs.length);
+      const receipt={job,status,captureId:tl.captureId,source:tl.meta.urlTour?'url':tl.mode,
+        reviewRequired:true,variants:renders.map(r=>({lang:r.lang,aspect:r.aspect,
+          decoded:r.output?.decodedFrames,expected:r.plannedFrames,qa:r.qa.status,
+          warnings:r.qa.warnings,decisions:r.decisions})),
+        files:status==='checked'?renders.map(r=>({file:r.file,subtitles:r.subtitles})):[]};
+      save(path.join(out,'production.json'),receipt);
+      if(status==='blocked') throw Error('Incomplete production evidence. See production.json.');
+      if(status==='review') {
+        mark('review');console.log(JSON.stringify(receipt));process.exitCode=2;return;
+      }
+    }
     if (renders.some(r => r.qa.status === 'blocked'))
       throw Error('Director verification failed. See render-report.json.');
     mark('complete', { review: renders.some((r) => r.qa.status === 'review') });
