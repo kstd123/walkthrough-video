@@ -31,6 +31,8 @@ npm run test:director
 node scripts/pages/build.mjs --check
 ```
 
+The live motion check runs with `node tests/director-camera-browser.ts` and a real-time clock. The separate `--spatial` export checks position-based capture. Its retimed samples cannot earn live motion points. On shared CI runners, `--probe-realtime` reports a warning and tests that a measured stall blocks delivery. Green CI alone does not establish real-time throughput.
+
 The URL harness starts an ephemeral Night Atlas server, tests a passive proposal, failure cases, a guarded capture and two caption languages. The PR harness uses disposable local commits. It verifies a visible added control and does not post a comment. The mock comment test does not earn the live PR refresh points.
 
 ## Submit a measurement

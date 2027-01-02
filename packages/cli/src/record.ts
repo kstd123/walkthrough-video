@@ -16,6 +16,7 @@ import { assertOpportunity, validateEntryUrl } from './url-guard.ts';
 import { captureView, verifyOutcome, type ViewEvidence } from './url-outcome.ts';
 import { assertTaskSafe, controlSignals, unsafeAction } from './safety.mjs';
 import { publicCopy, scanPrivacyInPage } from './privacy.mjs';
+import { spatialCapture, stagePaths, type PathSample } from './spatial.ts';
 import { acquire, extractNative, seal, suppressBrowserTranslation } from './source.ts';
 import {
   hash,
@@ -353,10 +354,12 @@ export async function record(input: Options, dir: string, base: string, opts: Op
     await anchor();
     let pos = { x: vp.width * 0.63, y: vp.height * 0.75 };
     tl.events.push({ type: 'cursor', t: 0, step: -1, ...pos });
+    const spatial:PathSample[] = [];
     const gesture = directed ? createGestures(page, {
       viewport: vp, now: time, inputScale, masks: board.privacy?.selectors,
+      samplePath: spatialCapture(page,dir,time,spatial),
       emit: event => {
-        if (event.type==='drag' && source && 'drag' in source) source.drag?.(event.state==='start');
+        if (event.type==='drag' && !board.steps[event.step]?.spatial && source && 'drag' in source) source.drag?.(event.state==='start');
         tl.events.push(event);
       },
     }) : undefined;
@@ -740,7 +743,7 @@ export async function record(input: Options, dir: string, base: string, opts: Op
         f.file = ids[i] + '.png';
       });
     }
-    await seal(dir, tl);
+    await seal(dir, tl, stagePaths(tl,spatial));
     return { tl, board };
   } catch (error) {
     save(path.join(dir, 'incomplete.json'), { mode: tl.mode, steps: tl.steps, finished: false });

@@ -49,7 +49,9 @@ export async function filmDirection(spec: Direction, out: string, dir: string, b
   const receipts: Options[] = [];
   const audit = (status: string, extra: Options={}) => save(file,{
     status, task:spec.task, taskId:spec.taskId, planHash:hash(JSON.stringify(spec.plan)),
-    observedAt:spec.observation.observedAt, ...extra, receipts,
+    observedAt:spec.observation.observedAt,
+    timing:board.steps.some((step:Options)=>step.spatial) ? 'retimed-spatial-drag' : 'real-time',
+    ...extra, receipts,
   });
   save(path.join(out,'actions.json'),spec.plan);
   const abort = new AbortController();

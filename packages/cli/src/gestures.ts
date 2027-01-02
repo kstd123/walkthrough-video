@@ -100,6 +100,7 @@ type GestureSettings = {
   viewport?: Size;
   now?: () => number;
   inputScale?: number;
+  samplePath?: (step:number,index:number,count:number)=>Promise<number>;
   emit?: (event: Ev) => void;
   masks?: string[];
 };
@@ -130,6 +131,17 @@ export function createGestures(page: Page, settings: GestureSettings = {}) {
       const ms = dragging ? clamp(320 + distance * 0.62, 350, 860) : clamp(174 + distance * 0.37, 190, 600);
       const t = performance.now();
       log('cursor', pos);
+      if (dragging && step.spatial === true && settings.samplePath) {
+        const count = Math.ceil(ms * 60 / 1000);
+        for (let i = 0; i <= count; i++) {
+          if (performance.now()-t > 30000) throw Error('Spatial drag timed out');
+          pos = cursorArc(from, to, size, i/count, true);
+          if (i) await page.mouse.move(pos.x * scale, pos.y * scale);
+          const observed = await settings.samplePath(index,i,count);
+          log('cursor', { ...pos,t:observed });
+        }
+        return;
+      }
       while (true) {
         const u = Math.min(1, (performance.now() - t) / ms);
         pos = cursorArc(from, to, size, u, dragging);

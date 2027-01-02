@@ -326,7 +326,7 @@ export function masksAt(tl: Timeline, t: number) {
   return masks;
 }
 
-export async function seal(dir: string, tl: Timeline) {
+export async function seal(dir: string, tl: Timeline, afterMasking?: ()=>void) {
   const raw = path.join(dir, 'private'),
     safe = mkdir(path.join(dir, 'safe'));
 
@@ -389,5 +389,6 @@ export async function seal(dir: string, tl: Timeline) {
   }
   if (!done.size) throw Error('No video frames');
   tl.calibration.distinctFiles = done.size;
+  afterMasking?.();
   save(path.join(dir, 'timeline.json'), tl);
 }

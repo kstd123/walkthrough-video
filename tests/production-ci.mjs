@@ -9,6 +9,8 @@ if (process.platform==='linux') run('tests/action-preview.ts');
 if (process.platform==='linux' || (process.platform==='darwin' && process.arch==='arm64')) {
   run('--test','tests/gestures.test.ts','tests/mobile-observe.test.ts');
   run('tests/director-browser.ts');
-  run('tests/director-camera-browser.ts', ...(process.platform==='darwin' ? ['--compact'] : []));
+  // Spatial capture waits for each real frame. It is never a live fps measurement.
+  run('tests/director-camera-browser.ts','--spatial');
+  run('tests/director-camera-browser.ts','--probe-realtime');
   run('tests/multicam-browser.ts');
 }

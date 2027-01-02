@@ -50,7 +50,7 @@
         {
           "id": "Motion",
           "name": "Inspect moving frames",
-          "rule": "Use the dragging fixture in director-browser.ts at 60 fps. Fail on three consecutive stationary frames during an active pan or five percent stalled samples."
+          "rule": "Run director-camera-browser.ts at 60 fps in real time, without flags. Fail on a blocked drag, three consecutive stationary frames during an active pan or five percent stalled samples. Retimed exports do not qualify."
         },
         {
           "id": "Framing",

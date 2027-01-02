@@ -9,6 +9,7 @@ import { directorBoard } from '../packages/cli/src/director.ts';
 import { hash, save, type Timeline, type Options } from '../packages/cli/src/common.ts';
 import { dragCadence } from '../packages/cli/src/quality.ts';
 import { parse } from '../packages/cli/src/main.ts';
+import { stagePaths } from '../packages/cli/src/spatial.ts';
 import { seal } from '../packages/cli/src/source.ts';
 import type { Frame } from '../packages/cli/src/plan.ts';
 
@@ -112,4 +113,38 @@ test('a moving overlay cannot pass for continuous drag footage', () => {
   assert.equal(sample(16,10).stalled,true);
   assert.equal(sample(3,10).stalled,false);
   assert.equal(sample(16,0).stalled,false);
+});
+
+test('spatial paths exclude receivers, timing injection, wrong actions and missing samples',()=>{
+  assert.doesNotThrow(()=>validatePlan({steps:[{...drag,spatial:true}]}));
+  assert.throws(()=>validatePlan({steps:[{...drag,spatial:true},input,last],receivers:[web]}));
+  assert.throws(()=>validatePlan({steps:[{...drag,spatial:0.2}]}));
+  assert.throws(()=>validatePlan({steps:[{...last,spatial:true}]}));
+  const p={step:0,index:0,count:2,t:1,file:'0.jpg'};
+  const tl={duration:4,steps:[{action:'drag',t:0,end:3}]} as Timeline;
+  assert.throws(()=>stagePaths(tl,[p]),/Incomplete/);
+  assert.throws(()=>stagePaths(tl,[p,{...p,index:1}]),/Invalid/);
+  assert.throws(()=>stagePaths(tl,[p,{...p,t:2,index:2}]),/Invalid/);
+});
+
+test('spatial playback uses real samples for masking, then maps every clock exactly once',()=>{
+  const tl={duration:7,steps:[{action:'drag',t:0,end:3},{action:'drag',t:3,end:6}],
+    calibration:{},meta:{},privacy:{enabled:true,samples:[{t:1.8,boxes:[]}]},
+    frames:[0,1.2,2.5,4.5,6].map((t,idx)=>({t,idx,file:'raw'+idx})),
+    events:[{t:1.8},{t:3.5},{t:5.5}]} as unknown as Timeline;
+  const apply=stagePaths(tl,[1,1.8,2,4,4.2,5].map((t,i)=>({
+    step:i<3?0:1,index:i%3,count:2,t,file:'move'+i
+  })))!;
+  assert.equal(tl.frames[2].t,1.8);
+  assert.equal(tl.privacy.samples[0].t,1.8);
+  assert.deepEqual(tl.frames.map(f=>f.file),['raw0','move0','move1','move2','raw2','move3','move4','move5','raw4']);
+  apply();
+  assert.equal(tl.frames[2].t,1.01667);
+  assert.equal(tl.privacy.samples[0].t,tl.events[0].t);
+  assert.equal(tl.events[1].t,2.53333);
+  assert.equal(tl.events[2].t,3.56667);
+  assert.equal(tl.steps[1].t,tl.steps[0].end);
+  assert.equal(tl.duration,5.06667);
+  assert.equal(tl.calibration.recordedDuration,7);
+  assert.deepEqual(tl.calibration.spatialDrags[0].observed,[1,1.8,2]);
 });

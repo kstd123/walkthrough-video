@@ -55,7 +55,11 @@ export function validatePlan(plan: Options, probe = false) {
       throw Error('Unknown director action');
     const keys = s.action === 'press' ? ['key'] : ['target','nth','point'];
     if (s.action === 'type') keys.push('text','clear','enter');
-    if (s.action === 'drag') keys.push('to','toNth','toPoint');
+    if (s.action === 'drag') {
+      keys.push('to','toNth','toPoint','spatial');
+      if ('spatial' in s && (s.spatial !== true || 'receivers' in plan))
+        throw Error('Spatial sampling requires a single-screen positional drag');
+    }
     fields(s, ['action','expect','caption', ...keys]);
     if ('target' in s || !['type','press'].includes(s.action)) checkTarget(s.target);
     if ('to' in s) checkTarget(s.to);

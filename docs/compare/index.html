@@ -79,7 +79,7 @@
         </details>
         <details>
           <summary>Video quality<span>20 pts</span></summary>
-          <dl><dt>Read the output</dt><dd>Export the catalog at 1920 × 1080. Two independent reviewers must read the target label and result at 100% scale.</dd><dt>Verify frame integrity</dt><dd>Decode the entire 1080p catalog export. The decoded frame count must match the timeline and a nonblank result must be checked.</dd><dt>Inspect moving frames</dt><dd>Use the dragging fixture in director-browser.ts at 60 fps. Fail on three consecutive stationary frames during an active pan or five percent stalled samples.</dd><dt>Keep the target in view</dt><dd>During the diagram fixture, both reviewers must see the pointer, active node and confirmation at every action. No caption may cover a target.</dd></dl>
+          <dl><dt>Read the output</dt><dd>Export the catalog at 1920 × 1080. Two independent reviewers must read the target label and result at 100% scale.</dd><dt>Verify frame integrity</dt><dd>Decode the entire 1080p catalog export. The decoded frame count must match the timeline and a nonblank result must be checked.</dd><dt>Inspect moving frames</dt><dd>Run director-camera-browser.ts at 60 fps in real time, without flags. Fail on a blocked drag, three consecutive stationary frames during an active pan or five percent stalled samples. Retimed exports do not qualify.</dd><dt>Keep the target in view</dt><dd>During the diagram fixture, both reviewers must see the pointer, active node and confirmation at every action. No caption may cover a target.</dd></dl>
         </details>
         <details>
           <summary>Platform support<span>15 pts</span></summary>
