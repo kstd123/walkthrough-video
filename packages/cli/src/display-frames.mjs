@@ -13,11 +13,23 @@ const journal = fs.openSync(path.join(scratch,'changes'),'wx+',0o600);
 const bytes = width*4, size = stride*(height-1)+bytes;
 const previous = Buffer.alloc(size), current = Buffer.alloc(size), verify = Buffer.alloc(size);
 const samples = [];
+let band, lastRead=-Infinity, reads=0, unstable=0;
 function read(file, buffer, start, length, pos) {
   if (fs.readSync(file,buffer,start,length,pos)!==length) throw Error('Incomplete display read');
 }
 function capture() {
   const begin = performance.now();
+  // A full scan of several megapixels can itself take milliseconds.
+  // While a small region is changing, poll those rows for a wake-up
+  // signal. Every committed observation still reads the whole viewport.
+  if (band && begin-band.at>60) band=undefined;
+  if (band && begin-lastRead<8) {
+    const {from,until}=band;
+    read(fd,verify,from,until-from,offset+from);
+    if (verify.compare(previous,from,until,from,until)===0) return;
+  }
+  reads++;
+  lastRead=begin;
   read(fd,current,0,size,offset);
   const observed = (begin+performance.now())/2;
   let first = 0, end = height;
@@ -31,7 +43,12 @@ function capture() {
   // The server updates memory asynchronously. Never journal a band that
   // changed under the reader. The next sample compares to the last commit.
   read(fd,verify,from,until-from,offset+from);
-  if (verify.compare(current,from,until,from,until)!==0) return;
+  if (verify.compare(current,from,until,from,until)!==0) {
+    unstable++;
+    lastRead=-Infinity;
+    return;
+  }
+  band=until-from<size/5 ? {from,until,at:observed} : undefined;
   if (samples.length%30===0) {
     const stat=fs.statfsSync(scratch);
     if (stat.bavail*stat.bsize < 300e6) throw Error('Insufficient display spool space');
@@ -45,7 +62,8 @@ try {
   while (!Atomics.load(control,0)) {
     const tick=performance.now();
     capture();
-    Atomics.wait(control,0,0,Math.max(0,7-(performance.now()-tick)));
+    const interval=band ? 1 : 5;
+    Atomics.wait(control,0,0,Math.max(0,interval-(performance.now()-tick)));
   }
   const pixels=Buffer.alloc(bytes*height);
   const identities=new Map(), frames=[];
@@ -71,7 +89,7 @@ try {
     }
     frames.push({idx,t:(observed-samples[0].observed)/1000,file:imageId+'.png',imageId});
   }
-  parentPort.postMessage({frames});
+  parentPort.postMessage({frames,reads,unstable});
 } finally {
   fs.closeSync(journal);
   fs.closeSync(fd);

@@ -69,7 +69,7 @@ try {
       const ticks=(events:{t:number}[])=>events.filter(within).map(e=>Math.round((e.t-down.t)*1000));
       const pointer=ticks(tl.events.filter(e=>e.type==='cursor'));
       const images=ticks(tl.frames.filter((f,i)=>f.file!==tl.frames[i-1]?.file));
-      console.log(JSON.stringify({source:tl.calibration.source,liveMs:Math.round((up.t-down.t)*1000),pointer,images}));
+      console.log(JSON.stringify({source:tl.calibration.source,displayReads:tl.calibration.displayReads,liveMs:Math.round((up.t-down.t)*1000),pointer,images}));
     }
     let pixelRate: number | undefined;
     if (!spatial) {

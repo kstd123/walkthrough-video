@@ -132,7 +132,8 @@ export async function privateDisplay(view:Size) {
           const control=new Int32Array(signal);
           Atomics.store(control,0,1);
           Atomics.notify(control,0);
-          const [{frames}]=await done;
+          const [{frames,reads,unstable}]=await done;
+          tl.calibration.displayReads={reads,unstable};
           finished=true;
           check();
           tl.frames=frames;
