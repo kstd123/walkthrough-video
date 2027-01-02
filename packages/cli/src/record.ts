@@ -249,14 +249,16 @@ export async function record(input: Options, dir: string, base: string, opts: Op
         });
       }
     } else {
-      if (directed && zoom===1 && Number(opts.fps??60)===60 &&
-          board.steps.some((s:Options)=>s.action==='drag' && !s.spatial) && hasPrivateDisplay())
-        display=await privateDisplay(vp);
+      const live=directed && Number(opts.fps??60)===60 &&
+        board.steps.some((s:Options)=>s.action==='drag' && !s.spatial);
+      if (live && zoom===1 && hasPrivateDisplay()) display=await privateDisplay(vp);
+      const metal=live && process.platform==='darwin' && process.arch==='arm64';
       const standard = display?.browser ?? await sessionBrowser({
         headless: true,
         // DPR alone scales screenshots. Chromium's compositor also needs dense
         // backing pixels for the continuous stream (including all movement).
-        args: ['--hide-scrollbars', '--force-device-scale-factor=' + 2 * zoom],
+        args: ['--hide-scrollbars', '--force-device-scale-factor=' + 2 * zoom,
+          ...(metal ? ['--enable-gpu','--use-angle=metal'] : [])],
       });
       browser = await standard.newContext({
         ...localOptions(),

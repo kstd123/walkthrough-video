@@ -84,6 +84,22 @@ export async function privateDisplay(view:Size) {
           left:0,top:0,width:view.width+70,height:view.height+240,
         }});
       } finally { await session.detach(); }
+      // Exercise layout and software rasterization on about:blank before
+      // navigating. No pointer events or product actions are replayed.
+      await page.setContent('<style>div{position:absolute;width:15vw;height:12vh;background:#345}</style><div></div>');
+      await page.evaluate(async()=>{
+        const deadline=performance.now()+3500;
+        const rect=document.querySelector('div')!;
+        for(let i=0;i<32;i++) {
+          await new Promise<void>((resolve,reject)=>{
+            const timer=setTimeout(()=>reject(Error('Private display warmup timeout')),
+              Math.max(1,deadline-performance.now()));
+            requestAnimationFrame(()=>{clearTimeout(timer);resolve();});
+          });
+          rect.style.left=(i*2)+'vw';
+        }
+        rect.remove();
+      });
       const rgb=randomBytes(3);
       await page.setContent('<style>html{background:#'+rgb.toString('hex')+'}</style>');
       for (let i=0;i<25;i++) {

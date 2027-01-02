@@ -173,14 +173,14 @@ export function createGestures(page: Page, settings: GestureSettings = {}) {
       if (stream) {
         await liveMoves(ms, async u=>{
           pos=cursorArc(from,to,size,u,true);
-          log('cursor',pos);
+          log('cursor',{...pos,kind:'live'});
           await stream.send('Input.dispatchMouseEvent', { type:'mouseMoved',
             button:'left', buttons:1, force:0.5, x:pos.x*scale, y:pos.y*scale });
         });
         // Keep the Playwright mouse at the exact release point.
         pos=to;
         await page.mouse.move(pos.x*scale,pos.y*scale);
-        log('cursor',pos);
+        log('cursor',{...pos,kind:'live'});
         return;
       }
       while (true) {

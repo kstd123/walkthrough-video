@@ -248,3 +248,18 @@ test('the press hold is excluded, but leading and trailing gaps inside motion st
   drag.frames=active.slice(0,-7);
   assert.equal(sourceCadence(drag,0).passed,false);
 });
+
+test('a large input jump before the first visible motion cannot hide behind 60 fps imagery',()=>{
+  const drag=recording([[0,'drag',[
+    {type:'drag',state:'start',t:0,x:0,y:0},
+    {type:'cursor',kind:'live',t:0.14,x:0.5,y:0},
+    {type:'cursor',kind:'live',t:0.293,x:48,y:0},
+    ...Array.from({length:30},(_,i)=>({type:'cursor',kind:'live',t:.293+(i+1)/60,x:48+8*(i+1),y:0})),
+    {type:'drag',state:'end',t:.8,x:290,y:0},
+  ]]],1);
+  drag.frames=Array.from({length:60},(_,idx)=>({t:idx/60,idx,file:idx+'.png'}));
+  const q=sourceCadence(drag,0);
+  assert.ok(q.sourceFps>=57);
+  assert.equal(q.inputGapMs,153);
+  assert.equal(q.passed,false);
+});

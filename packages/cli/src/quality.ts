@@ -29,6 +29,15 @@ export function sourceCadence(tl:Timeline, step:number) {
   const cursor=events.filter(e=>e.type==='cursor' && e.t>=start.t && e.t<=end.t);
   const first=cursor.find(e=>Math.hypot(e.x!-start.x!,e.y!-start.y!)>=1);
   const last=cursor.findLast(e=>Math.hypot(e.x!-end.x!,e.y!-end.y!)>=1);
+  // A delayed first move can leap across the 1px boundary. Count
+  // real dispatch stalls even if other UI animations kept painting.
+  let inputGap=0;
+  for (let i=1;i<cursor.length;i++) {
+    const a=cursor[i-1],b=cursor[i];
+    if (b.kind==='live' && Math.hypot(b.x!-a.x!,b.y!-a.y!)>4)
+      inputGap=Math.max(inputGap,b.t-a.t);
+  }
+  const inputGapMs=round(inputGap*1000);
   const seen=new Set<string|number>();
   const timestamps:number[]=[];
   for (const frame of tl.frames) {
@@ -38,7 +47,7 @@ export function sourceCadence(tl:Timeline, step:number) {
     seen.add(key);
     if (first && last && frame.t>=first.t && frame.t<=last.t) timestamps.push(frame.t);
   }
-  const invalid={passed:false,images:timestamps.length,sourceFps:0,maxGapMs:null};
+  const invalid={passed:false,images:timestamps.length,sourceFps:0,maxGapMs:null,inputGapMs};
   if (!first || !last || last.t<=first.t || timestamps.length<2) return invalid;
   // Bound both the interval rate and the coverage of the full active
   // window. A burst in the middle cannot conceal missing edge samples.
@@ -46,7 +55,7 @@ export function sourceCadence(tl:Timeline, step:number) {
     (timestamps.length-1)/(timestamps.at(-1)!-timestamps[0]));
   let gap=Math.max(timestamps[0]-first.t,last.t-timestamps.at(-1)!);
   for (let i=1;i<timestamps.length;i++) gap=Math.max(gap,timestamps[i]-timestamps[i-1]);
-  return {passed:hz>=57 && gap<=0.034,images:timestamps.length,sourceFps:round(hz),maxGapMs:round(gap*1000)};
+  return {passed:hz>=57 && gap<=0.034 && inputGap<=0.034,inputGapMs,images:timestamps.length,sourceFps:round(hz),maxGapMs:round(gap*1000)};
 }
 
 function auditDirector(p: Plan, tl: Timeline, pan: number, zoom: number) {
