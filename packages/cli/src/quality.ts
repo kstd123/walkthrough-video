@@ -36,12 +36,14 @@ export function sourceCadence(tl:Timeline, step:number) {
     const key=frame.imageId ?? frame.file;
     if (seen.has(key) || frame.t<=(timestamps.at(-1)??-Infinity)) continue;
     seen.add(key);
-    timestamps.push(frame.t);
+    if (first && last && frame.t>=first.t && frame.t<=last.t) timestamps.push(frame.t);
   }
   const invalid={passed:false,images:timestamps.length,sourceFps:0,maxGapMs:null};
   if (!first || !last || last.t<=first.t || timestamps.length<2) return invalid;
-  const from=Math.min(first.t,timestamps[0]), to=Math.max(last.t,timestamps.at(-1)!);
-  const hz=(timestamps.length-1)/(to-from);
+  // Bound both the interval rate and the coverage of the full active
+  // window. A burst in the middle cannot conceal missing edge samples.
+  const hz=Math.min(timestamps.length/(last.t-first.t),
+    (timestamps.length-1)/(timestamps.at(-1)!-timestamps[0]));
   let gap=Math.max(timestamps[0]-first.t,last.t-timestamps.at(-1)!);
   for (let i=1;i<timestamps.length;i++) gap=Math.max(gap,timestamps[i]-timestamps[i-1]);
   return {passed:hz>=57 && gap<=0.034,images:timestamps.length,sourceFps:round(hz),maxGapMs:round(gap*1000)};

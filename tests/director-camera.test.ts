@@ -212,8 +212,8 @@ test('a privacy mask cannot satisfy a flat color change', () => {
 test('a live source needs real changes at near 60 Hz throughout the motion',()=>{
   const drag=recording([[0,'drag',[
     {type:'drag',state:'start',t:0,x:0,y:0},
-    {type:'cursor',t:0.02,x:1,y:0},
-    {type:'cursor',t:0.98,x:299,y:0},
+    {type:'cursor',t:0,x:1,y:0},
+    {type:'cursor',t:1,x:299,y:0},
     {type:'drag',state:'end',t:1,x:300,y:0},
   ]]],1.1);
   const frames=Array.from({length:61},(_,i)=>({t:i/60,idx:i,file:i+'.jpg',imageId:i}));
@@ -229,5 +229,22 @@ test('a live source needs real changes at near 60 Hz throughout the motion',()=>
   assert.equal(sourceCadence(drag,0).passed,false);
   drag.frames=frames.map(f=>({...f,hd:f.idx%2===1}));
   assert.equal(sourceCadence(drag,0).sourceFps,30);
+  assert.equal(sourceCadence(drag,0).passed,false);
+});
+
+test('the press hold is excluded, but leading and trailing gaps inside motion still count',()=>{
+  const drag=recording([[0,'drag',[
+    {type:'drag',state:'start',t:0,x:0,y:0},
+    {type:'cursor',t:0.09,x:1,y:0},
+    {type:'cursor',t:0.825,x:809,y:0},
+    {type:'drag',state:'end',t:0.946,x:810,y:0},
+  ]]],1);
+  const active=Array.from({length:48},(_,i)=>({t:0.11+i/60,idx:i+2,file:(i+2)+'.jpg'}));
+  drag.frames=[{t:.06,idx:0,file:'press.jpg'},{t:.094,idx:1,file:'press.jpg'},...active];
+  assert.equal(sourceCadence(drag,0).maxGapMs,20);
+  assert.equal(sourceCadence(drag,0).passed,true);
+  drag.frames=active.slice(1);
+  assert.equal(sourceCadence(drag,0).passed,false);
+  drag.frames=active.slice(0,-7);
   assert.equal(sourceCadence(drag,0).passed,false);
 });
