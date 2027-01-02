@@ -18,14 +18,11 @@
       item.row.querySelector('strong').textContent = item.score + ' / ' + count;
     }
     rows.sort((a,b) => b.score - a.score || a.name.localeCompare(b.name, 'en'));
-    let rank = 0;
-    rows.forEach(({row,score},i) => {
-      if (rows[i-1]?.score !== score) rank = i+1;
-      row.querySelector('.rank').textContent = '#' + rank;
+    rows.forEach(({row}) => {
       list.append(row);
     });
     document.querySelector('#status').textContent = count + ' of ' + buttons.length +
-      ' tasks selected. One point each. Ties share a rank.';
+      ' features selected. Sorted by documented coverage.';
   }
   buttons.forEach(button => button.addEventListener('click', () => {
     const last = picks.querySelectorAll('[aria-pressed="true"]').length === 1;

@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "reviewed": "2027-01-02",
+  "groups": [
+    {
+      "title": "AI automation",
+      "weight": 25,
+      "tests": [
+        {
+          "id": "URL",
+          "name": "Start with a URL",
+          "rule": "Give only the Night Atlas catalog URL. Pass if a playable video shows Orion and a visibly smaller result list without manual interaction."
+        },
+        {
+          "id": "Goal",
+          "name": "Choose the requested control",
+          "rule": "Ask to find a constellation on Night Atlas. Verify the search field and matching result. A different action fails."
+        },
+        {
+          "id": "Recovery",
+          "name": "Reject false success",
+          "rule": "Use the echo-only, login and changed-on-replay fixtures. All three must stop without a deliverable."
+        },
+        {
+          "id": "Diff",
+          "name": "Find the changed UI",
+          "rule": "Use the test Git range in action-preview.ts. The generated preview must highlight the new button without executing the diff."
+        },
+        {
+          "id": "Update",
+          "name": "Refresh a PR demo",
+          "rule": "Push two UI revisions and a non-UI revision to a sandbox PR. Confirm one updated comment, no stale link and no fork publication."
+        }
+      ]
+    },
+    {
+      "title": "Video quality",
+      "weight": 20,
+      "tests": [
+        {
+          "id": "Detail",
+          "name": "Read the output",
+          "rule": "Export the catalog at 1920 × 1080. Two independent reviewers must read the target label and result at 100% scale."
+        },
+        {
+          "id": "Decode",
+          "name": "Verify frame integrity",
+          "rule": "Decode the entire 1080p catalog export. The decoded frame count must match the timeline and a nonblank result must be checked."
+        },
+        {
+          "id": "Motion",
+          "name": "Inspect moving frames",
+          "rule": "Use the dragging fixture in director-browser.ts at 60 fps. Fail on three consecutive stationary frames during an active pan or five percent stalled samples."
+        },
+        {
+          "id": "Framing",
+          "name": "Keep the target in view",
+          "rule": "During the diagram fixture, both reviewers must see the pointer, active node and confirmation at every action. No caption may cover a target."
+        }
+      ]
+    },
+    {
+      "title": "Platform support",
+      "weight": 15,
+      "tests": [
+        {
+          "id": "Web",
+          "name": "Record a live web app",
+          "rule": "Run Night Atlas in an isolated Chromium session. Verify a live filter in both rehearsal and capture. No static slide substitutes."
+        },
+        {
+          "id": "Mobile",
+          "name": "Capture both native clients",
+          "rule": "Use the sample app in both iOS Simulator and Android Emulator. Require a decoded movie and proof of the visible state change for each."
+        },
+        {
+          "id": "Sync",
+          "name": "Show a real handoff",
+          "rule": "Create one item in the sample web app. Require matching IDs and synchronized timestamps on two native receivers. Three browser viewports cannot pass."
+        }
+      ]
+    },
+    {
+      "title": "Recording and editing",
+      "weight": 15,
+      "tests": [
+        {
+          "id": "Locales",
+          "name": "Translate without recording again",
+          "rule": "From the same Night Atlas recording export English and German caption edits. Verify shared capture identity and a translated timed cue."
+        },
+        {
+          "id": "Voice",
+          "name": "Narrate in two languages",
+          "rule": "Render the same clip with English and German speech. Both reviewers must confirm the intended voice, cue timing and no truncated words."
+        },
+        {
+          "id": "Presenter",
+          "name": "Record a presenter",
+          "rule": "Record the screen and a camera simultaneously. Verify synchronized picture-in-picture in the exported file."
+        }
+      ]
+    },
+    {
+      "title": "Ease of use",
+      "weight": 10,
+      "tests": [
+        {
+          "id": "Setup",
+          "name": "Time a clean install",
+          "rule": "On a clean user account with a browser installed, time three installs through a usable export. Median elapsed time must be at most ten minutes."
+        },
+        {
+          "id": "Steps",
+          "name": "Count manual steps",
+          "rule": "Starting with the installed product and an open catalog, produce a checked demo in at most three manual operations. Record all interventions on three runs."
+        }
+      ]
+    },
+    {
+      "title": "Sharing and collaboration",
+      "weight": 10,
+      "tests": [
+        {
+          "id": "Link",
+          "name": "Share a hosted link",
+          "rule": "Create a viewable product-hosted link without a separate upload service. Confirm playback in a second profile."
+        },
+        {
+          "id": "Revoke",
+          "name": "Revoke access",
+          "rule": "Disable the link, then confirm it cannot be opened in a fresh session within five minutes."
+        }
+      ]
+    },
+    {
+      "title": "Cost and openness",
+      "weight": 5,
+      "tests": [
+        {
+          "id": "License",
+          "name": "Inspect the license",
+          "rule": "Require public source and a documented license permitting commercial use, modification and redistribution of the core application."
+        }
+      ]
+    }
+  ],
+  "results": {
+    "walkthrough-video": {
+      "version": "Development build",
+      "tests": {
+        "URL": {
+          "passed": true,
+          "detail": "A URL-only request selected a search and confirmed the narrower list on replay. The catalog video decoded successfully.",
+          "source": "https://github.com/kstd123/walkthrough-video/blob/1a2301dccff9bea6e774f8622f17b7453544ff10/tests/url-browser.ts"
+        },
+        "Goal": {
+          "passed": true,
+          "detail": "The field label selected the matching search. A missing focus was separately rejected before capture.",
+          "source": "https://github.com/kstd123/walkthrough-video/blob/1a2301dccff9bea6e774f8622f17b7453544ff10/tests/url-browser.ts"
+        },
+        "Recovery": {
+          "passed": true,
+          "detail": "Login, unchanged echo and changed-on-replay fixtures produced no verified movie.",
+          "source": "https://github.com/kstd123/walkthrough-video/blob/1a2301dccff9bea6e774f8622f17b7453544ff10/tests/url-browser.ts"
+        },
+        "Diff": {
+          "passed": true,
+          "detail": "The local PR fixture highlighted the added control. Verified both a trusted page and a static page with scripting disabled.",
+          "source": "https://github.com/kstd123/walkthrough-video/blob/1a2301dccff9bea6e774f8622f17b7453544ff10/tests/action-preview.ts"
+        },
+        "Decode": {
+          "passed": true,
+          "detail": "The URL fixture checked every decoded frame against the timeline and inspected the result.",
+          "source": "https://github.com/kstd123/walkthrough-video/blob/1a2301dccff9bea6e774f8622f17b7453544ff10/tests/url-browser.ts"
+        },
+        "Web": {
+          "passed": true,
+          "detail": "The local server received independent input signals from rehearsal and capture. All observed requests were read-only.",
+          "source": "https://github.com/kstd123/walkthrough-video/blob/1a2301dccff9bea6e774f8622f17b7453544ff10/tests/url-browser.ts"
+        },
+        "Locales": {
+          "passed": true,
+          "detail": "English and German cuts shared a recording. The German WebVTT contains the translated search cue.",
+          "source": "https://github.com/kstd123/walkthrough-video/blob/1a2301dccff9bea6e774f8622f17b7453544ff10/tests/url-browser.ts"
+        },
+        "License": {
+          "passed": true,
+          "detail": "The repository includes the source and an MIT license covering use, modification and distribution.",
+          "source": "https://github.com/kstd123/walkthrough-video/blob/1a2301dccff9bea6e774f8622f17b7453544ff10/LICENSE"
+        }
+      }
+    }
+  },
+  "environment": "Local maintainer run · Apple Silicon · macOS 27.0.1 · Chrome 159 · Node 25.8.1",
+  "revision": "1a2301dccff9bea6e774f8622f17b7453544ff10"
+}

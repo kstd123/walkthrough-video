@@ -1,6 +1,7 @@
 // Run node scripts/pages/build.mjs [--check] after editing this directory.
 // GitHub Pages serves docs/ directly. All essential content works without JS.
 import fs from 'node:fs';
+import {benchmark} from './benchmark.mjs';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 const root = new URL('../../docs/', import.meta.url);
@@ -54,7 +55,7 @@ function page(prefix, meta, content) {
     <meta name="referrer" content="no-referrer">
     ${meta}
     <link rel="icon" href="${prefix}films/mark.svg?v=cat1">
-    <link rel="stylesheet" href="${prefix}pages.css?v=1">
+    <link rel="stylesheet" href="${prefix}pages.css?v=2">
   </head>
   <body>
     <header>
@@ -127,30 +128,34 @@ tools.sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name,'en'));
 for (const t of tools) {
   assert(t.checks.length===criteria.length && t.checks.every(i=>i===null || Object.values(t.sources)[i-1]?.startsWith('https://')));
 }
+const data = JSON.parse(read('benchmark.json'));
+output('compare/benchmark.json',JSON.stringify(data,null,2));
 const ranking = 'Screen recorders for product demos';
 const intro = 'Compare Screen Studio, Tella, Loom, walkthrough-video and OBS Studio by auto zoom, captions, vertical editing, webcam capture, MP4 and sharing.';
-const compareHead = head('compare/',ranking+' | Feature ranking',intro,'films/shadcn.webp',{
+const compareHead = head('compare/',ranking+' | 100-point benchmark',intro,'films/shadcn.webp',{
   '@type':'WebPage',name:ranking,description:intro,mainEntity:{
-    '@type':'ItemList',itemListOrder:'https://schema.org/ItemListOrderDescending',
+    '@type':'ItemList',itemListOrder:'https://schema.org/ItemListUnordered',
     itemListElement:tools.map((t,i)=>({'@type':'ListItem',position:i+1,name:t.name,url:base+'compare/#'+t.id}))
   }
 });
 output('compare/index.html',page('../',compareHead,`
       <section class="mast">
-        <p class="eyebrow">Feature ranking · Reviewed <time datetime="${reviewed}">${reviewed}</time></p>
+        <p class="eyebrow">Benchmark v1 · Reviewed <time datetime="${reviewed}">${reviewed}</time></p>
         <h1>Screen recorders<br>for product demos.</h1>
-        <p>Which tools cover your workflow? Compare five recorders using six tasks from capture to sharing.</p>
-        <p class="disclosure">Published by the makers of walkthrough-video. Based on official documentation and released code. <a href="#method">How we rank ↓</a></p>
+        <p>Five tools. Seven dimensions. See what we could verify and which tests are still open.</p>
+        <p class="disclosure">Published by the makers of walkthrough-video. We include our own product. <a href="#rubric">Scoring rules ↓</a></p>
       </section>
-      <section class="board" aria-labelledby="rank-heading">
-        <div class="bar"><h2 id="rank-heading">Feature coverage</h2><button id="reset" hidden>Reset</button></div>
+      ${benchmark(data,tools,esc)}
+      <section id="features" class="board" aria-labelledby="rank-heading">
+        <div class="bar"><h2 id="rank-heading">Feature checklist</h2><button id="reset" hidden>Reset</button></div>
+        <p class="lead">Six documented features in released products. This filter is separate from the 100-point test.</p>
         <div class="picks" hidden role="group" aria-label="Choose the features to count">
           ${criteria.map(([name])=>`<button aria-pressed="true">${esc(name)}</button>`).join('\n          ')}
         </div>
-        <p id="status" aria-live="polite">One point per verified task. Ties share a rank.</p>
+        <p id="status" aria-live="polite">Select features to compare documented coverage.</p>
         <ol id="rows" role="list">
           ${tools.map((t,i)=>`<li>
-            <span class="rank">#${1+tools.findIndex(x=>score(x)===score(t))}</span>
+            <span class="rank" aria-hidden="true">↳</span>
             <a href="#${t.id}">${esc(t.name)} <span>↘</span></a>
             <strong>${score(t)} / ${criteria.length}</strong>
             <span class="use">${esc(t.use)}</span>
@@ -159,7 +164,7 @@ output('compare/index.html',page('../',compareHead,`
             </div>
           </li>`).join('\n          ')}
         </ol>
-        <p>✓ links to evidence. ? means unverified, so it adds no point. A question mark does not establish that a feature is missing.</p>
+        <p>✓ links to evidence. ? means unverified, so it stays outside the count. A question mark does not establish that a feature is missing.</p>
       </section>
       <section class="notes">
         <h2>Which one fits?</h2>
@@ -171,13 +176,13 @@ output('compare/index.html',page('../',compareHead,`
         </article>`).join('\n        ')}
       </section>
       <section id="method">
-        <h2>How we rank</h2>
+        <h2>Checklist sources</h2>
         <p>We picked five tools for recording software demos, from local capture to hosted video. Each selected task counts once if the vendor documents it or the released code shows it. We count paid plans and supported platforms, and exclude third-party plug-ins. Ties appear alphabetically.</p>
         <dl>${criteria.map(([label,definition])=>`<dt>${esc(label)}</dt><dd>${esc(definition)}</dd>`).join('\n          ')}</dl>
         <p>We reviewed walkthrough-video v4.1.0 alongside the other tools’ public guides. This measures documented coverage only. We haven’t tested the five tools side by side for image quality, speed or ease of use.</p>
         <p><a href="https://github.com/kstd123/walkthrough-video/issues">Suggest a correction ↗</a> · <a href="../watch/social/">Watch a three-screen demo →</a></p>
       </section>
-      <script src="../compare.js?v=1"></script>
+      <script src="../compare.js?v=2"></script>
     `));
 
 const simple = path => `  <url><loc>${base+path}</loc></url>`;
