@@ -210,8 +210,10 @@ async function run(args: string[]) {
   if (production && (!opts.out || /\.(mp4|webm)$/i.test(opts.out))) throw Error('Use a fresh output directory for produce.');
   if (!production && (opts.script || opts.focus || opts['neural-url'] || opts['voice-model']))
     throw Error('Use produce for production options.');
-  opts.production=production;
-  opts.autoStyle=!opts.template;
+  if (production) {
+    opts.production=true;
+    opts.autoStyle=!opts.template;
+  }
   const speechServer=opts['neural-url'];
   if (speechServer) {
     neuralEndpoint(opts['neural-url']);
@@ -594,7 +596,6 @@ async function run(args: string[]) {
     // An edit may supply presentation settings, never a speech server.
     if (speechServer) opts['neural-url']=speechServer;
     else delete opts['neural-url'];
-    opts.production=production;
     if (production && (opts.lang || opts.script)) {
       const packet=opts.script ? read(opts.script) : undefined;
       if (!opts.lang && packet?.translations) opts.lang=Object.keys(packet.translations).join(',');
