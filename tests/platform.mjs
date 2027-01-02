@@ -122,3 +122,5 @@ try {
 } finally {
   await browser.close();
 }
+
+if (process.platform==='linux' && process.env.GITHUB_ACTIONS) await import('./x-test.mjs');
